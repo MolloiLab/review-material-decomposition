@@ -1,0 +1,35 @@
+# OS & editors
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# LaTeX build artifacts
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.lof
+*.lot
+*.nav
+*.snm
+
+# Julia / Pluto
+*.pluto-cache.toml
+*.jls
+LocalPreferences.toml
+cache/
+scratch/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.ipynb_checkpoints/
