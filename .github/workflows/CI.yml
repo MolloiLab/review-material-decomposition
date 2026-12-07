@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ startsWith(github.ref, 'refs/pull/') }}
+
+jobs:
+  fatou:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: jolars/fatou-action@v1
+        with:
+          version: v0.26.1
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: '1.12'
+      - name: Notebook cells are Fatou-formatted
+        run: julia --startup-file=no fatou.jl
+      - name: Notebook lints clean
+        run: fatou lint material_decomposition.jl
