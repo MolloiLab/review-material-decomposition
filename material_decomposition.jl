@@ -23,19 +23,25 @@ begin
 end
 
 # ╔═╡ c2447f92-7937-47ef-93d8-899ca167374c
-begin
-    using BasisSimulator:
-        XA,
-        compute_mass_μ_at_energy,
-        compute_μ_at_energy,
-        filter_spectrum,
-        get_material,
-        load_spectrum_unfiltered
-    using LinearAlgebra: cond, eigen, inv, svd
-    using PlutoUI: Slider, TableOfContents
-    using Printf: @sprintf
-    using WasmMakie: Axis, Cycled, Figure, axislegend, lines!, scatter!, vlines!
-end
+using BasisSimulator:
+    XA,
+    compute_mass_μ_at_energy,
+    compute_μ_at_energy,
+    filter_spectrum,
+    get_material,
+    load_spectrum_unfiltered
+
+# ╔═╡ 44525ae4-1f6b-4299-a257-6b9a6b4d6a2b
+using LinearAlgebra: cond, eigen, inv, svd
+
+# ╔═╡ c3e69b43-1c0f-402b-b8ca-8ee53effe9ad
+using PlutoUI: Slider, TableOfContents
+
+# ╔═╡ e1fa6e26-8e4f-4830-aab8-7829aba74672
+using Printf: @sprintf
+
+# ╔═╡ 9ee888d0-587c-4f8a-823c-0f961f02c797
+using WasmMakie: Axis, Cycled, Figure, axislegend, lines!, scatter!, vlines!
 
 # ╔═╡ 5d4d772a-f271-11f1-82b8-4b836ddcba5a
 md"""
@@ -836,6 +842,10 @@ md"""
 # ╟─5d4d772a-f271-11f1-82b8-4b836ddcba5a
 # ╠═9d7b0e9b-4ca1-4ac5-a58e-363f6b56aa18
 # ╠═c2447f92-7937-47ef-93d8-899ca167374c
+# ╠═44525ae4-1f6b-4299-a257-6b9a6b4d6a2b
+# ╠═c3e69b43-1c0f-402b-b8ca-8ee53effe9ad
+# ╠═e1fa6e26-8e4f-4830-aab8-7829aba74672
+# ╠═9ee888d0-587c-4f8a-823c-0f961f02c797
 # ╠═4b583f40-4dd8-4d39-9d60-cb56a08cc48b
 # ╠═0bdcc5b7-7fba-4998-a480-982a966efa14
 # ╟─d2d3eabc-131a-4dc8-9f88-36a4bd622729
