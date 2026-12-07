@@ -1,0 +1,8 @@
+#:schema https://fatou.dev/fatou.schema.json
+# Fatou formats and lints every Julia file in the repository with its defaults.
+# The Pluto notebook is formatted cell by cell by `fatou.jl`: Pluto rewrites its
+# header, cell markers, package cells, and Cell order block on every save, so
+# Fatou must not format the notebook file whole.
+exclude = [
+    "material_decomposition.jl",
+]
