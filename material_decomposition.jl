@@ -40,7 +40,7 @@ end
 md"""
 # 1. Introduction
 
-*Clinical motivation, historical context since Alvarez and Macovski (1976), and positioning relative to prior reviews.*
+*Clinical motivation, historical arc since Alvarez and Macovski (1976), positioning relative to AAPM Task Group 291 and prior reviews, and guide to the interactive companion.*
 """
 
 # ╔═╡ d98203cb-6ebc-49e3-8a31-3c2284a6de98
@@ -97,6 +97,7 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
                 venue = f[col["venue"]],
                 doc_type = f[col["doc_type"]],
                 cited_by_count = parse(Int, f[col["cited_by_count"]]),
+                modality = f[col["modality"]],
                 method_family = f[col["method_family"]],
                 is_projection = f[col["is_projection"]] == "true",
                 is_image = f[col["is_image"]] == "true",
@@ -104,6 +105,11 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
                 is_learning = f[col["is_learning"]] == "true",
                 is_single_energy = f[col["is_single_energy"]] == "true",
                 is_pcct = f[col["is_pcct"]] == "true",
+                is_derived_outputs = f[col["is_derived_outputs"]] == "true",
+                is_calibration_artifacts = f[col["is_calibration_artifacts"]] == "true",
+                is_denoising_reg = f[col["is_denoising_reg"]] == "true",
+                is_k_edge = f[col["is_k_edge"]] == "true",
+                is_clinical_eval = f[col["is_clinical_eval"]] == "true",
                 is_review = f[col["is_review"]] == "true",
                 review_status = f[col["review_status"]],
             ),
@@ -123,8 +129,12 @@ LITERATURE = load_literature_corpus(
 md"""
 # 2. Literature Search and Scope
 
-To survey computed tomography (CT) material decomposition transparently and reproducibly, we follow the reporting framework of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR).
-All bibliographic queries, deduplication rules, and screening filters are defined in code in `scripts/fetch_literature.jl`, which queries three open, key-free databases covering medical physics, diagnostic radiology, biomedical engineering, and recent machine-learning research from **$(LITERATURE.meta["year_start"])** (Alvarez and Macovski) through **$(LITERATURE.meta["year_end"])**.
+To map the computed tomography (CT) material decomposition literature transparently and reproducibly, we follow the reporting structure of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR).
+All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries three open, key-free databases spanning **$(LITERATURE.meta["year_start"])** (Alvarez and Macovski) through **$(LITERATURE.meta["year_end"])**.
+
+This review adopts an explicit **methods-first scope**.
+Approximately **$(round(100 * LITERATURE.meta["enabling_theme_counts"]["clinical_eval"] / LITERATURE.meta["counts"]["final_corpus"]; digits = 1))%** of the screened corpus consists of clinical or vendor evaluation studies that apply established commercial pipelines rather than introduce new estimators.
+This section maps the complete bibliometric landscape, Sections 4 through 8 examine the core decomposition families in detail using controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
 
 ### Search Parameters and Inclusion Criteria
 
@@ -135,7 +145,7 @@ All bibliographic queries, deduplication rules, and screening filters are define
 | **Topic Terms (Title or Abstract)** | `"material decomposition"`, `"basis material decomposition"`, `"multi-material decomposition"`, `"multimaterial decomposition"`, `"energy-selective reconstruction(s)"`, `"material-selective"`, `"dual-energy decomposition"` |
 | **Modality Terms (Title or Abstract)** | `"computed tomography"`, `"computerized/computerised tomography"`, `"CT"`, `"DECT"`, `"PCCT"`, `"CBCT"`, `"dual-energy"`, `"spectral CT"`, `"photon-counting"` |
 | **Included Record Types** | English-language peer-reviewed journal articles and arXiv preprints (tracked separately by `doc_type`) |
-| **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], PubMed ID, or normalized title), errata and retractions, and non-CT records (such as thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
+| **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
 
 ### Automated Screening Summary
 
@@ -151,104 +161,195 @@ All bibliographic queries, deduplication rules, and screening filters are define
 | Excluded (non-CT or out of scope) | $(LITERATURE.meta["counts"]["excluded_non_ct_scope"]) |
 | **Screened CT Material Decomposition Corpus** | **$(LITERATURE.meta["counts"]["final_corpus"])** ($(LITERATURE.meta["counts"]["journal_articles"]) journal articles, $(LITERATURE.meta["counts"]["preprints"]) preprints) |
 
-### Corpus Storage for Ongoing Manual Review
+### Corpus Storage and Orthogonal Categorization
 
-Every screened record is stored in `results/literature_corpus.csv` with its publication year, DOI, PubMed ID, arXiv ID, title, authors, normalized venue, document type, citation count, source databases, direct URL, full abstract, and preliminary title/abstract keyword flags.
-Three dedicated columns (`review_status`, `method_family`, and `notes`) are preserved automatically when `scripts/fetch_literature.jl` is re-run, allowing full manual screening and curation over time without overwriting prior notes.
-The full query strings and exact screening counts are archived in `results/literature_search_meta.json` (last retrieved `$(LITERATURE.meta["retrieved_utc"][1:10])`).
+Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
+Full query strings and audit counts are stored in `results/literature_search_meta.json` (retrieved `$(LITERATURE.meta["retrieved_utc"][1:10])`).
 
-### Publication Growth and Method Themes
+To avoid conflating scanner hardware with reconstruction algorithms, the corpus is indexed along three separate axes:
 
-The figure below summarizes the screened corpus (`n = $(LITERATURE.meta["counts"]["final_corpus"])`).
-On the left, annual publications from 1976 through 2026 show sparse foundational work in the first three decades, steady expansion following clinical dual-energy CT (DECT) systems in 2006–2008, and rapid acceleration after 2017 driven by photon-counting CT (PCCT) and deep learning.
-On the right, preliminary title and abstract keyword counts show how the corpus distributes across the methodological themes examined in Sections 4 through 8 (categories overlap because a single paper can combine, for example, photon-counting detectors with neural networks in the projection domain).
+1. **Acquisition Modality (mutually exclusive):** Each article is assigned to dual-energy CT (DECT), photon-counting CT (PCCT), single-energy CT (SECT), **Multi-Modality / Comparative** (articles naming two or more modalities, such as PCCT compared with DECT or SECT trained against DECT), or **General Spectral CT** (articles that do not specify scanner hardware in the title or abstract).
+2. **Algorithm Domain and Paradigm (non-exclusive):** Title and abstract keyword tags for projection-domain, image-domain or multi-material decomposition (MMD), joint (one-step), and learning-based methods. Tags overlap because a single paper can combine neural networks with projection, image, or joint models, and clinical evaluation abstracts frequently omit algorithm domain.
+3. **Enabling Physics and Spectral Tasks (non-exclusive):** Cross-cutting technical themes tracked across all domains, including derived spectral outputs (virtual monoenergetic imaging, virtual non-contrast, effective atomic number, electron density, and proton stopping-power ratio), calibration and artifact correction, noise reduction and regularization, and K-edge or multi-contrast imaging.
 """
 
 # ╔═╡ 23f40677-ade5-41f7-8fe1-73419a259638
 let
     years = collect(1976:2026)
     n_years = length(years)
-    journal_counts = zeros(Float64, n_years)
-    preprint_counts = zeros(Float64, n_years)
 
+    # Panel A: mutually exclusive modality counts per year.
+    c_dect = zeros(Float64, n_years)
+    c_pcct = zeros(Float64, n_years)
+    c_multi = zeros(Float64, n_years)
+    c_other = zeros(Float64, n_years)
+
+    venue_tally = Dict{String, Int}()
     for r in LITERATURE.rows
         idx = r.year - 1976 + 1
         if 1 <= idx <= n_years
-            if r.doc_type == "journal-article"
-                journal_counts[idx] += 1.0
+            if r.modality == "DECT"
+                c_dect[idx] += 1.0
+            elseif r.modality == "PCCT"
+                c_pcct[idx] += 1.0
+            elseif r.modality == "Multi-Modality"
+                c_multi[idx] += 1.0
             else
-                preprint_counts[idx] += 1.0
+                c_other[idx] += 1.0
             end
+        end
+        if !isempty(r.venue)
+            venue_tally[r.venue] = get(venue_tally, r.venue, 0) + 1
         end
     end
 
-    tags = LITERATURE.meta["keyword_tag_counts"]
-    theme_labels = [
-        "Single-Energy",
+    # Panel B: top 8 publication venues (ascending for bottom-to-top horizontal bars).
+    top_venues = sort(
+        collect(venue_tally);
+        by = last,
+        rev = true,
+    )[1:min(8, length(venue_tally))]
+    reverse!(top_venues)
+    venue_short(v) = v == "Physics in Medicine and Biology" ?
+        "Phys. Med. Biol." :
+        v == "IEEE Transactions on Medical Imaging" ?
+            "IEEE Trans. Med. Imaging" :
+            v == "European Journal of Radiology" ?
+                "Eur. J. Radiol." :
+                v == "Investigative Radiology" ?
+                    "Invest. Radiol." :
+                    v == "European Radiology" ?
+                        "Eur. Radiol." :
+                        v == "Proceedings of SPIE" ? "Proc. SPIE" : v
+    venue_labels = [venue_short(v) for (v, _) in top_venues]
+    venue_counts = Float64[c for (_, c) in top_venues]
+    venue_colors = [v == "Medical Physics" ? "#2a78d6" : "#6b7a8c" for (v, _) in top_venues]
+
+    # Panel C: 4 pure algorithm domain / paradigm tags (non-exclusive).
+    alg = LITERATURE.meta["algorithm_tag_counts"]
+    alg_labels = [
         "Joint / One-Step",
         "Projection-Domain",
         "Learning-Based",
         "Image-Domain / MMD",
-        "Photon-Counting / K-Edge",
     ]
-    theme_counts = Float64[
-        tags["single_energy"],
-        tags["joint"],
-        tags["projection"],
-        tags["learning"],
-        tags["image"],
-        tags["pcct"],
+    alg_counts = Float64[alg["joint"], alg["projection"], alg["learning"], alg["image"]]
+
+    # Panel D: 4 cross-cutting enabling physics and spectral output tags (non-exclusive).
+    thm = LITERATURE.meta["enabling_theme_counts"]
+    thm_labels = [
+        "K-Edge / Multi-Contrast",
+        "Noise Reduction / Reg.",
+        "Calibration / Artifacts",
+        "Derived Spectral Outputs",
+    ]
+    thm_counts = Float64[
+        thm["k_edge"],
+        thm["denoising_reg"],
+        thm["calibration_artifacts"],
+        thm["derived_outputs"],
     ]
 
-    fig = Figure(size = (980, 390))
+    mod_counts = LITERATURE.meta["modality_counts"]
+    n_other_mod = mod_counts["SECT"] + mod_counts["Unspecified"]
 
+    fig = Figure(size = (1040, 740))
+
+    # Panel A: Publications per year stacked by mutually exclusive modality.
     ax1 = Axis(
         fig[1, 1];
-        title = "A. CT Material Decomposition Publications per Year",
+        title = "A. Annual Publications by Acquisition Modality",
         xlabel = "Publication Year",
         ylabel = "Number of Articles",
     )
-    xs_stack = vcat(Float64.(years), Float64.(years))
-    ys_stack = vcat(journal_counts, preprint_counts)
-    grp_stack = vcat(fill(1, n_years), fill(2, n_years))
+    xs_s = vcat(Float64.(years), Float64.(years), Float64.(years), Float64.(years))
+    ys_s = vcat(c_dect, c_pcct, c_multi, c_other)
+    gs_s = vcat(fill(1, n_years), fill(2, n_years), fill(3, n_years), fill(4, n_years))
+    mod_palette = ("#2a78d6", "#d95f02", "#1b9e77", "#9aa4b2")
     barplot!(
         ax1,
-        xs_stack,
-        ys_stack;
-        stack = grp_stack,
-        color = [g == 1 ? "#2a78d6" : "#9aa4b2" for g in grp_stack],
-        width = 0.82,
-    )
-    # Minimal legend proxies using zero-height bars at year 1976.
-    barplot!(
-        ax1,
-        [1976.0],
-        [0.0];
-        color = "#2a78d6",
-        label = "Journal Articles ($(LITERATURE.meta["counts"]["journal_articles"]))",
+        xs_s,
+        ys_s;
+        stack = gs_s,
+        color = [mod_palette[g] for g in gs_s],
+        width = 0.84,
     )
     barplot!(
         ax1,
         [1976.0],
         [0.0];
-        color = "#9aa4b2",
-        label = "Preprints ($(LITERATURE.meta["counts"]["preprints"]))",
+        color = mod_palette[1],
+        label = "DECT ($(mod_counts["DECT"]))",
+    )
+    barplot!(
+        ax1,
+        [1976.0],
+        [0.0];
+        color = mod_palette[2],
+        label = "PCCT ($(mod_counts["PCCT"]))",
+    )
+    barplot!(
+        ax1,
+        [1976.0],
+        [0.0];
+        color = mod_palette[3],
+        label = "Multi-Modality ($(mod_counts["Multi-Modality"]))",
+    )
+    barplot!(
+        ax1,
+        [1976.0],
+        [0.0];
+        color = mod_palette[4],
+        label = "SECT / Unspecified ($(n_other_mod))",
     )
     axislegend(ax1; position = :lt)
 
+    # Panel B: Top publication venues.
     ax2 = Axis(
         fig[1, 2];
-        title = "B. Corpus Breakdown by Method Theme (Keyword Tags)",
+        title = "B. Top Publication Venues",
         xlabel = "Number of Articles",
-        yticks = (collect(1.0:6.0), theme_labels),
+        yticks = (collect(1.0:length(venue_labels)), venue_labels),
     )
     barplot!(
         ax2,
-        collect(1.0:6.0),
-        theme_counts;
+        collect(1.0:length(venue_labels)),
+        venue_counts;
         direction = :x,
-        color = ["#5b6b7c", "#5b6b7c", "#5b6b7c", "#2a78d6", "#5b6b7c", "#2a78d6"],
-        width = 0.65,
+        color = venue_colors,
+        width = 0.68,
+    )
+
+    # Panel C: Pure algorithm domains and paradigms.
+    ax3 = Axis(
+        fig[2, 1];
+        title = "C. Algorithm Domains and Paradigms (Non-Exclusive)",
+        xlabel = "Number of Articles",
+        yticks = (collect(1.0:4.0), alg_labels),
+    )
+    barplot!(
+        ax3,
+        collect(1.0:4.0),
+        alg_counts;
+        direction = :x,
+        color = "#2a78d6",
+        width = 0.58,
+    )
+
+    # Panel D: Cross-cutting physics and spectral output themes.
+    ax4 = Axis(
+        fig[2, 2];
+        title = "D. Enabling Physics and Spectral Outputs (Non-Exclusive)",
+        xlabel = "Number of Articles",
+        yticks = (collect(1.0:4.0), thm_labels),
+    )
+    barplot!(
+        ax4,
+        collect(1.0:4.0),
+        thm_counts;
+        direction = :x,
+        color = "#5b6b7c",
+        width = 0.58,
     )
 
     fig
@@ -256,51 +357,51 @@ end
 
 # ╔═╡ 0e9e3de3-c467-41ab-b66b-9a8c28880e50
 md"""
-# 3. Physical Model and Reference Phantoms
+# 3. Physical Model, Derived Outputs, and Reference Phantoms
 
-*Unified polychromatic CT forward model, hardware overview, and the two reference phantoms (Gammex rod phantom and XCAT 1.0 chest slab).*
+*Polychromatic CT forward model, determined ($M \le K$, including K-edge) versus underdetermined ($M > K$) regimes, compact hardware-constraint summary, universal derived spectral outputs (basis maps, VMI, VNC, $Z_{\mathrm{eff}}$, $\rho_e$) with basis noise anti-correlation, and the two reference phantoms (Gammex rod phantom and XCAT 1.0 chest slab).*
 """
 
 # ╔═╡ c0b889f8-f3c7-403d-a546-ef10309e4b64
 md"""
 # 4. Projection-Domain Material Decomposition
 
-*Pre-reconstruction methods, worked example, and derived spectral outputs (basis images, virtual monoenergetic images, virtual non-contrast).*
+*Model-based pre-reconstruction methods (empirical polynomial and lookup-table calibration compared with statistical maximum likelihood), multi-bin photon-counting K-edge extension, and worked example displaying basis images and derived VMI and VNC outputs.*
 """
 
 # ╔═╡ 13806cb2-7a9e-4526-a4a2-edda20330d5d
 md"""
 # 5. Image-Domain Material Decomposition
 
-*Classical two-material decomposition and Mendonça multi-material decomposition, compared with projection-domain results.*
+*Post-reconstruction classical two-material inversion, Mendonça volume-conserving multi-material decomposition ($M > K$), and analytical anti-correlated noise reduction, compared directly with projection-domain results.*
 """
 
 # ╔═╡ 33454f82-d62a-4915-9c9a-6f0c77784324
 md"""
-# 6. Joint Material Decomposition
+# 6. Joint (One-Step) Material Decomposition
 
-*One-step methods combining projection-domain physics with image-domain regularization, with a worked example.*
+*Direct statistical reconstruction combining polychromatic projection physics with image-domain regularization and unmatched-ray support, with a worked example compared with Sections 4 and 5.*
 """
 
 # ╔═╡ 09616cf4-d6ce-413e-8353-5207b62f7efc
 md"""
-# 7. Learning-Based Material Decomposition
+# 7. Learning-Based Multi-Energy Material Decomposition
 
-*Neural-network methods across projection, image, and joint domains, with one worked example in each domain.*
+*Multi-energy ($K \ge 2$) neural-network methods mirroring Sections 4 through 6 across projection, image, and joint unrolled domains, with one worked example per domain and out-of-distribution checks.*
 """
 
 # ╔═╡ 97fb98cc-032a-476b-9970-0d29fdcaa3cf
 md"""
 # 8. Single-Energy Material Decomposition
 
-*Prior-driven material decomposition from single-energy CT scans, including strengths and physical failure cases.*
+*The zero-spectral-diversity ($K = 1$) limit spanning analytical, Bayesian, and learned prior-driven methods, with a worked example on XCAT anatomy and HU-matched calcium and iodine Gammex rods.*
 """
 
 # ╔═╡ 17c20fac-2ce8-4659-b319-05db94a75db1
 md"""
-# 9. Comparison, Clinical Translation, and Discussion
+# 9. Cross-Family Comparison, Clinical Translation, and Discussion
 
-*Cross-family comparison across both phantoms, hardware constraints, quality assurance, and open challenges.*
+*Unified comparison across Sections 4 through 8, clinical applications and AAPM Task Group 291 quality assurance, practitioner method-selection guide, unmodeled clinical realities, and open challenges.*
 """
 
 # ╔═╡ f04fbced-a57b-4637-a2e7-84a993d0efb9

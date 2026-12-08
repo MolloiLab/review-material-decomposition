@@ -501,7 +501,37 @@ function passes_ct_screen(rec::Dict{String, Any})
 end
 
 function classify_tags(rec::Dict{String, Any})
+    title_lc = lowercase(rec["title"])
     text = lowercase(rec["title"] * " " * rec["abstract"])
+
+    # Mutually exclusive acquisition modality.
+    has_dect = occursin(
+        r"\b(dual[- ]energy|dect|dual[- ]source|kvp[- ]switching|kv[- ]switching|dual[- ]layer|split[- ]filter|dual[- ]spin|rapid[- ]kv)\b",
+        text,
+    )
+    has_pcct = occursin(
+        r"\b(photon[- ]counting|pcct|pcd|cdte|czt|energy[- ]resolving detector|spectral detector)\b",
+        text,
+    )
+    has_sect = occursin(
+        r"(single[- ]energy\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|single[- ]spectrum\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|material\s+decomposition\s+(from|using|of|in)\s+single[- ]energy|virtual\s+dual[- ]energy|pseudo[- ]dual[- ]energy|synthetic\s+dual[- ]energy|single[- ]k?vp\s+material\s+decomposition)",
+        text,
+    ) ||
+        occursin(r"\bsingle[- ]energy\b", title_lc)
+    n_mod = Int(has_dect) + Int(has_pcct) + Int(has_sect)
+    modality = if n_mod >= 2
+        "Multi-Modality"
+    elseif has_pcct
+        "PCCT"
+    elseif has_dect
+        "DECT"
+    elseif has_sect
+        "SECT"
+    else
+        "Unspecified"
+    end
+
+    # Pure algorithm domain / paradigm tags (non-exclusive).
     is_proj = occursin(
         r"\b(projection-domain|projection domain|sinogram-domain|sinogram domain|pre-reconstruction|data-domain|data domain|projection-based|projection based)\b",
         text,
@@ -518,23 +548,33 @@ function classify_tags(rec::Dict{String, Any})
         r"\b(deep learning|neural network|convolutional|u-net|unet|transformer|diffusion model|generative adversarial|machine learning|unrolled|physics-informed|data-driven)\b",
         text,
     )
-    is_single = occursin(
-        r"(single[- ]energy\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|single[- ]spectrum\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|material\s+decomposition\s+(from|using|of|in)\s+single[- ]energy|virtual\s+dual[- ]energy|pseudo[- ]dual[- ]energy|synthetic\s+dual[- ]energy|single[- ]k?vp\s+material\s+decomposition)",
-        text,
-    ) ||
-        occursin(r"\bsingle[- ]energy\b", lowercase(rec["title"]))
-    is_pcct = occursin(
-        r"\b(photon-counting|photon counting|pcct|pcd|k-edge|k edge|spectral detector|cdte|czt)\b",
+
+    # Cross-cutting enabling physics and spectral output tags (non-exclusive).
+    is_derived = occursin(
+        r"\b(virtual monoenergetic|virtual monochromatic|vmi|virtual non[- ]contrast|virtual noncontrast|vnc|virtual non[- ]calcium|vnca|effective atomic number|zeff|electron density|stopping[- ]power|proton therapy|proton range)\b",
         text,
     )
-    is_review = occursin(
-        r"\b(review|survey|overview|tutorial|task group)\b",
-        lowercase(rec["title"]),
+    is_calib = occursin(
+        r"\b(beam hardening|scatter|calibration|cupping|metal artifact|ring artifact|cross[- ]talk|crosstalk|misregistration|motion)\b",
+        text,
     )
+    is_denoise = occursin(
+        r"\b(noise reduction|denoising|regularization|total variation|anti[- ]correlated|anticorrelated|bilateral filter|non[- ]local means|hypr|prior)\b",
+        text,
+    )
+    is_kedge = occursin(
+        r"\b(k[- ]edge|gadolinium|gold nanoparticle|bismuth|ytterbium|tungsten|holmium|multi[- ]contrast|dual[- ]contrast)\b",
+        text,
+    )
+    is_clinical = occursin(
+        r"\b(patients|clinical|diagnostic|lesion|tumor|tumour|stone|calculi|gout|urate|liver|fat|steatosis|bone mineral|myocard|coronary|plaque|atheroscler|hemorrhage|stroke|lung|pulmonary|embolism|oncolog|myeloma|kidney|renal|thyroid)\b",
+        text,
+    )
+    is_review = occursin(r"\b(review|survey|overview|tutorial|task group)\b", title_lc)
 
     primary = is_review ?
         "review" :
-        is_single ?
+        has_sect ?
             "single_energy" :
             is_learning ?
                 "learning" :
@@ -547,13 +587,19 @@ function classify_tags(rec::Dict{String, Any})
                             is_proj && is_img ? "proj_and_image" : "general_md"
 
     return (
+        modality = modality,
         method_family = primary,
         is_projection = is_proj,
         is_image = is_img,
         is_joint = is_joint,
         is_learning = is_learning,
-        is_single_energy = is_single,
-        is_pcct = is_pcct,
+        is_single_energy = has_sect,
+        is_pcct = has_pcct,
+        is_derived_outputs = is_derived,
+        is_calibration_artifacts = is_calib,
+        is_denoising_reg = is_denoise,
+        is_k_edge = is_kedge,
+        is_clinical_eval = is_clinical,
         is_review = is_review,
     )
 end
@@ -680,6 +726,7 @@ function main()
         "cited_by_count",
         "source_dbs",
         "url",
+        "modality",
         "method_family",
         "is_projection",
         "is_image",
@@ -687,19 +734,37 @@ function main()
         "is_learning",
         "is_single_energy",
         "is_pcct",
+        "is_derived_outputs",
+        "is_calibration_artifacts",
+        "is_denoising_reg",
+        "is_k_edge",
+        "is_clinical_eval",
         "is_review",
         "review_status",
         "notes",
         "abstract",
     ]
 
-    tag_counts = Dict(
+    modality_counts = Dict(
+        "DECT" => 0,
+        "PCCT" => 0,
+        "Multi-Modality" => 0,
+        "SECT" => 0,
+        "Unspecified" => 0,
+    )
+    algorithm_tag_counts = Dict(
         "projection" => 0,
         "image" => 0,
         "joint" => 0,
         "learning" => 0,
-        "single_energy" => 0,
-        "pcct" => 0,
+    )
+    enabling_theme_counts = Dict(
+        "derived_outputs" => 0,
+        "calibration_artifacts" => 0,
+        "denoising_reg" => 0,
+        "k_edge" => 0,
+        "clinical_eval" => 0,
+        "single_energy_any" => 0,
         "review" => 0,
     )
     n_journal = 0
@@ -720,13 +785,19 @@ function main()
                 notes = old_notes
             end
 
-            tags.is_projection && (tag_counts["projection"] += 1)
-            tags.is_image && (tag_counts["image"] += 1)
-            tags.is_joint && (tag_counts["joint"] += 1)
-            tags.is_learning && (tag_counts["learning"] += 1)
-            tags.is_single_energy && (tag_counts["single_energy"] += 1)
-            tags.is_pcct && (tag_counts["pcct"] += 1)
-            tags.is_review && (tag_counts["review"] += 1)
+            modality_counts[tags.modality] += 1
+            tags.is_projection && (algorithm_tag_counts["projection"] += 1)
+            tags.is_image && (algorithm_tag_counts["image"] += 1)
+            tags.is_joint && (algorithm_tag_counts["joint"] += 1)
+            tags.is_learning && (algorithm_tag_counts["learning"] += 1)
+            tags.is_derived_outputs && (enabling_theme_counts["derived_outputs"] += 1)
+            tags.is_calibration_artifacts &&
+                (enabling_theme_counts["calibration_artifacts"] += 1)
+            tags.is_denoising_reg && (enabling_theme_counts["denoising_reg"] += 1)
+            tags.is_k_edge && (enabling_theme_counts["k_edge"] += 1)
+            tags.is_clinical_eval && (enabling_theme_counts["clinical_eval"] += 1)
+            tags.is_single_energy && (enabling_theme_counts["single_energy_any"] += 1)
+            tags.is_review && (enabling_theme_counts["review"] += 1)
             rec["doc_type"] == "journal-article" ? (n_journal += 1) : (n_preprint += 1)
 
             row = [
@@ -741,6 +812,7 @@ function main()
                 string(max(rec["cited_by_count"], 0)),
                 rec["source_dbs"],
                 rec["url"],
+                tags.modality,
                 family,
                 string(tags.is_projection),
                 string(tags.is_image),
@@ -748,6 +820,11 @@ function main()
                 string(tags.is_learning),
                 string(tags.is_single_energy),
                 string(tags.is_pcct),
+                string(tags.is_derived_outputs),
+                string(tags.is_calibration_artifacts),
+                string(tags.is_denoising_reg),
+                string(tags.is_k_edge),
+                string(tags.is_clinical_eval),
                 string(tags.is_review),
                 status,
                 notes,
@@ -777,7 +854,9 @@ function main()
             "journal_articles" => n_journal,
             "preprints" => n_preprint,
         ),
-        "keyword_tag_counts" => tag_counts,
+        "modality_counts" => modality_counts,
+        "algorithm_tag_counts" => algorithm_tag_counts,
+        "enabling_theme_counts" => enabling_theme_counts,
     )
     write(META_JSON, JSON.json(meta, 2) * "\n")
     println("Wrote $(CORPUS_CSV) and $(META_JSON)")
