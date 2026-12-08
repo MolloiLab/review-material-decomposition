@@ -232,7 +232,37 @@ end
 md"""
 # 1. Introduction
 
-*Clinical motivation, historical arc since Alvarez and Macovski (1976), positioning relative to AAPM Task Group 291 and prior reviews, and guide to the interactive companion.*
+Conventional single-energy computed tomography (CT) reconstructs a single polychromatic linear attenuation map scaled in Hounsfield units (HU).
+Because X-ray attenuation depends on both mass density and effective atomic number, chemically distinct materials such as iodinated contrast agent, calcified plaque, and hemorrhage can produce identical CT numbers at a single tube potential.
+Material decomposition resolves this ambiguity by separating energy-dependent attenuation into basis material maps, enabling quantitative derived outputs including virtual monoenergetic images (VMI), virtual non-contrast (VNC) images, contrast-agent concentration maps, effective atomic number ($Z_{\mathrm{eff}}$), and relative electron density ($\rho_e$).
+
+Modern CT material decomposition spans five decades of linked hardware and algorithmic advances.
+Alvarez and Macovski (1976) introduced pre-reconstruction decomposition of dual-spectrum line integrals to eliminate beam hardening, followed by linear post-reconstruction decomposition in the image domain (Brooks, 1977) and anti-correlated noise suppression across decomposed density maps (Kalender, Klotz, and Kostaridou, 1988).
+Scanner capabilities have since broadened from dual-energy CT (DECT, $K = 2$ spectra acquired through dual-source, rapid tube-voltage switching, dual-layer, or split-filter designs) to photon-counting detector CT (PCCT, $K \ge 2$ energy bins), supporting multi-material and K-edge separation of high-atomic-number contrast agents (Roessl and Proksa, 2007, Schlomka et al., 2008).
+Over the same period, decomposition estimators expanded from two-material calibration to constrained multi-material decomposition ($M > K$) using mass or volume conservation (Liu et al., 2009, Mendonça, Lamb, and Sahani, 2014), one-step statistical reconstruction directly from polychromatic projections (Sukovic and Clinthorne, 2000, Long and Fessler, 2014, Mechlem et al., 2018), multi-energy neural networks across projection, image, and physics-coupled formulations (Zhang et al., 2019, Zimmerman et al., 2020, Fang et al., 2021), and prior-driven single-energy CT (SECT, $K = 1$) estimation (Xue et al., 2021, Koike et al., 2024).
+
+Existing consensus reports and surveys cover essential parts of this landscape.
+The American Association of Physicists in Medicine (AAPM) Task Group 291 report (McCollough et al., 2020) summarizes clinical multi-energy CT principles and quality-assurance practice, and recent reviews catalog learning-based spectral reconstruction (Bousse et al., 2024).
+Across the broader methodological literature, however, papers adopt incompatible material parameterizations — including basis line-integral thicknesses, mass densities, mass fractions, and volume fractions — and evaluate estimators on different phantoms, noise levels, and scanner geometries.
+Directly comparing bias, noise amplification, beam-hardening behavior, and failure modes across projection-domain, image-domain, joint one-step, learning-based, and single-energy families therefore remains difficult.
+
+This companion notebook pairs a reproducible scoping review of the CT material decomposition literature (Section 2) with one unified physical formulation (Section 3) and executable worked demonstrations across all five decomposition families (Sections 4 through 8).
+Using material volume fractions as the shared core links naturally to projection-domain path lengths, basis mass densities, and the volume-conservation constraints required whenever the number of target materials $M$ exceeds the number of spectral measurements $K$.
+Every simulation, table, and figure is produced from open Julia code on two shared reference phantoms — a quantitative rod phantom and an anatomical chest phantom — so readers can inspect assumptions directly, compare trade-offs under matched physics, and reproduce every result.
+
+### Structure of This Review
+
+| Section | Topic | Role in This Companion |
+| :--- | :--- | :--- |
+| **Section 2** | Literature Search and Scope | Reproducible scoping corpus (1976–2026) and bibliometric breakdown by year, venue, spectral regime, and approach |
+| **Section 3** | Physical Model, Derived Outputs, and Reference Phantoms | Unified polychromatic forward model, volume-fraction formulation, universal derived spectral outputs, and the two shared reference phantoms |
+| **Section 4** | Projection-Domain Material Decomposition | Pre-reconstruction calibration and maximum-likelihood estimators, including multi-bin K-edge separation |
+| **Section 5** | Image-Domain Material Decomposition | Classical two-material inversion, volume-conserving multi-material decomposition, regularized image-domain inversion, and noise suppression |
+| **Section 6** | Joint (One-Step) Material Decomposition | Direct statistical reconstruction from polychromatic projections with image-domain regularization and unmatched-ray support |
+| **Section 7** | Learning-Based Multi-Energy Material Decomposition | Multi-energy ($K \ge 2$) neural-network methods across projection, image, and physics-coupled domains with out-of-distribution checks |
+| **Section 8** | Single-Energy Material Decomposition | Prior-driven model-based and learned decomposition in the zero-spectral-diversity ($K = 1$) limit |
+| **Section 9** | Cross-Family Comparison, Clinical Translation, and Discussion | Unified quantitative comparison across Sections 4 through 8, clinical quality assurance, and practical method selection |
+| **Section 10** | Conclusion | Core methodological trade-offs and outlook for quantitative material decomposition |
 """
 
 # ╔═╡ d98203cb-6ebc-49e3-8a31-3c2284a6de98
