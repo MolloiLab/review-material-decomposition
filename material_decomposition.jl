@@ -17,7 +17,21 @@ using JSON: parsefile
 using PlutoUI: TableOfContents
 
 # ╔═╡ ce2de7b7-733c-44d1-a421-0f4625a4fe7f
-using WasmMakie: Axis, Figure, barplot!
+using WasmMakie:
+    Axis,
+    Figure,
+    GridLayout,
+    Label,
+    Relative,
+    barplot!,
+    colgap!,
+    colsize!,
+    hidespines!,
+    hideydecorations!,
+    rowgap!,
+    text!,
+    xlims!,
+    ylims!
 
 # ╔═╡ 5d4d772a-f271-11f1-82b8-4b836ddcba5a
 md"""
@@ -169,7 +183,7 @@ Full query strings and audit counts are stored in `results/literature_search_met
 The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])** screened articles across four panels:
 
 - **Panel A** tracks annual CT material decomposition publications from 1976 through 2026.
-- **Panel B** shows the leading publication venues together with all remaining venues grouped under `Other Venues`, accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
+- **Panel B** shows the top 10 publication venues together with all remaining venues highlighted under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
 - **Panel C** partitions the corpus into mutually exclusive spectral measurement regimes: dual-energy ($K = 2$), multi-energy or photon-counting ($K \ge 3$), comparative studies covering two or more regimes, single-energy only ($K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
 - **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), alongside articles whose abstracts do not state a specific decomposition domain (primarily clinical evaluation studies). Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
 """
@@ -202,9 +216,9 @@ let
         end
     end
 
-    # Panel B: top 7 venues plus Other Venues so all 933 articles are included.
+    # Panel B: top 10 venues plus Other highlighted across a broken x-axis.
     ranked_venues = sort(collect(venue_tally); by = last, rev = true)
-    n_top = min(7, length(ranked_venues))
+    n_top = min(10, length(ranked_venues))
     top_venues = ranked_venues[1:n_top]
     other_venues = ranked_venues[(n_top + 1):end]
     n_other_articles = sum(last, other_venues; init = 0)
@@ -218,7 +232,13 @@ let
                 "Invest. Radiol." :
                 v == "European Radiology" ?
                     "Eur. Radiol." :
-                    v == "Proceedings of SPIE" ? "Proc. SPIE" : v
+                    v == "European Journal of Radiology" ?
+                        "Eur. J. Radiol." :
+                        v == "Journal of Medical Imaging" ?
+                            "J. Med. Imaging" :
+                            v == "Journal of Computer Assisted Tomography" ?
+                                "J. Comput. Assist. Tomogr." :
+                                v == "Proceedings of SPIE" ? "Proc. SPIE" : v
 
     venue_entries = vcat(
         [("Other ($(n_other_titles) Venues)", n_other_articles)],
@@ -229,7 +249,7 @@ let
     venue_colors = [
         lbl == "Medical Physics" ?
             "#2a78d6" :
-            startswith(lbl, "Other") ? "#9aa4b2" : "#6b7a8c"
+            startswith(lbl, "Other") ? "#d95f02" : "#6b7a8c"
         for lbl in venue_labels
     ]
 
@@ -272,7 +292,7 @@ let
     ]
     approach_colors = ["#2a78d6", "#2a78d6", "#2a78d6", "#2a78d6", "#2a78d6", "#9aa4b2"]
 
-    fig = Figure(size = (1060, 760))
+    fig = Figure(size = (1120, 820))
 
     # Panel A: Annual CT material decomposition publications since 1976.
     ax1 = Axis(
@@ -283,53 +303,120 @@ let
     )
     barplot!(ax1, Float64.(years), annual_counts; color = "#2a78d6", width = 0.82)
 
-    # Panel B: Top venues plus Other Venues (all 933 articles).
-    ax2 = Axis(
-        fig[1, 2];
-        title = "B. Publications by Venue (All $(LITERATURE.meta["counts"]["final_corpus"]) Articles)",
-        xlabel = "Number of Articles",
-        yticks = (collect(1.0:length(venue_labels)), venue_labels),
+    # Panel B: Top 10 venues + highlighted Other with a broken x-axis.
+    gb = fig[1, 2] = GridLayout()
+    Label(
+        gb[0, :],
+        "B. Top 10 Venues + Other (All $(LITERATURE.meta["counts"]["final_corpus"]) Articles)";
+        fontsize = 14,
+        font = :bold,
     )
+    n_v = length(venue_labels)
+    ys_v = collect(1.0:Float64(n_v))
+    top_max = maximum(venue_counts[2:end])
+    left_xmax = ceil((top_max + 26.0) / 20.0) * 20.0
+    right_xmin = max(left_xmax + 40.0, floor((n_other_articles - 50.0) / 50.0) * 50.0)
+    right_xmax = n_other_articles + 95.0
+
+    ax2_l = Axis(gb[1, 1]; yticks = (ys_v, venue_labels), yticklabelsize = 11)
+    barplot!(ax2_l, ys_v, venue_counts; direction = :x, color = venue_colors, width = 0.68)
+    for idx in 2:n_v
+        text!(
+            ax2_l,
+            venue_counts[idx] + 3.0,
+            ys_v[idx];
+            text = string(Int(venue_counts[idx])),
+            align = (:left, :center),
+            fontsize = 10,
+            color = "#222222",
+        )
+    end
+    xlims!(ax2_l, 0.0, left_xmax)
+    ylims!(ax2_l, 0.35, Float64(n_v) + 0.65)
+    hidespines!(ax2_l, :r)
+
+    ax2_r = Axis(gb[1, 2]; xticks = [right_xmin, Float64(n_other_articles)])
     barplot!(
-        ax2,
-        collect(1.0:length(venue_labels)),
-        venue_counts;
+        ax2_r,
+        [1.0],
+        [Float64(n_other_articles)];
         direction = :x,
-        color = venue_colors,
+        color = "#d95f02",
         width = 0.68,
     )
+    text!(
+        ax2_r,
+        Float64(n_other_articles) + 8.0,
+        1.0;
+        text = string(n_other_articles),
+        align = (:left, :center),
+        fontsize = 10,
+        font = :bold,
+        color = "#d95f02",
+    )
+    xlims!(ax2_r, right_xmin, right_xmax)
+    ylims!(ax2_r, 0.35, Float64(n_v) + 0.65)
+    hidespines!(ax2_r, :l)
+    hideydecorations!(ax2_r; grid = false)
 
-    # Panel C: Spectral measurement regimes.
+    Label(gb[2, :], "Number of Articles"; fontsize = 12)
+    colsize!(gb, 1, Relative(0.74))
+    colsize!(gb, 2, Relative(0.26))
+    colgap!(gb, 10)
+    rowgap!(gb, 4)
+
+    # Panel C: Spectral measurement regimes with exact counts.
+    ys_c = collect(1.0:Float64(length(regime_labels)))
+    max_c = maximum(regime_counts)
     ax3 = Axis(
         fig[2, 1];
         title = "C. Spectral Measurement Regime (Mutually Exclusive)",
         xlabel = "Number of Articles",
-        yticks = (collect(1.0:length(regime_labels)), regime_labels),
+        yticks = (ys_c, regime_labels),
     )
-    barplot!(
-        ax3,
-        collect(1.0:length(regime_labels)),
-        regime_counts;
-        direction = :x,
-        color = regime_colors,
-        width = 0.62,
-    )
+    barplot!(ax3, ys_c, regime_counts; direction = :x, color = regime_colors, width = 0.62)
+    for i in eachindex(regime_counts)
+        text!(
+            ax3,
+            regime_counts[i] + 0.02 * max_c,
+            ys_c[i];
+            text = string(Int(regime_counts[i])),
+            align = (:left, :center),
+            fontsize = 11,
+            color = "#222222",
+        )
+    end
+    xlims!(ax3, 0.0, max_c * 1.16)
 
-    # Panel D: Decomposition approach tags matching Sections 4-8.
+    # Panel D: Decomposition approach tags matching Sections 4-8 with exact counts.
+    ys_d = collect(1.0:Float64(length(approach_labels)))
+    max_d = maximum(approach_counts)
     ax4 = Axis(
         fig[2, 2];
         title = "D. Decomposition Approach (Non-Exclusive Tags)",
         xlabel = "Number of Articles",
-        yticks = (collect(1.0:length(approach_labels)), approach_labels),
+        yticks = (ys_d, approach_labels),
     )
     barplot!(
         ax4,
-        collect(1.0:length(approach_labels)),
+        ys_d,
         approach_counts;
         direction = :x,
         color = approach_colors,
         width = 0.64,
     )
+    for i in eachindex(approach_counts)
+        text!(
+            ax4,
+            approach_counts[i] + 0.02 * max_d,
+            ys_d[i];
+            text = string(Int(approach_counts[i])),
+            align = (:left, :center),
+            fontsize = 11,
+            color = "#222222",
+        )
+    end
+    xlims!(ax4, 0.0, max_d * 1.16)
 
     fig
 end
