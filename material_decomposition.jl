@@ -318,54 +318,77 @@ LITERATURE = load_literature_corpus(
 )
 
 # ╔═╡ 22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
-md"""
-# 2. Literature Search and Scope
+let
+    meta = LITERATURE.meta
+    counts = meta["counts"]
+    themes = meta["enabling_theme_counts"]
+    year_start = meta["year_start"]
+    search_date_label = meta["search_date_label"]
+    search_date_utc = meta["search_date_utc"]
+    clinical_pct = round(100 * themes["clinical_eval"] / counts["final_corpus"]; digits = 1)
+    date_window = "January 1, $(year_start) through $(search_date_label) (all four sources searched on $(search_date_utc))"
+    n_pubmed = counts["pubmed_raw"]
+    n_europepmc = counts["europepmc_raw"]
+    n_arxiv = counts["arxiv_raw"]
+    n_medrxiv = counts["medrxiv_raw"]
+    n_total_raw = counts["total_raw"]
+    n_dups = counts["duplicates_removed"]
+    n_unique = counts["unique_records"]
+    n_excl_type = counts["excluded_doc_type_or_year"]
+    n_excl_scope = counts["excluded_non_ct_scope"]
+    n_final = counts["final_corpus"]
+    corpus_breakdown = "$(counts["journal_articles"]) journal articles, $(counts["preprints"]) preprints"
+    n_single_any = themes["single_energy_any"]
 
-To map the computed tomography (CT) material decomposition literature transparently and reproducibly, we follow the reporting structure of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR) and PRISMA-S search-reporting guidelines.
-All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries four open, key-free sources spanning **January 1, $(LITERATURE.meta["year_start"])** (Alvarez and Macovski) through **$(LITERATURE.meta["search_date_label"])** (all four databases last searched on `$(LITERATURE.meta["search_date_utc"])`).
+    md"""
+    # 2. Literature Search and Scope
 
-This review adopts an explicit **methods-first scope**.
-Approximately **$(round(100 * LITERATURE.meta["enabling_theme_counts"]["clinical_eval"] / LITERATURE.meta["counts"]["final_corpus"]; digits = 1))%** of the screened corpus consists of clinical or vendor evaluation studies that apply established commercial pipelines rather than introduce new estimators.
-This section maps the complete bibliometric landscape using reproducible rule-based title and abstract screening, Sections 4 through 8 examine the core decomposition families in detail through manually curated technical synthesis and controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
+    To map the computed tomography (CT) material decomposition literature transparently and reproducibly, we follow the reporting structure of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR) and PRISMA-S search-reporting guidelines.
+    All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries four open, key-free sources spanning **January 1, $(year_start)** (Alvarez and Macovski) through **$(search_date_label)** (all four databases last searched on $(search_date_utc)).
 
-### Search Parameters and Inclusion Criteria
+    This review adopts an explicit **methods-first scope**.
+    Approximately **$(clinical_pct)%** of the screened corpus consists of clinical or vendor evaluation studies that apply established commercial pipelines rather than introduce new estimators.
+    This section maps the complete bibliometric landscape using reproducible rule-based title and abstract screening, Sections 4 through 8 examine the core decomposition families in detail through manually curated technical synthesis and controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
 
-| Parameter | Specification |
-| :--- | :--- |
-| **Databases Queried** | PubMed (NCBI E-utilities), Europe PMC (EMBL-EBI REST API), arXiv, and medRxiv (via the Europe PMC Preprint Index and the medRxiv API) |
-| **Date Window and Search Date** | January 1, $(LITERATURE.meta["year_start"]) through $(LITERATURE.meta["search_date_label"]) (all four sources searched on `$(LITERATURE.meta["search_date_utc"])`) |
-| **Topic Terms (Title or Abstract)** | `"material decomposition"`, `"basis material decomposition"`, `"multi-material decomposition"`, `"multimaterial decomposition"`, `"energy-selective reconstruction(s)"`, `"material-selective"`, `"dual-energy decomposition"` |
-| **Modality Terms (Title or Abstract)** | `"computed tomography"`, `"computerized/computerised tomography"`, `"CT"`, `"DECT"`, `"PCCT"`, `"CBCT"`, `"dual-energy"`, `"spectral CT"`, `"photon-counting"` |
-| **Included Record Types** | English-language peer-reviewed journal articles and preprints from arXiv and medRxiv (tracked separately by `doc_type`) |
-| **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], published journal DOI for medRxiv preprints, PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
+    ### Search Parameters and Inclusion Criteria
 
-### PRISMA-ScR Automated Screening Summary
+    | Parameter | Specification |
+    | :--- | :--- |
+    | **Databases Queried** | PubMed (NCBI E-utilities), Europe PMC (EMBL-EBI REST API), arXiv, and medRxiv (via the Europe PMC Preprint Index and the medRxiv API) |
+    | **Date Window and Search Date** | $(date_window) |
+    | **Topic Terms (Title or Abstract)** | `"material decomposition"`, `"basis material decomposition"`, `"multi-material decomposition"`, `"multimaterial decomposition"`, `"energy-selective reconstruction(s)"`, `"material-selective"`, `"dual-energy decomposition"` |
+    | **Modality Terms (Title or Abstract)** | `"computed tomography"`, `"computerized/computerised tomography"`, `"CT"`, `"DECT"`, `"PCCT"`, `"CBCT"`, `"dual-energy"`, `"spectral CT"`, `"photon-counting"` |
+    | **Included Record Types** | English-language peer-reviewed journal articles and preprints from arXiv and medRxiv (tracked separately by `doc_type`) |
+    | **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], published journal DOI for medRxiv preprints, PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
 
-| Screening Stage | Record Count |
-| :--- | ---: |
-| PubMed raw records retrieved | $(LITERATURE.meta["counts"]["pubmed_raw"]) |
-| Europe PMC raw records retrieved | $(LITERATURE.meta["counts"]["europepmc_raw"]) |
-| arXiv raw records retrieved | $(LITERATURE.meta["counts"]["arxiv_raw"]) |
-| medRxiv raw records retrieved | $(LITERATURE.meta["counts"]["medrxiv_raw"]) |
-| Combined raw records | $(LITERATURE.meta["counts"]["total_raw"]) |
-| Duplicates removed across sources | $(LITERATURE.meta["counts"]["duplicates_removed"]) |
-| Unique candidate records | $(LITERATURE.meta["counts"]["unique_records"]) |
-| Excluded (errata or outside date window) | $(LITERATURE.meta["counts"]["excluded_doc_type_or_year"]) |
-| Excluded (non-CT or out of scope) | $(LITERATURE.meta["counts"]["excluded_non_ct_scope"]) |
-| **Screened CT Material Decomposition Corpus** | **$(LITERATURE.meta["counts"]["final_corpus"])** ($(LITERATURE.meta["counts"]["journal_articles"]) journal articles, $(LITERATURE.meta["counts"]["preprints"]) preprints) |
+    ### PRISMA-ScR Automated Screening Summary
 
-### Corpus Storage and Classification Axes
+    | Screening Stage | Record Count |
+    | :--- | ---: |
+    | PubMed raw records retrieved | $(n_pubmed) |
+    | Europe PMC raw records retrieved | $(n_europepmc) |
+    | arXiv raw records retrieved | $(n_arxiv) |
+    | medRxiv raw records retrieved | $(n_medrxiv) |
+    | Combined raw records | $(n_total_raw) |
+    | Duplicates removed across sources | $(n_dups) |
+    | Unique candidate records | $(n_unique) |
+    | Excluded (errata or outside date window) | $(n_excl_type) |
+    | Excluded (non-CT or out of scope) | $(n_excl_scope) |
+    | **Screened CT Material Decomposition Corpus** | **$(n_final)** ($(corpus_breakdown)) |
 
-Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
-Exact verbatim query strings, database search timestamps, and stage-by-stage audit counts are stored in `results/literature_search_meta.json` (last searched `$(LITERATURE.meta["search_date_utc"])`).
+    ### Corpus Storage and Classification Axes
 
-The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])** screened records across four panels:
+    Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
+    Exact verbatim query strings, database search timestamps, and stage-by-stage audit counts are stored in `results/literature_search_meta.json` (last searched $(search_date_utc)).
 
-- **Panel A** tracks annual CT material decomposition publications from $(LITERATURE.meta["year_start"]) through $(LITERATURE.meta["search_date_label"]), stacking preprints from arXiv and medRxiv in gray above peer-reviewed journal articles in blue.
-- **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) records.
-- **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total records including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
-- **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), with articles whose abstracts do not state a specific decomposition domain shown in gray across the same broken horizontal axis. Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
-"""
+    The figure below summarizes all **$(n_final)** screened records across four panels:
+
+    - **Panel A** tracks annual CT material decomposition publications from $(year_start) through $(search_date_label), stacking preprints from arXiv and medRxiv in gray above peer-reviewed journal articles in blue.
+    - **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(n_final) records.
+    - **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(n_single_any) total records including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
+    - **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), with articles whose abstracts do not state a specific decomposition domain shown in gray across the same broken horizontal axis. Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
+    """
+end
 
 # ╔═╡ 23f40677-ade5-41f7-8fe1-73419a259638
 let
