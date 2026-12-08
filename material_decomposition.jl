@@ -17,7 +17,7 @@ using JSON: parsefile
 using PlutoUI: TableOfContents
 
 # ╔═╡ ce2de7b7-733c-44d1-a421-0f4625a4fe7f
-using WasmMakie: Axis, Figure, axislegend, barplot!
+using WasmMakie: Axis, Figure, barplot!
 
 # ╔═╡ 5d4d772a-f271-11f1-82b8-4b836ddcba5a
 md"""
@@ -161,16 +161,17 @@ This section maps the complete bibliometric landscape, Sections 4 through 8 exam
 | Excluded (non-CT or out of scope) | $(LITERATURE.meta["counts"]["excluded_non_ct_scope"]) |
 | **Screened CT Material Decomposition Corpus** | **$(LITERATURE.meta["counts"]["final_corpus"])** ($(LITERATURE.meta["counts"]["journal_articles"]) journal articles, $(LITERATURE.meta["counts"]["preprints"]) preprints) |
 
-### Corpus Storage and Orthogonal Categorization
+### Corpus Storage and Classification Axes
 
 Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
 Full query strings and audit counts are stored in `results/literature_search_meta.json` (retrieved `$(LITERATURE.meta["retrieved_utc"][1:10])`).
 
-To avoid conflating scanner hardware with reconstruction algorithms, the corpus is indexed along three separate axes:
+The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])** screened articles across four panels:
 
-1. **Acquisition Modality (mutually exclusive):** Each article is assigned to dual-energy CT (DECT), photon-counting CT (PCCT), single-energy CT (SECT), **Multi-Modality / Comparative** (articles naming two or more modalities, such as PCCT compared with DECT or SECT trained against DECT), or **General Spectral CT** (articles that do not specify scanner hardware in the title or abstract).
-2. **Algorithm Domain and Paradigm (non-exclusive):** Title and abstract keyword tags for projection-domain, image-domain or multi-material decomposition (MMD), joint (one-step), and learning-based methods. Tags overlap because a single paper can combine neural networks with projection, image, or joint models, and clinical evaluation abstracts frequently omit algorithm domain.
-3. **Enabling Physics and Spectral Tasks (non-exclusive):** Cross-cutting technical themes tracked across all domains, including derived spectral outputs (virtual monoenergetic imaging, virtual non-contrast, effective atomic number, electron density, and proton stopping-power ratio), calibration and artifact correction, noise reduction and regularization, and K-edge or multi-contrast imaging.
+- **Panel A** tracks annual CT material decomposition publications from 1976 through 2026.
+- **Panel B** shows the leading publication venues together with all remaining venues grouped under `Other Venues`, accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
+- **Panel C** partitions the corpus into mutually exclusive spectral measurement regimes: dual-energy ($K = 2$), multi-energy or photon-counting ($K \ge 3$), comparative studies covering two or more regimes, single-energy only ($K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
+- **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), alongside articles whose abstracts do not state a specific decomposition domain (primarily clinical evaluation studies). Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
 """
 
 # ╔═╡ 23f40677-ade5-41f7-8fe1-73419a259638
@@ -178,136 +179,114 @@ let
     years = collect(1976:2026)
     n_years = length(years)
 
-    # Panel A: mutually exclusive modality counts per year.
-    c_dect = zeros(Float64, n_years)
-    c_pcct = zeros(Float64, n_years)
-    c_multi = zeros(Float64, n_years)
-    c_other = zeros(Float64, n_years)
-
+    # Panel A: total annual CT material decomposition publications.
+    annual_counts = zeros(Float64, n_years)
     venue_tally = Dict{String, Int}()
+    n_unspecified_domain = 0
+
     for r in LITERATURE.rows
         idx = r.year - 1976 + 1
         if 1 <= idx <= n_years
-            if r.modality == "DECT"
-                c_dect[idx] += 1.0
-            elseif r.modality == "PCCT"
-                c_pcct[idx] += 1.0
-            elseif r.modality == "Multi-Modality"
-                c_multi[idx] += 1.0
-            else
-                c_other[idx] += 1.0
-            end
+            annual_counts[idx] += 1.0
         end
-        if !isempty(r.venue)
-            venue_tally[r.venue] = get(venue_tally, r.venue, 0) + 1
+        v = isempty(r.venue) ? "Unknown Venue" : r.venue
+        venue_tally[v] = get(venue_tally, v, 0) + 1
+        if !(
+                r.is_projection ||
+                    r.is_image ||
+                    r.is_joint ||
+                    r.is_learning ||
+                    r.is_single_energy
+            )
+            n_unspecified_domain += 1
         end
     end
 
-    # Panel B: top 8 publication venues (ascending for bottom-to-top horizontal bars).
-    top_venues = sort(
-        collect(venue_tally);
-        by = last,
-        rev = true,
-    )[1:min(8, length(venue_tally))]
-    reverse!(top_venues)
+    # Panel B: top 7 venues plus Other Venues so all 933 articles are included.
+    ranked_venues = sort(collect(venue_tally); by = last, rev = true)
+    n_top = min(7, length(ranked_venues))
+    top_venues = ranked_venues[1:n_top]
+    other_venues = ranked_venues[(n_top + 1):end]
+    n_other_articles = sum(last, other_venues; init = 0)
+    n_other_titles = length(other_venues)
+
     venue_short(v) = v == "Physics in Medicine and Biology" ?
         "Phys. Med. Biol." :
         v == "IEEE Transactions on Medical Imaging" ?
             "IEEE Trans. Med. Imaging" :
-            v == "European Journal of Radiology" ?
-                "Eur. J. Radiol." :
-                v == "Investigative Radiology" ?
-                    "Invest. Radiol." :
-                    v == "European Radiology" ?
-                        "Eur. Radiol." :
-                        v == "Proceedings of SPIE" ? "Proc. SPIE" : v
-    venue_labels = [venue_short(v) for (v, _) in top_venues]
-    venue_counts = Float64[c for (_, c) in top_venues]
-    venue_colors = [v == "Medical Physics" ? "#2a78d6" : "#6b7a8c" for (v, _) in top_venues]
+            v == "Investigative Radiology" ?
+                "Invest. Radiol." :
+                v == "European Radiology" ?
+                    "Eur. Radiol." :
+                    v == "Proceedings of SPIE" ? "Proc. SPIE" : v
 
-    # Panel C: 4 pure algorithm domain / paradigm tags (non-exclusive).
+    venue_entries = vcat(
+        [("Other ($(n_other_titles) Venues)", n_other_articles)],
+        [(venue_short(v), c) for (v, c) in reverse(top_venues)],
+    )
+    venue_labels = [lbl for (lbl, _) in venue_entries]
+    venue_counts = Float64[c for (_, c) in venue_entries]
+    venue_colors = [
+        lbl == "Medical Physics" ?
+            "#2a78d6" :
+            startswith(lbl, "Other") ? "#9aa4b2" : "#6b7a8c"
+        for lbl in venue_labels
+    ]
+
+    # Panel C: mutually exclusive spectral measurement regimes (sums to 933).
+    mod = LITERATURE.meta["modality_counts"]
+    regime_labels = [
+        "Single-Energy Only (K = 1)",
+        "Comparative (>=2 Regimes)",
+        "Unspecified Spectral CT",
+        "Multi-Energy / PCCT (K >= 3)",
+        "Dual-Energy (K = 2)",
+    ]
+    regime_counts = Float64[
+        mod["SECT"],
+        mod["Multi-Modality"],
+        mod["Unspecified"],
+        mod["PCCT"],
+        mod["DECT"],
+    ]
+    regime_colors = ["#5b6b7c", "#5b6b7c", "#9aa4b2", "#2a78d6", "#2a78d6"]
+
+    # Panel D: decomposition approaches (Sections 4-8) plus Clinical / Unspecified.
     alg = LITERATURE.meta["algorithm_tag_counts"]
-    alg_labels = [
-        "Joint / One-Step",
-        "Projection-Domain",
-        "Learning-Based",
-        "Image-Domain / MMD",
+    n_single_any = LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]
+    approach_labels = [
+        "Single-Energy (Sec. 8)",
+        "Joint / One-Step (Sec. 6)",
+        "Projection-Domain (Sec. 4)",
+        "Learning-Based (Sec. 7)",
+        "Image-Domain / MMD (Sec. 5)",
+        "Clinical / Domain Unspecified",
     ]
-    alg_counts = Float64[alg["joint"], alg["projection"], alg["learning"], alg["image"]]
-
-    # Panel D: 4 cross-cutting enabling physics and spectral output tags (non-exclusive).
-    thm = LITERATURE.meta["enabling_theme_counts"]
-    thm_labels = [
-        "K-Edge / Multi-Contrast",
-        "Noise Reduction / Reg.",
-        "Calibration / Artifacts",
-        "Derived Spectral Outputs",
+    approach_counts = Float64[
+        n_single_any,
+        alg["joint"],
+        alg["projection"],
+        alg["learning"],
+        alg["image"],
+        n_unspecified_domain,
     ]
-    thm_counts = Float64[
-        thm["k_edge"],
-        thm["denoising_reg"],
-        thm["calibration_artifacts"],
-        thm["derived_outputs"],
-    ]
+    approach_colors = ["#2a78d6", "#2a78d6", "#2a78d6", "#2a78d6", "#2a78d6", "#9aa4b2"]
 
-    mod_counts = LITERATURE.meta["modality_counts"]
-    n_other_mod = mod_counts["SECT"] + mod_counts["Unspecified"]
+    fig = Figure(size = (1060, 760))
 
-    fig = Figure(size = (1040, 740))
-
-    # Panel A: Publications per year stacked by mutually exclusive modality.
+    # Panel A: Annual CT material decomposition publications since 1976.
     ax1 = Axis(
         fig[1, 1];
-        title = "A. Annual Publications by Acquisition Modality",
+        title = "A. CT Material Decomposition Publications per Year",
         xlabel = "Publication Year",
         ylabel = "Number of Articles",
     )
-    xs_s = vcat(Float64.(years), Float64.(years), Float64.(years), Float64.(years))
-    ys_s = vcat(c_dect, c_pcct, c_multi, c_other)
-    gs_s = vcat(fill(1, n_years), fill(2, n_years), fill(3, n_years), fill(4, n_years))
-    mod_palette = ("#2a78d6", "#d95f02", "#1b9e77", "#9aa4b2")
-    barplot!(
-        ax1,
-        xs_s,
-        ys_s;
-        stack = gs_s,
-        color = [mod_palette[g] for g in gs_s],
-        width = 0.84,
-    )
-    barplot!(
-        ax1,
-        [1976.0],
-        [0.0];
-        color = mod_palette[1],
-        label = "DECT ($(mod_counts["DECT"]))",
-    )
-    barplot!(
-        ax1,
-        [1976.0],
-        [0.0];
-        color = mod_palette[2],
-        label = "PCCT ($(mod_counts["PCCT"]))",
-    )
-    barplot!(
-        ax1,
-        [1976.0],
-        [0.0];
-        color = mod_palette[3],
-        label = "Multi-Modality ($(mod_counts["Multi-Modality"]))",
-    )
-    barplot!(
-        ax1,
-        [1976.0],
-        [0.0];
-        color = mod_palette[4],
-        label = "SECT / Unspecified ($(n_other_mod))",
-    )
-    axislegend(ax1; position = :lt)
+    barplot!(ax1, Float64.(years), annual_counts; color = "#2a78d6", width = 0.82)
 
-    # Panel B: Top publication venues.
+    # Panel B: Top venues plus Other Venues (all 933 articles).
     ax2 = Axis(
         fig[1, 2];
-        title = "B. Top Publication Venues",
+        title = "B. Publications by Venue (All $(LITERATURE.meta["counts"]["final_corpus"]) Articles)",
         xlabel = "Number of Articles",
         yticks = (collect(1.0:length(venue_labels)), venue_labels),
     )
@@ -320,36 +299,36 @@ let
         width = 0.68,
     )
 
-    # Panel C: Pure algorithm domains and paradigms.
+    # Panel C: Spectral measurement regimes.
     ax3 = Axis(
         fig[2, 1];
-        title = "C. Algorithm Domains and Paradigms (Non-Exclusive)",
+        title = "C. Spectral Measurement Regime (Mutually Exclusive)",
         xlabel = "Number of Articles",
-        yticks = (collect(1.0:4.0), alg_labels),
+        yticks = (collect(1.0:length(regime_labels)), regime_labels),
     )
     barplot!(
         ax3,
-        collect(1.0:4.0),
-        alg_counts;
+        collect(1.0:length(regime_labels)),
+        regime_counts;
         direction = :x,
-        color = "#2a78d6",
-        width = 0.58,
+        color = regime_colors,
+        width = 0.62,
     )
 
-    # Panel D: Cross-cutting physics and spectral output themes.
+    # Panel D: Decomposition approach tags matching Sections 4-8.
     ax4 = Axis(
         fig[2, 2];
-        title = "D. Enabling Physics and Spectral Outputs (Non-Exclusive)",
+        title = "D. Decomposition Approach (Non-Exclusive Tags)",
         xlabel = "Number of Articles",
-        yticks = (collect(1.0:4.0), thm_labels),
+        yticks = (collect(1.0:length(approach_labels)), approach_labels),
     )
     barplot!(
         ax4,
-        collect(1.0:4.0),
-        thm_counts;
+        collect(1.0:length(approach_labels)),
+        approach_counts;
         direction = :x,
-        color = "#5b6b7c",
-        width = 0.58,
+        color = approach_colors,
+        width = 0.64,
     )
 
     fig
