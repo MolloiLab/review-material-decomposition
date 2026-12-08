@@ -185,7 +185,7 @@ The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])**
 
 - **Panel A** tracks annual CT material decomposition publications from 1976 through 2026.
 - **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
-- **Panel C** partitions the corpus into mutually exclusive spectral measurement regimes: dual-energy ($K = 2$), multi-energy or photon-counting ($K \ge 3$), comparative studies covering two or more regimes, single-energy only ($K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
+- **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
 - **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), alongside articles whose abstracts do not state a specific decomposition domain (primarily clinical evaluation studies). Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
 """
 
@@ -256,14 +256,14 @@ let
         for lbl in venue_labels
     ]
 
-    # Panel C: mutually exclusive spectral measurement regimes (Unspecified at bottom).
+    # Panel C: mutually exclusive spectral acquisition regimes (Unspecified at bottom).
     mod = LITERATURE.meta["modality_counts"]
     regime_labels = [
         "Unspecified Spectral CT",
-        "Single-Energy Only (K = 1)",
+        "Single-Energy CT (K = 1)",
         "Comparative (≥2 Regimes)",
-        "Multi-Energy / PCCT (K ≥ 3)",
-        "Dual-Energy (K = 2)",
+        "Photon-Counting CT (K ≥ 2)",
+        "Dual-Energy CT (K = 2)",
     ]
     regime_counts = Float64[
         mod["Unspecified"],
