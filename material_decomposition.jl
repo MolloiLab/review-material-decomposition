@@ -20,19 +20,17 @@ using PlutoUI: TableOfContents
 using WasmMakie:
     Axis,
     Figure,
-    GridLayout,
     Label,
-    Relative,
     barplot!,
     colgap!,
-    colsize!,
-    hidespines!,
-    hideydecorations!,
+    lines!,
+    poly!,
     rowgap!,
     text!,
-    vlines!,
     xlims!,
-    ylims!
+    ylims!,
+    rowsize!,
+    Fixed
 
 # ╔═╡ 5d4d772a-f271-11f1-82b8-4b836ddcba5a
 md"""
@@ -186,7 +184,7 @@ The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])**
 - **Panel A** tracks annual CT material decomposition publications from 1976 through 2026.
 - **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
 - **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
-- **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), alongside articles whose abstracts do not state a specific decomposition domain (primarily clinical evaluation studies). Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
+- **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), with articles whose abstracts do not state a specific decomposition domain shown in gray across the same broken horizontal axis. Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
 """
 
 # ╔═╡ 23f40677-ade5-41f7-8fe1-73419a259638
@@ -256,14 +254,14 @@ let
         for lbl in venue_labels
     ]
 
-    # Panel C: mutually exclusive spectral acquisition regimes (Unspecified at bottom).
+    # Panel C: mutually exclusive spectral acquisition regimes (compact two-line labels).
     mod = LITERATURE.meta["modality_counts"]
     regime_labels = [
-        "Unspecified Spectral CT",
-        "Single-Energy CT (K = 1)",
-        "Comparative (≥2 Regimes)",
-        "Photon-Counting CT (K ≥ 2)",
-        "Dual-Energy CT (K = 2)",
+        "Unspecified\nSpectral CT",
+        "Single-Energy\nCT (K = 1)",
+        "Comparative\n(≥2 Regimes)",
+        "Photon-Counting\nCT (K ≥ 2)",
+        "Dual-Energy\nCT (K = 2)",
     ]
     regime_counts = Float64[
         mod["Unspecified"],
@@ -280,16 +278,16 @@ let
         primary_color,
     ]
 
-    # Panel D: decomposition approaches (Sections 4-8) with Unspecified at bottom.
+    # Panel D: decomposition approaches (compact two-line labels; section refs in subtitle).
     alg = LITERATURE.meta["algorithm_tag_counts"]
     n_single_any = LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]
     approach_labels = [
-        "Clinical / Domain Unspecified",
-        "Single-Energy (Sec. 8)",
-        "Joint / One-Step (Sec. 6)",
-        "Projection-Domain (Sec. 4)",
-        "Learning-Based (Sec. 7)",
-        "Image-Domain / MMD (Sec. 5)",
+        "Clinical / Domain\nUnspecified",
+        "Single-\nEnergy",
+        "Joint\n(One-Step)",
+        "Projection-\nDomain",
+        "Learning-\nBased",
+        "Image-\nDomain",
     ]
     approach_counts = Float64[
         n_unspecified_domain,
@@ -308,184 +306,396 @@ let
         primary_color,
     ]
 
-    fig = Figure(size = (1140, 860), fontsize = 15, figure_padding = 20)
+    subtitle_color = "#4b5563"
+    spine_color = "#1f2937"
+    title_fs = 28
+    subtitle_fs = 20
+    label_fs = 23
+    tick_fs = 20
+    count_fs = 20
+    spine_lw = 1.6
+    pad_frac = 0.032
 
-    # Row 1: aligned panel headers for A and B.
+    # Align panel titles and subtitles with the leftmost edge of each column's axis labels.
+    col1_title_shift = -168.0
+    col2_title_shift = -168.0
+
+    fig = Figure(size = (1500, 1020), fontsize = 22, figure_padding = 20)
+
+    # Rows 1-2: tightly paired, left-aligned panel titles and subtitles for A and B.
     Label(
         fig[1, 1],
-        "A. Publications per Year (1976–2026)";
-        fontsize = 17,
+        "A. Publications per Year";
+        fontsize = title_fs,
         font = :bold,
         halign = :left,
+        valign = :center,
+        padding = col1_title_shift,
         tellwidth = false,
+        tellheight = false,
+    )
+    Label(
+        fig[2, 1],
+        "Screened Articles, 1976–2026 (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
+        fontsize = subtitle_fs,
+        color = subtitle_color,
+        halign = :left,
+        valign = :center,
+        padding = col1_title_shift,
+        tellwidth = false,
+        tellheight = false,
     )
     Label(
         fig[1, 2],
-        "B. Top 10 Venues and Other (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
-        fontsize = 17,
+        "B. Publications by Venue";
+        fontsize = title_fs,
         font = :bold,
         halign = :left,
+        valign = :center,
+        padding = col2_title_shift,
         tellwidth = false,
+        tellheight = false,
     )
+    Label(
+        fig[2, 2],
+        "Top 10 and $(n_other_titles) Other Venues (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
+        fontsize = subtitle_fs,
+        color = subtitle_color,
+        halign = :left,
+        valign = :center,
+        padding = col2_title_shift,
+        tellwidth = false,
+        tellheight = false,
+    )
+
+    # Helper to draw crisp custom spines and downward x-ticks with an optional open gap
+    # and matching twin S-waves on both the broken bar and the broken bottom axis spine.
+    function draw_axis_frame!(
+        ax,
+        xmin::Float64,
+        xmax::Float64,
+        y_spine::Float64,
+        y_top::Float64,
+        xtick_pos::Vector{Float64};
+        break_x::Union{Nothing, Float64} = nothing,
+        bar_y::Float64 = 1.0,
+        bar_h::Float64 = 0.64,
+        dx_gap::Float64 = 0.0,
+        amp::Float64 = 0.0,
+    )
+        pad = (pad_frac / (1.0 - pad_frac)) * (y_top - y_spine)
+        y_clip_min = y_spine - pad
+        tick_bot = y_spine - 0.72 * pad
+
+        # Left spine drawn at xmin (2x linewidth compensates for clip along t.rx).
+        lines!(
+            ax,
+            [xmin, xmin],
+            [y_spine, y_top];
+            color = spine_color,
+            linewidth = 2.0 * spine_lw,
+        )
+
+        # Bottom spine (either unbroken or split with a true open gap at break_x ± dx_gap).
+        if isnothing(break_x)
+            lines!(
+                ax,
+                [xmin, xmax],
+                [y_spine, y_spine];
+                color = spine_color,
+                linewidth = spine_lw,
+            )
+        else
+            lines!(
+                ax,
+                [xmin, break_x - dx_gap],
+                [y_spine, y_spine];
+                color = spine_color,
+                linewidth = spine_lw,
+            )
+            lines!(
+                ax,
+                [break_x + dx_gap, xmax],
+                [y_spine, y_spine];
+                color = spine_color,
+                linewidth = spine_lw,
+            )
+
+            ts = collect(range(-1.0, 1.0; length = 40))
+
+            # Twin S-wave cleanly slicing the horizontal bar.
+            ys_bar = [bar_y + 0.58 * bar_h * t for t in ts]
+            xs_l = [break_x - dx_gap + amp * sin(pi * t) for t in ts]
+            xs_r = [break_x + dx_gap + amp * sin(pi * t) for t in ts]
+            poly_pts = vcat(
+                [(xs_l[i], ys_bar[i]) for i in eachindex(ts)],
+                [(xs_r[i], ys_bar[i]) for i in reverse(eachindex(ts))],
+            )
+            poly!(ax, poly_pts; color = :white, strokecolor = :white, strokewidth = 0)
+            lines!(ax, xs_l, ys_bar; color = spine_color, linewidth = 1.6)
+            lines!(ax, xs_r, ys_bar; color = spine_color, linewidth = 1.6)
+
+            # Matching twin S-wave centered symmetrically across the broken bottom spine.
+            sp_half = 0.85 * pad
+            ys_sp = [y_spine + sp_half * t for t in ts]
+            xs_sl = [break_x - dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
+            xs_sr = [break_x + dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
+            lines!(ax, xs_sl, ys_sp; color = spine_color, linewidth = 1.6)
+            lines!(ax, xs_sr, ys_sp; color = spine_color, linewidth = 1.6)
+        end
+
+        # Downward x-tick marks directly anchored on y_spine.
+        for xt in xtick_pos
+            lines!(
+                ax,
+                [xt, xt],
+                [y_spine, tick_bot];
+                color = spine_color,
+                linewidth = spine_lw,
+            )
+        end
+
+        xlims!(ax, xmin, xmax)
+        ylims!(ax, y_clip_min, y_top)
+        return nothing
+    end
 
     # Panel A: Annual CT material decomposition publications since 1976.
+    a_xticks = [1980.0, 1990.0, 2000.0, 2010.0, 2020.0]
+    a_ytop = ceil(maximum(annual_counts) * 1.08 / 20.0) * 20.0
     ax1 = Axis(
-        fig[2, 1];
+        fig[4, 1];
+        xlabel = "Publication Year",
         ylabel = "Number of Articles",
-        ylabelsize = 15,
-        xticklabelsize = 13,
-        yticklabelsize = 13,
-        xticks = [1980.0, 1990.0, 2000.0, 2010.0, 2020.0],
+        xlabelsize = label_fs,
+        ylabelsize = label_fs,
+        xticklabelsize = tick_fs,
+        yticklabelsize = tick_fs,
+        xticks = a_xticks,
+        yticks = collect(0.0:20.0:a_ytop),
+        yticksize = 7.0,
+        ytickwidth = spine_lw,
+        xticksvisible = false,
+        xgridvisible = false,
+        ygridvisible = false,
+        topspinevisible = false,
+        rightspinevisible = false,
+        bottomspinevisible = false,
+        leftspinevisible = false,
     )
     barplot!(ax1, Float64.(years), annual_counts; color = primary_color, width = 0.82)
-    xlims!(ax1, 1974.0, 2028.0)
-    ylims!(ax1, 0.0, ceil(maximum(annual_counts) * 1.12 / 20.0) * 20.0)
+    draw_axis_frame!(ax1, 1974.0, 2028.0, 0.0, a_ytop, a_xticks)
 
-    # Panel B: Top 10 venues + Other (gray) with clean dashed x-axis break.
-    gb = fig[2, 2] = GridLayout()
+    # Panel B: Single-axis Top 10 venues + Other (gray) with broken bottom spine & twin S-wave.
     n_v = length(venue_labels)
     ys_v = collect(1.0:Float64(n_v))
-    left_xmax = 148.0
-    right_xmin = 420.0
-    right_xmax = ceil((n_other_articles + 85.0) / 20.0) * 20.0
+    b_break_x = 146.0
+    other_display_x = 170.0 + (Float64(n_other_articles) - 450.0) * (36.0 / 50.0)
+    display_counts = copy(venue_counts)
+    display_counts[1] = other_display_x
+    b_xtick_pos = [0.0, 50.0, 100.0, 170.0, 206.0]
 
-    ax2_l = Axis(
-        gb[1, 1];
-        xticklabelsize = 13,
-        yticklabelsize = 13,
+    ax2 = Axis(
+        fig[4, 2];
+        xlabel = "Number of Articles",
+        xlabelsize = label_fs,
+        xticklabelsize = tick_fs,
+        yticklabelsize = tick_fs,
         yticks = (ys_v, venue_labels),
-        xticks = [0.0, 40.0, 80.0, 120.0],
+        xticks = (b_xtick_pos, ["0", "50", "100", "450", "500"]),
+        yticksize = 7.0,
+        ytickwidth = spine_lw,
+        xticksvisible = false,
+        xgridvisible = false,
+        ygridvisible = false,
+        topspinevisible = false,
+        rightspinevisible = false,
+        bottomspinevisible = false,
+        leftspinevisible = false,
     )
-    barplot!(ax2_l, ys_v, venue_counts; direction = :x, color = venue_colors, width = 0.68)
-    for idx in 2:n_v
+    barplot!(ax2, ys_v, display_counts; direction = :x, color = venue_colors, width = 0.64)
+    draw_axis_frame!(
+        ax2,
+        0.0,
+        232.0,
+        0.0,
+        Float64(n_v) + 0.65,
+        b_xtick_pos;
+        break_x = b_break_x,
+        bar_y = 1.0,
+        bar_h = 0.64,
+        dx_gap = 3.2,
+        amp = 1.8,
+    )
+    for idx in 1:n_v
         text!(
-            ax2_l,
-            venue_counts[idx] + 3.5,
+            ax2,
+            display_counts[idx] + 4.0,
             ys_v[idx];
             text = string(Int(venue_counts[idx])),
             align = (:left, :center),
-            fontsize = 13,
+            fontsize = count_fs,
             color = text_color,
         )
     end
-    vlines!(ax2_l, [left_xmax]; color = "#666666", linestyle = :dash, linewidth = 1.5)
-    xlims!(ax2_l, 0.0, left_xmax)
-    ylims!(ax2_l, 0.35, Float64(n_v) + 0.65)
-    hidespines!(ax2_l, :r)
 
-    ax2_r = Axis(gb[1, 2]; xticklabelsize = 13, xticks = [450.0, 500.0])
-    barplot!(
-        ax2_r,
-        [1.0],
-        [Float64(n_other_articles)];
-        direction = :x,
-        color = muted_color,
-        width = 0.68,
-    )
-    text!(
-        ax2_r,
-        Float64(n_other_articles) + 10.0,
-        1.0;
-        text = string(n_other_articles),
-        align = (:left, :center),
-        fontsize = 13,
-        color = text_color,
-    )
-    vlines!(ax2_r, [right_xmin]; color = "#666666", linestyle = :dash, linewidth = 1.5)
-    xlims!(ax2_r, right_xmin, right_xmax)
-    ylims!(ax2_r, 0.35, Float64(n_v) + 0.65)
-    hidespines!(ax2_r, :l)
-    hideydecorations!(ax2_r; grid = false)
-
-    colsize!(gb, 1, Relative(0.73))
-    colsize!(gb, 2, Relative(0.27))
-    colgap!(gb, 10)
-
-    # Row 3: centered, pixel-aligned x-axis labels for A and B.
-    Label(fig[3, 1], "Publication Year"; fontsize = 15, tellwidth = false)
-    Label(fig[3, 2], "Number of Articles"; fontsize = 15, tellwidth = false)
-
-    # Row 4: aligned panel headers for C and D.
+    # Rows 6-7: tightly paired, left-aligned panel titles and subtitles for C and D.
     Label(
-        fig[4, 1],
-        "C. Spectral Measurement Regime (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
-        fontsize = 17,
+        fig[6, 1],
+        "C. Spectral Measurement Regime";
+        fontsize = title_fs,
         font = :bold,
         halign = :left,
+        valign = :center,
+        padding = col1_title_shift,
         tellwidth = false,
+        tellheight = false,
     )
     Label(
-        fig[4, 2],
-        "D. Decomposition Approach (Sections 4–8)";
-        fontsize = 17,
+        fig[7, 1],
+        "Mutually Exclusive Regimes (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
+        fontsize = subtitle_fs,
+        color = subtitle_color,
+        halign = :left,
+        valign = :center,
+        padding = col1_title_shift,
+        tellwidth = false,
+        tellheight = false,
+    )
+    Label(
+        fig[6, 2],
+        "D. Decomposition Approach";
+        fontsize = title_fs,
         font = :bold,
         halign = :left,
+        valign = :center,
+        padding = col2_title_shift,
         tellwidth = false,
+        tellheight = false,
+    )
+    Label(
+        fig[7, 2],
+        "Non-Exclusive Tags (Sec. 4–8) and Unspecified";
+        fontsize = subtitle_fs,
+        color = subtitle_color,
+        halign = :left,
+        valign = :center,
+        padding = col2_title_shift,
+        tellwidth = false,
+        tellheight = false,
     )
 
     # Panel C: Spectral measurement regimes with exact counts.
     ys_c = collect(1.0:Float64(length(regime_labels)))
-    max_c = maximum(regime_counts)
+    c_xmax = 620.0
+    c_xtick_pos = [0.0, 200.0, 400.0, 600.0]
     ax3 = Axis(
-        fig[5, 1];
+        fig[9, 1];
         xlabel = "Number of Articles",
-        xlabelsize = 15,
-        xticklabelsize = 13,
-        yticklabelsize = 13,
+        xlabelsize = label_fs,
+        xticklabelsize = tick_fs,
+        yticklabelsize = tick_fs,
         yticks = (ys_c, regime_labels),
+        xticks = c_xtick_pos,
+        yticksize = 7.0,
+        ytickwidth = spine_lw,
+        xticksvisible = false,
+        xgridvisible = false,
+        ygridvisible = false,
+        topspinevisible = false,
+        rightspinevisible = false,
+        bottomspinevisible = false,
+        leftspinevisible = false,
     )
-    barplot!(ax3, ys_c, regime_counts; direction = :x, color = regime_colors, width = 0.62)
+    barplot!(ax3, ys_c, regime_counts; direction = :x, color = regime_colors, width = 0.56)
+    draw_axis_frame!(
+        ax3,
+        0.0,
+        c_xmax,
+        0.2,
+        Float64(length(regime_labels)) + 0.55,
+        c_xtick_pos,
+    )
     for i in eachindex(regime_counts)
         text!(
             ax3,
-            regime_counts[i] + 0.025 * max_c,
+            regime_counts[i] + 12.0,
             ys_c[i];
             text = string(Int(regime_counts[i])),
             align = (:left, :center),
-            fontsize = 13,
+            fontsize = count_fs,
             color = text_color,
         )
     end
-    xlims!(ax3, 0.0, ceil(max_c * 1.18 / 50.0) * 50.0)
 
-    # Panel D: Decomposition approach tags matching Sections 4-8 with exact counts.
+    # Panel D: Decomposition approaches + Unspecified across broken bottom spine & twin S-wave.
     ys_d = collect(1.0:Float64(length(approach_labels)))
-    max_d = maximum(approach_counts)
+    d_break_x = 240.0
+    unspec_display_x = 278.0 + (Float64(n_unspecified_domain) - 550.0) * (54.0 / 50.0)
+    display_approach = copy(approach_counts)
+    display_approach[1] = unspec_display_x
+    d_xtick_pos = [0.0, 100.0, 200.0, 278.0, 332.0]
+
     ax4 = Axis(
-        fig[5, 2];
+        fig[9, 2];
         xlabel = "Number of Articles",
-        xlabelsize = 15,
-        xticklabelsize = 13,
-        yticklabelsize = 13,
+        xlabelsize = label_fs,
+        xticklabelsize = tick_fs,
+        yticklabelsize = tick_fs,
         yticks = (ys_d, approach_labels),
-        xticks = [0.0, 200.0, 400.0, 600.0],
+        xticks = (d_xtick_pos, ["0", "100", "200", "550", "600"]),
+        yticksize = 7.0,
+        ytickwidth = spine_lw,
+        xticksvisible = false,
+        xgridvisible = false,
+        ygridvisible = false,
+        topspinevisible = false,
+        rightspinevisible = false,
+        bottomspinevisible = false,
+        leftspinevisible = false,
     )
     barplot!(
         ax4,
         ys_d,
-        approach_counts;
+        display_approach;
         direction = :x,
         color = approach_colors,
-        width = 0.64,
+        width = 0.58,
+    )
+    draw_axis_frame!(
+        ax4,
+        0.0,
+        378.0,
+        0.2,
+        Float64(length(approach_labels)) + 0.55,
+        d_xtick_pos;
+        break_x = d_break_x,
+        bar_y = 1.0,
+        bar_h = 0.58,
+        dx_gap = 5.2,
+        amp = 3.0,
     )
     for i in eachindex(approach_counts)
         text!(
             ax4,
-            approach_counts[i] + 0.025 * max_d,
+            display_approach[i] + 6.5,
             ys_d[i];
             text = string(Int(approach_counts[i])),
             align = (:left, :center),
-            fontsize = 13,
+            fontsize = count_fs,
             color = text_color,
         )
     end
-    xlims!(ax4, 0.0, ceil(max_d * 1.18 / 50.0) * 50.0)
 
-    rowgap!(fig.layout, 1, 6)
-    rowgap!(fig.layout, 2, 4)
-    rowgap!(fig.layout, 3, 22)
-    rowgap!(fig.layout, 4, 6)
-    colgap!(fig.layout, 28)
+    rowsize!(fig.layout, 1, Fixed(32))
+    rowsize!(fig.layout, 2, Fixed(22))
+    rowsize!(fig.layout, 3, Fixed(12))
+    rowsize!(fig.layout, 5, Fixed(26))
+    rowsize!(fig.layout, 6, Fixed(32))
+    rowsize!(fig.layout, 7, Fixed(22))
+    rowsize!(fig.layout, 8, Fixed(12))
+    rowgap!(fig.layout, 2)
+    colgap!(fig.layout, 24)
 
     fig
 end
