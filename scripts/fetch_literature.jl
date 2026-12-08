@@ -1,9 +1,10 @@
 # Reproducible bibliographic search and extraction for CT material decomposition (1976-2026).
 #
-# Queries three open, key-free bibliographic APIs using explicit Boolean parameters:
+# Queries four open, key-free bibliographic APIs using explicit Boolean parameters:
 #   1. PubMed (NCBI E-utilities)
 #   2. Europe PMC (EMBL-EBI REST API, including citation counts)
-#   3. arXiv (Atom API for recent physics/ML preprints)
+#   3. arXiv (Atom API for physics and machine-learning preprints)
+#   4. medRxiv (Europe PMC preprint index + medRxiv API for full abstracts)
 #
 # Deduplicates records by DOI and normalized title, applies transparent document-type
 # and CT-modality screening, preserves any manual review annotations already saved in
@@ -14,7 +15,7 @@
 # Run from the repository root:
 #     julia --startup-file=no --project=. scripts/fetch_literature.jl
 
-using Dates: UTC, now
+using Dates: UTC, format, now
 using Downloads: download
 import JSON
 using URIs: escapeuri
@@ -101,6 +102,33 @@ const ARXIV_QUERY = join(
     " ",
 )
 
+const MEDRXIV_QUERY = join(
+    [
+        "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\"",
+        "OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\"",
+        "OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\"",
+        "OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\"",
+        "OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\"",
+        "OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\"",
+        "OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\"",
+        "OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\")",
+        "AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\"",
+        "OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\"",
+        "OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\"",
+        "OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\"",
+        "OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\"",
+        "OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\"",
+        "OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\"",
+        "OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\"",
+        "OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\"",
+        "OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\"",
+        "OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\")",
+        "AND SRC:PPR AND PUBLISHER:\"medRxiv\"",
+        "AND (PUB_YEAR:[$(YEAR_START) TO $(YEAR_END)])",
+    ],
+    " ",
+)
+
 function http_get_string(url::AbstractString; retries::Int = 3, timeout_s::Float64 = 30.0)
     last_err = nothing
     for attempt in 1:retries
@@ -157,6 +185,7 @@ function normalize_venue(raw::AbstractString)
             "physics in medicine and biology",
         ) && return "Physics in Medicine and Biology"
     lv == "arxiv" && return "arXiv"
+    lv == "medrxiv" && return "medRxiv"
     startswith(lv, "proceedings of spie") && return "Proceedings of SPIE"
     lv in
         (
@@ -364,11 +393,11 @@ end
 function fetch_arxiv()
     records = Dict{String, Any}[]
     start_idx = 0
-    page_size = 100
+    page_size = 50
     while true
         url = "https://export.arxiv.org/api/query?search_query=$(escapeuri(ARXIV_QUERY))" *
             "&start=$(start_idx)&max_results=$(page_size)&sortBy=submittedDate&sortOrder=ascending"
-        xml_str = http_get_string(url)
+        xml_str = http_get_string(url; retries = 5, timeout_s = 45.0)
         entries = collect(eachmatch(r"<entry>(.*?)</entry>"s, xml_str))
         isempty(entries) && break
         for m in entries
@@ -414,6 +443,84 @@ function fetch_arxiv()
     return records
 end
 
+function fetch_medrxiv()
+    records = Dict{String, Any}[]
+    cursor = "*"
+    seen_cursors = Set{String}()
+    while true
+        cursor in seen_cursors && break
+        push!(seen_cursors, cursor)
+        url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" *
+            "format=json&resultType=lite&pageSize=1000" *
+            "&cursorMark=$(escapeuri(cursor))&query=$(escapeuri(MEDRXIV_QUERY))"
+        data = JSON.parse(http_get_string(url))
+        res_list = get(get(data, "resultList", Dict{String, Any}()), "result", Any[])
+        isempty(res_list) && break
+        for r in res_list
+            doi = normalize_doi(get(r, "doi", nothing))
+            title = clean_text(get(r, "title", ""))
+            y_raw = get(r, "pubYear", nothing)
+            year = y_raw === nothing ? 0 : something(tryparse(Int, String(y_raw)), 0)
+            cites = Int(get(r, "citedByCount", 0))
+            authors = clean_text(get(r, "authorString", ""))
+            abstract = clean_text(get(r, "abstractText", ""))
+            published_doi = ""
+
+            if !isempty(doi)
+                try
+                    detail_url = "https://api.medrxiv.org/details/medrxiv/$(doi)"
+                    detail_data = JSON.parse(http_get_string(
+                        detail_url;
+                        retries = 2,
+                        timeout_s = 20.0,
+                    ))
+                    col = get(detail_data, "collection", Any[])
+                    if !isempty(col)
+                        latest = col[end]
+                        api_abs = clean_text(get(latest, "abstract", ""))
+                        !isempty(api_abs) && (abstract = api_abs)
+                        pub_raw = clean_text(get(latest, "published", ""))
+                        if !isempty(pub_raw) && lowercase(pub_raw) != "na"
+                            published_doi = normalize_doi(pub_raw)
+                        end
+                    end
+                    sleep(0.15)
+                catch
+                    # Fall back to Europe PMC metadata if medRxiv API lookup fails.
+                end
+            end
+
+            url_str = !isempty(doi) ?
+                "https://doi.org/$(doi)" :
+                "https://europepmc.org/article/PPR/$(clean_text(get(r, "id", "")))"
+
+            push!(
+                records,
+                Dict{String, Any}(
+                    "year" => year,
+                    "doi" => doi,
+                    "published_doi" => published_doi,
+                    "pmid" => "",
+                    "arxiv_id" => "",
+                    "title" => title,
+                    "authors" => authors,
+                    "venue" => "medRxiv",
+                    "doc_type" => "preprint",
+                    "cited_by_count" => cites,
+                    "source_dbs" => "medRxiv",
+                    "url" => url_str,
+                    "abstract" => abstract,
+                ),
+            )
+        end
+        next_cursor = get(data, "nextCursorMark", nothing)
+        (next_cursor === nothing || String(next_cursor) == cursor) && break
+        cursor = String(next_cursor)
+        sleep(0.15)
+    end
+    return records
+end
+
 function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     dbs = unique(vcat(split(dest["source_dbs"], ";"), split(src["source_dbs"], ";")))
     dest["source_dbs"] = join(sort!(dbs), ";")
@@ -425,9 +532,8 @@ function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     isempty(dest["abstract"]) &&
         !isempty(src["abstract"]) &&
         (dest["abstract"] = src["abstract"])
-    if (isempty(dest["venue"]) || dest["venue"] == "arXiv") &&
-            !isempty(src["venue"]) &&
-            src["venue"] != "arXiv"
+    preprint_venues = ("", "arXiv", "medRxiv")
+    if (dest["venue"] in preprint_venues) && !(src["venue"] in preprint_venues)
         dest["venue"] = src["venue"]
     end
     isempty(dest["authors"]) &&
@@ -445,14 +551,15 @@ function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     return dest
 end
 
-function deduplicate_records(pm_records, epmc_records, arxiv_records)
+function deduplicate_records(pm_records, epmc_records, arxiv_records, medrxiv_records)
     merged = Dict{String, Any}[]
     doi_index = Dict{String, Int}()
     pmid_index = Dict{String, Int}()
     title_index = Dict{String, Int}()
 
-    for rec in vcat(pm_records, epmc_records, arxiv_records)
+    for rec in vcat(pm_records, epmc_records, arxiv_records, medrxiv_records)
         d = rec["doi"]
+        pd = get(rec, "published_doi", "")
         p = rec["pmid"]
         t = normalize_title(rec["title"])
         isempty(t) && continue
@@ -460,6 +567,8 @@ function deduplicate_records(pm_records, epmc_records, arxiv_records)
         idx = 0
         if !isempty(d) && haskey(doi_index, d)
             idx = doi_index[d]
+        elseif !isempty(pd) && haskey(doi_index, pd)
+            idx = doi_index[pd]
         elseif !isempty(p) && haskey(pmid_index, p)
             idx = pmid_index[p]
         elseif haskey(title_index, t)
@@ -469,11 +578,13 @@ function deduplicate_records(pm_records, epmc_records, arxiv_records)
         if idx > 0
             merge_records!(merged[idx], rec)
             !isempty(merged[idx]["doi"]) && (doi_index[merged[idx]["doi"]] = idx)
+            !isempty(pd) && (doi_index[pd] = idx)
             !isempty(merged[idx]["pmid"]) && (pmid_index[merged[idx]["pmid"]] = idx)
         else
             push!(merged, copy(rec))
             new_idx = length(merged)
             !isempty(d) && (doi_index[d] = new_idx)
+            !isempty(pd) && (doi_index[pd] = new_idx)
             !isempty(p) && (pmid_index[p] = new_idx)
             title_index[t] = new_idx
         end
@@ -681,8 +792,20 @@ function main()
     arxiv_records = fetch_arxiv()
     println("  arXiv raw records: $(length(arxiv_records))")
 
-    total_raw = length(pm_records) + length(epmc_records) + length(arxiv_records)
-    unique_records = deduplicate_records(pm_records, epmc_records, arxiv_records)
+    println("Querying medRxiv (via Europe PMC + medRxiv API)...")
+    medrxiv_records = fetch_medrxiv()
+    println("  medRxiv raw records: $(length(medrxiv_records))")
+
+    total_raw = length(pm_records) +
+        length(epmc_records) +
+        length(arxiv_records) +
+        length(medrxiv_records)
+    unique_records = deduplicate_records(
+        pm_records,
+        epmc_records,
+        arxiv_records,
+        medrxiv_records,
+    )
     n_dups = total_raw - length(unique_records)
     println(
         "  Unique after deduplication: $(length(unique_records)) (removed $(n_dups) duplicates)",
@@ -834,17 +957,22 @@ function main()
         end
     end
 
+    run_utc = now(UTC)
     meta = Dict{String, Any}(
-        "retrieved_utc" => string(now(UTC)),
+        "retrieved_utc" => string(run_utc),
+        "search_date_utc" => format(run_utc, "yyyy-mm-dd"),
+        "search_date_label" => format(run_utc, "U d, yyyy") * " (UTC)",
         "year_start" => YEAR_START,
         "year_end" => YEAR_END,
         "pubmed_query" => PUBMED_QUERY,
         "europepmc_query" => EUROPEPMC_QUERY,
         "arxiv_query" => ARXIV_QUERY,
+        "medrxiv_query" => MEDRXIV_QUERY,
         "counts" => Dict(
             "pubmed_raw" => length(pm_records),
             "europepmc_raw" => length(epmc_records),
             "arxiv_raw" => length(arxiv_records),
+            "medrxiv_raw" => length(medrxiv_records),
             "total_raw" => total_raw,
             "duplicates_removed" => n_dups,
             "unique_records" => length(unique_records),

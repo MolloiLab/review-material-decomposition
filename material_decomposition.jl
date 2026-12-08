@@ -39,14 +39,193 @@ md"""
 Open-source companion notebook for the *Medical Physics* review paper on computed tomography (CT) material decomposition.
 """
 
+# ╔═╡ 138db6e6-95d1-4daa-ad6c-cbe071148600
+md"""
+## Imports
+"""
+
 # ╔═╡ 4b583f40-4dd8-4d39-9d60-cb56a08cc48b
 TableOfContents(title = "Outline", depth = 2)
+
+# ╔═╡ 0c289ea0-892e-4fce-b7d1-955e83a721d3
+md"""
+## Notebook Setup
+"""
 
 # ╔═╡ 0bdcc5b7-7fba-4998-a480-982a966efa14
 begin
     REPO_ROOT = @__DIR__
     RESULTS_DIR = mkpath(joinpath(REPO_ROOT, "results"))
     FIGURES_DIR = mkpath(joinpath(REPO_ROOT, "paper", "figures"))
+end
+
+# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c01
+FIG_STYLE = (
+    primary = "#2a78d6",
+    muted = "#bcc4ce",
+    text = "#1f2933",
+    subtitle = "#4b5563",
+    spine = "#1f2937",
+    base_fs = 22,
+    title_fs = 28,
+    subtitle_fs = 20,
+    label_fs = 23,
+    tick_fs = 20,
+    count_fs = 20,
+    legend_fs = 19,
+    spine_lw = 1.6,
+    tick_size = 7.0,
+    pad_frac = 0.032,
+    figure_padding = 20,
+    title_h = 32,
+    subtitle_h = 22,
+    header_gap = 12,
+    panel_row_gap = 26,
+    row_gap = 2,
+    col_gap = 24,
+)
+
+# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c02
+function add_panel_header!(
+    fig,
+    title_row::Int,
+    col::Int,
+    title::AbstractString,
+    subtitle::AbstractString;
+    left_shift::Float64 = 0.0,
+)
+    Label(
+        fig[title_row, col],
+        title;
+        fontsize = FIG_STYLE.title_fs,
+        font = :bold,
+        halign = :left,
+        valign = :center,
+        padding = left_shift,
+        tellwidth = false,
+        tellheight = false,
+    )
+    Label(
+        fig[title_row + 1, col],
+        subtitle;
+        fontsize = FIG_STYLE.subtitle_fs,
+        color = FIG_STYLE.subtitle,
+        halign = :left,
+        valign = :center,
+        padding = left_shift,
+        tellwidth = false,
+        tellheight = false,
+    )
+    return nothing
+end
+
+# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c03
+function review_axis(pos; kwargs...)
+    return Axis(
+        pos;
+        xlabelsize = FIG_STYLE.label_fs,
+        ylabelsize = FIG_STYLE.label_fs,
+        xticklabelsize = FIG_STYLE.tick_fs,
+        yticklabelsize = FIG_STYLE.tick_fs,
+        yticksize = FIG_STYLE.tick_size,
+        ytickwidth = FIG_STYLE.spine_lw,
+        xticksvisible = false,
+        xgridvisible = false,
+        ygridvisible = false,
+        topspinevisible = false,
+        rightspinevisible = false,
+        bottomspinevisible = false,
+        leftspinevisible = false,
+        kwargs...,
+    )
+end
+
+# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c04
+function draw_axis_frame!(
+    ax,
+    xmin::Float64,
+    xmax::Float64,
+    y_spine::Float64,
+    y_top::Float64,
+    xtick_pos::Vector{Float64};
+    break_x::Union{Nothing, Float64} = nothing,
+    bar_y::Float64 = 1.0,
+    bar_h::Float64 = 0.64,
+    dx_gap::Float64 = 0.0,
+    amp::Float64 = 0.0,
+)
+    pad = (FIG_STYLE.pad_frac / (1.0 - FIG_STYLE.pad_frac)) * (y_top - y_spine)
+    y_clip_min = y_spine - pad
+    tick_bot = y_spine - 0.72 * pad
+
+    lines!(
+        ax,
+        [xmin, xmin],
+        [y_spine, y_top];
+        color = FIG_STYLE.spine,
+        linewidth = 2.0 * FIG_STYLE.spine_lw,
+    )
+
+    if isnothing(break_x)
+        lines!(
+            ax,
+            [xmin, xmax],
+            [y_spine, y_spine];
+            color = FIG_STYLE.spine,
+            linewidth = FIG_STYLE.spine_lw,
+        )
+    else
+        lines!(
+            ax,
+            [xmin, break_x - dx_gap],
+            [y_spine, y_spine];
+            color = FIG_STYLE.spine,
+            linewidth = FIG_STYLE.spine_lw,
+        )
+        lines!(
+            ax,
+            [break_x + dx_gap, xmax],
+            [y_spine, y_spine];
+            color = FIG_STYLE.spine,
+            linewidth = FIG_STYLE.spine_lw,
+        )
+
+        ts = collect(range(-1.0, 1.0; length = 40))
+
+        # Twin S-wave cleanly slicing the horizontal bar.
+        ys_bar = [bar_y + 0.58 * bar_h * t for t in ts]
+        xs_l = [break_x - dx_gap + amp * sin(pi * t) for t in ts]
+        xs_r = [break_x + dx_gap + amp * sin(pi * t) for t in ts]
+        poly_pts = vcat(
+            [(xs_l[i], ys_bar[i]) for i in eachindex(ts)],
+            [(xs_r[i], ys_bar[i]) for i in reverse(eachindex(ts))],
+        )
+        poly!(ax, poly_pts; color = :white, strokecolor = :white, strokewidth = 0)
+        lines!(ax, xs_l, ys_bar; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
+        lines!(ax, xs_r, ys_bar; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
+
+        # Matching twin S-wave centered symmetrically across the broken bottom spine.
+        sp_half = 0.85 * pad
+        ys_sp = [y_spine + sp_half * t for t in ts]
+        xs_sl = [break_x - dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
+        xs_sr = [break_x + dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
+        lines!(ax, xs_sl, ys_sp; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
+        lines!(ax, xs_sr, ys_sp; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
+    end
+
+    for xt in xtick_pos
+        lines!(
+            ax,
+            [xt, xt],
+            [y_spine, tick_bot];
+            color = FIG_STYLE.spine,
+            linewidth = FIG_STYLE.spine_lw,
+        )
+    end
+
+    xlims!(ax, xmin, xmax)
+    ylims!(ax, y_clip_min, y_top)
+    return nothing
 end
 
 # ╔═╡ d2d3eabc-131a-4dc8-9f88-36a4bd622729
@@ -142,48 +321,49 @@ LITERATURE = load_literature_corpus(
 md"""
 # 2. Literature Search and Scope
 
-To map the computed tomography (CT) material decomposition literature transparently and reproducibly, we follow the reporting structure of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR).
-All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries three open, key-free databases spanning **$(LITERATURE.meta["year_start"])** (Alvarez and Macovski) through **$(LITERATURE.meta["year_end"])**.
+To map the computed tomography (CT) material decomposition literature transparently and reproducibly, we follow the reporting structure of the Preferred Reporting Items for Systematic Reviews and Meta-Analyses extension for Scoping Reviews (PRISMA-ScR) and PRISMA-S search-reporting guidelines.
+All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries four open, key-free sources spanning **January 1, $(LITERATURE.meta["year_start"])** (Alvarez and Macovski) through **$(LITERATURE.meta["search_date_label"])** (all four databases last searched on `$(LITERATURE.meta["search_date_utc"])`).
 
 This review adopts an explicit **methods-first scope**.
 Approximately **$(round(100 * LITERATURE.meta["enabling_theme_counts"]["clinical_eval"] / LITERATURE.meta["counts"]["final_corpus"]; digits = 1))%** of the screened corpus consists of clinical or vendor evaluation studies that apply established commercial pipelines rather than introduce new estimators.
-This section maps the complete bibliometric landscape, Sections 4 through 8 examine the core decomposition families in detail using controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
+This section maps the complete bibliometric landscape using reproducible rule-based title and abstract screening, Sections 4 through 8 examine the core decomposition families in detail through manually curated technical synthesis and controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
 
 ### Search Parameters and Inclusion Criteria
 
 | Parameter | Specification |
 | :--- | :--- |
-| **Databases Queried** | PubMed (NCBI E-utilities), Europe PMC (EMBL-EBI REST API), and arXiv |
-| **Date Range** | January 1976 through December 2026 |
+| **Databases Queried** | PubMed (NCBI E-utilities), Europe PMC (EMBL-EBI REST API), arXiv, and medRxiv (via the Europe PMC Preprint Index and the medRxiv API) |
+| **Date Window and Search Date** | January 1, $(LITERATURE.meta["year_start"]) through $(LITERATURE.meta["search_date_label"]) (all four sources searched on `$(LITERATURE.meta["search_date_utc"])`) |
 | **Topic Terms (Title or Abstract)** | `"material decomposition"`, `"basis material decomposition"`, `"multi-material decomposition"`, `"multimaterial decomposition"`, `"energy-selective reconstruction(s)"`, `"material-selective"`, `"dual-energy decomposition"` |
 | **Modality Terms (Title or Abstract)** | `"computed tomography"`, `"computerized/computerised tomography"`, `"CT"`, `"DECT"`, `"PCCT"`, `"CBCT"`, `"dual-energy"`, `"spectral CT"`, `"photon-counting"` |
-| **Included Record Types** | English-language peer-reviewed journal articles and arXiv preprints (tracked separately by `doc_type`) |
-| **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
+| **Included Record Types** | English-language peer-reviewed journal articles and preprints from arXiv and medRxiv (tracked separately by `doc_type`) |
+| **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], published journal DOI for medRxiv preprints, PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
 
-### Automated Screening Summary
+### PRISMA-ScR Automated Screening Summary
 
 | Screening Stage | Record Count |
 | :--- | ---: |
 | PubMed raw records retrieved | $(LITERATURE.meta["counts"]["pubmed_raw"]) |
 | Europe PMC raw records retrieved | $(LITERATURE.meta["counts"]["europepmc_raw"]) |
 | arXiv raw records retrieved | $(LITERATURE.meta["counts"]["arxiv_raw"]) |
+| medRxiv raw records retrieved | $(LITERATURE.meta["counts"]["medrxiv_raw"]) |
 | Combined raw records | $(LITERATURE.meta["counts"]["total_raw"]) |
-| Duplicates removed across databases | $(LITERATURE.meta["counts"]["duplicates_removed"]) |
+| Duplicates removed across sources | $(LITERATURE.meta["counts"]["duplicates_removed"]) |
 | Unique candidate records | $(LITERATURE.meta["counts"]["unique_records"]) |
-| Excluded (errata or outside year window) | $(LITERATURE.meta["counts"]["excluded_doc_type_or_year"]) |
+| Excluded (errata or outside date window) | $(LITERATURE.meta["counts"]["excluded_doc_type_or_year"]) |
 | Excluded (non-CT or out of scope) | $(LITERATURE.meta["counts"]["excluded_non_ct_scope"]) |
 | **Screened CT Material Decomposition Corpus** | **$(LITERATURE.meta["counts"]["final_corpus"])** ($(LITERATURE.meta["counts"]["journal_articles"]) journal articles, $(LITERATURE.meta["counts"]["preprints"]) preprints) |
 
 ### Corpus Storage and Classification Axes
 
 Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
-Full query strings and audit counts are stored in `results/literature_search_meta.json` (retrieved `$(LITERATURE.meta["retrieved_utc"][1:10])`).
+Exact verbatim query strings, database search timestamps, and stage-by-stage audit counts are stored in `results/literature_search_meta.json` (last searched `$(LITERATURE.meta["search_date_utc"])`).
 
-The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])** screened articles across four panels:
+The figure below summarizes all **$(LITERATURE.meta["counts"]["final_corpus"])** screened records across four panels:
 
-- **Panel A** tracks annual CT material decomposition publications from 1976 through 2026.
-- **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) articles.
-- **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total articles including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
+- **Panel A** tracks annual CT material decomposition publications from $(LITERATURE.meta["year_start"]) through $(LITERATURE.meta["search_date_label"]), stacking preprints from arXiv and medRxiv in gray above peer-reviewed journal articles in blue.
+- **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(LITERATURE.meta["counts"]["final_corpus"]) records.
+- **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]) total records including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
 - **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), with articles whose abstracts do not state a specific decomposition domain shown in gray across the same broken horizontal axis. Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
 """
 
@@ -192,15 +372,20 @@ let
     years = collect(1976:2026)
     n_years = length(years)
 
-    # Panel A: total annual CT material decomposition publications.
-    annual_counts = zeros(Float64, n_years)
+    # Panel A: annual peer-reviewed journal articles and preprints (arXiv + medRxiv).
+    journal_counts = zeros(Float64, n_years)
+    preprint_counts = zeros(Float64, n_years)
     venue_tally = Dict{String, Int}()
     n_unspecified_domain = 0
 
     for r in LITERATURE.rows
         idx = r.year - 1976 + 1
         if 1 <= idx <= n_years
-            annual_counts[idx] += 1.0
+            if r.doc_type == "journal-article"
+                journal_counts[idx] += 1.0
+            else
+                preprint_counts[idx] += 1.0
+            end
         end
         v = isempty(r.venue) ? "Unknown Venue" : r.venue
         venue_tally[v] = get(venue_tally, v, 0) + 1
@@ -214,6 +399,7 @@ let
             n_unspecified_domain += 1
         end
     end
+    annual_totals = journal_counts .+ preprint_counts
 
     # Panel B: top 10 venues plus Other (gray) across a broken x-axis.
     ranked_venues = sort(collect(venue_tally); by = last, rev = true)
@@ -239,10 +425,6 @@ let
                                 "JCAT" :
                                 v == "Proceedings of SPIE" ? "Proc. SPIE" : v
 
-    primary_color = "#2a78d6"
-    muted_color = "#bcc4ce"
-    text_color = "#1f2933"
-
     venue_entries = vcat(
         [("Other ($(n_other_titles))", n_other_articles)],
         [(venue_short(v), c) for (v, c) in reverse(top_venues)],
@@ -250,7 +432,7 @@ let
     venue_labels = [lbl for (lbl, _) in venue_entries]
     venue_counts = Float64[c for (_, c) in venue_entries]
     venue_colors = [
-        startswith(lbl, "Other") ? muted_color : primary_color
+        startswith(lbl, "Other") ? FIG_STYLE.muted : FIG_STYLE.primary
         for lbl in venue_labels
     ]
 
@@ -271,11 +453,11 @@ let
         mod["DECT"],
     ]
     regime_colors = [
-        muted_color,
-        primary_color,
-        primary_color,
-        primary_color,
-        primary_color,
+        FIG_STYLE.muted,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
     ]
 
     # Panel D: decomposition approaches (compact two-line labels; section refs in subtitle).
@@ -298,193 +480,101 @@ let
         alg["image"],
     ]
     approach_colors = [
-        muted_color,
-        primary_color,
-        primary_color,
-        primary_color,
-        primary_color,
-        primary_color,
+        FIG_STYLE.muted,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
+        FIG_STYLE.primary,
     ]
 
-    subtitle_color = "#4b5563"
-    spine_color = "#1f2937"
-    title_fs = 28
-    subtitle_fs = 20
-    label_fs = 23
-    tick_fs = 20
-    count_fs = 20
-    spine_lw = 1.6
-    pad_frac = 0.032
+    n_corpus = LITERATURE.meta["counts"]["final_corpus"]
+    col1_shift = -168.0
+    col2_shift = -168.0
 
-    # Align panel titles and subtitles with the leftmost edge of each column's axis labels.
-    col1_title_shift = -168.0
-    col2_title_shift = -168.0
-
-    fig = Figure(size = (1500, 1020), fontsize = 22, figure_padding = 20)
-
-    # Rows 1-2: tightly paired, left-aligned panel titles and subtitles for A and B.
-    Label(
-        fig[1, 1],
-        "A. Publications per Year";
-        fontsize = title_fs,
-        font = :bold,
-        halign = :left,
-        valign = :center,
-        padding = col1_title_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[2, 1],
-        "Screened Articles, 1976–2026 (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
-        fontsize = subtitle_fs,
-        color = subtitle_color,
-        halign = :left,
-        valign = :center,
-        padding = col1_title_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[1, 2],
-        "B. Publications by Venue";
-        fontsize = title_fs,
-        font = :bold,
-        halign = :left,
-        valign = :center,
-        padding = col2_title_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[2, 2],
-        "Top 10 and $(n_other_titles) Other Venues (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
-        fontsize = subtitle_fs,
-        color = subtitle_color,
-        halign = :left,
-        valign = :center,
-        padding = col2_title_shift,
-        tellwidth = false,
-        tellheight = false,
+    fig = Figure(
+        size = (1500, 1020),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = FIG_STYLE.figure_padding,
     )
 
-    # Helper to draw crisp custom spines and downward x-ticks with an optional open gap
-    # and matching twin S-waves on both the broken bar and the broken bottom axis spine.
-    function draw_axis_frame!(
-        ax,
-        xmin::Float64,
-        xmax::Float64,
-        y_spine::Float64,
-        y_top::Float64,
-        xtick_pos::Vector{Float64};
-        break_x::Union{Nothing, Float64} = nothing,
-        bar_y::Float64 = 1.0,
-        bar_h::Float64 = 0.64,
-        dx_gap::Float64 = 0.0,
-        amp::Float64 = 0.0,
+    add_panel_header!(
+        fig,
+        1,
+        1,
+        "A. Publications per Year",
+        "Screened Articles, 1976–2026 (n = $(n_corpus))";
+        left_shift = col1_shift,
     )
-        pad = (pad_frac / (1.0 - pad_frac)) * (y_top - y_spine)
-        y_clip_min = y_spine - pad
-        tick_bot = y_spine - 0.72 * pad
+    add_panel_header!(
+        fig,
+        1,
+        2,
+        "B. Publications by Venue",
+        "Top 10 and $(n_other_titles) Other Venues (n = $(n_corpus))";
+        left_shift = col2_shift,
+    )
 
-        # Left spine drawn at xmin (2x linewidth compensates for clip along t.rx).
-        lines!(
-            ax,
-            [xmin, xmin],
-            [y_spine, y_top];
-            color = spine_color,
-            linewidth = 2.0 * spine_lw,
-        )
-
-        # Bottom spine (either unbroken or split with a true open gap at break_x ± dx_gap).
-        if isnothing(break_x)
-            lines!(
-                ax,
-                [xmin, xmax],
-                [y_spine, y_spine];
-                color = spine_color,
-                linewidth = spine_lw,
-            )
-        else
-            lines!(
-                ax,
-                [xmin, break_x - dx_gap],
-                [y_spine, y_spine];
-                color = spine_color,
-                linewidth = spine_lw,
-            )
-            lines!(
-                ax,
-                [break_x + dx_gap, xmax],
-                [y_spine, y_spine];
-                color = spine_color,
-                linewidth = spine_lw,
-            )
-
-            ts = collect(range(-1.0, 1.0; length = 40))
-
-            # Twin S-wave cleanly slicing the horizontal bar.
-            ys_bar = [bar_y + 0.58 * bar_h * t for t in ts]
-            xs_l = [break_x - dx_gap + amp * sin(pi * t) for t in ts]
-            xs_r = [break_x + dx_gap + amp * sin(pi * t) for t in ts]
-            poly_pts = vcat(
-                [(xs_l[i], ys_bar[i]) for i in eachindex(ts)],
-                [(xs_r[i], ys_bar[i]) for i in reverse(eachindex(ts))],
-            )
-            poly!(ax, poly_pts; color = :white, strokecolor = :white, strokewidth = 0)
-            lines!(ax, xs_l, ys_bar; color = spine_color, linewidth = 1.6)
-            lines!(ax, xs_r, ys_bar; color = spine_color, linewidth = 1.6)
-
-            # Matching twin S-wave centered symmetrically across the broken bottom spine.
-            sp_half = 0.85 * pad
-            ys_sp = [y_spine + sp_half * t for t in ts]
-            xs_sl = [break_x - dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
-            xs_sr = [break_x + dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
-            lines!(ax, xs_sl, ys_sp; color = spine_color, linewidth = 1.6)
-            lines!(ax, xs_sr, ys_sp; color = spine_color, linewidth = 1.6)
-        end
-
-        # Downward x-tick marks directly anchored on y_spine.
-        for xt in xtick_pos
-            lines!(
-                ax,
-                [xt, xt],
-                [y_spine, tick_bot];
-                color = spine_color,
-                linewidth = spine_lw,
-            )
-        end
-
-        xlims!(ax, xmin, xmax)
-        ylims!(ax, y_clip_min, y_top)
-        return nothing
-    end
-
-    # Panel A: Annual CT material decomposition publications since 1976.
+    # Panel A: Annual CT material decomposition publications (journal + stacked preprints).
     a_xticks = [1980.0, 1990.0, 2000.0, 2010.0, 2020.0]
-    a_ytop = ceil(maximum(annual_counts) * 1.08 / 20.0) * 20.0
-    ax1 = Axis(
+    a_ytop = ceil(maximum(annual_totals) * 1.08 / 20.0) * 20.0
+    ax1 = review_axis(
         fig[4, 1];
         xlabel = "Publication Year",
         ylabel = "Number of Articles",
-        xlabelsize = label_fs,
-        ylabelsize = label_fs,
-        xticklabelsize = tick_fs,
-        yticklabelsize = tick_fs,
         xticks = a_xticks,
         yticks = collect(0.0:20.0:a_ytop),
-        yticksize = 7.0,
-        ytickwidth = spine_lw,
-        xticksvisible = false,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
     )
-    barplot!(ax1, Float64.(years), annual_counts; color = primary_color, width = 0.82)
+    barplot!(ax1, Float64.(years), annual_totals; color = FIG_STYLE.muted, width = 0.82)
+    barplot!(ax1, Float64.(years), journal_counts; color = FIG_STYLE.primary, width = 0.82)
     draw_axis_frame!(ax1, 1974.0, 2028.0, 0.0, a_ytop, a_xticks)
+
+    # Clean minimal inline legend in upper-left whitespace of Panel A.
+    leg_x0 = 1977.5
+    leg_w = 2.6
+    leg_h = 0.055 * a_ytop
+    y_leg1 = 0.89 * a_ytop
+    y_leg2 = 0.77 * a_ytop
+    poly!(
+        ax1,
+        [
+            (leg_x0, y_leg1 - 0.5 * leg_h),
+            (leg_x0 + leg_w, y_leg1 - 0.5 * leg_h),
+            (leg_x0 + leg_w, y_leg1 + 0.5 * leg_h),
+            (leg_x0, y_leg1 + 0.5 * leg_h),
+        ];
+        color = FIG_STYLE.primary,
+        strokewidth = 0,
+    )
+    text!(
+        ax1,
+        leg_x0 + leg_w + 1.3,
+        y_leg1;
+        text = "Journal Articles",
+        align = (:left, :center),
+        fontsize = FIG_STYLE.legend_fs,
+        color = FIG_STYLE.text,
+    )
+    poly!(
+        ax1,
+        [
+            (leg_x0, y_leg2 - 0.5 * leg_h),
+            (leg_x0 + leg_w, y_leg2 - 0.5 * leg_h),
+            (leg_x0 + leg_w, y_leg2 + 0.5 * leg_h),
+            (leg_x0, y_leg2 + 0.5 * leg_h),
+        ];
+        color = FIG_STYLE.muted,
+        strokewidth = 0,
+    )
+    text!(
+        ax1,
+        leg_x0 + leg_w + 1.3,
+        y_leg2;
+        text = "Preprints (arXiv, medRxiv)",
+        align = (:left, :center),
+        fontsize = FIG_STYLE.legend_fs,
+        color = FIG_STYLE.text,
+    )
 
     # Panel B: Single-axis Top 10 venues + Other (gray) with broken bottom spine & twin S-wave.
     n_v = length(venue_labels)
@@ -495,23 +585,11 @@ let
     display_counts[1] = other_display_x
     b_xtick_pos = [0.0, 50.0, 100.0, 170.0, 206.0]
 
-    ax2 = Axis(
+    ax2 = review_axis(
         fig[4, 2];
         xlabel = "Number of Articles",
-        xlabelsize = label_fs,
-        xticklabelsize = tick_fs,
-        yticklabelsize = tick_fs,
         yticks = (ys_v, venue_labels),
         xticks = (b_xtick_pos, ["0", "50", "100", "450", "500"]),
-        yticksize = 7.0,
-        ytickwidth = spine_lw,
-        xticksvisible = false,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
     )
     barplot!(ax2, ys_v, display_counts; direction = :x, color = venue_colors, width = 0.64)
     draw_axis_frame!(
@@ -534,78 +612,37 @@ let
             ys_v[idx];
             text = string(Int(venue_counts[idx])),
             align = (:left, :center),
-            fontsize = count_fs,
-            color = text_color,
+            fontsize = FIG_STYLE.count_fs,
+            color = FIG_STYLE.text,
         )
     end
 
-    # Rows 6-7: tightly paired, left-aligned panel titles and subtitles for C and D.
-    Label(
-        fig[6, 1],
-        "C. Spectral Measurement Regime";
-        fontsize = title_fs,
-        font = :bold,
-        halign = :left,
-        valign = :center,
-        padding = col1_title_shift,
-        tellwidth = false,
-        tellheight = false,
+    add_panel_header!(
+        fig,
+        6,
+        1,
+        "C. Spectral Measurement Regime",
+        "Mutually Exclusive Regimes (n = $(n_corpus))";
+        left_shift = col1_shift,
     )
-    Label(
-        fig[7, 1],
-        "Mutually Exclusive Regimes (n = $(LITERATURE.meta["counts"]["final_corpus"]))";
-        fontsize = subtitle_fs,
-        color = subtitle_color,
-        halign = :left,
-        valign = :center,
-        padding = col1_title_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[6, 2],
-        "D. Decomposition Approach";
-        fontsize = title_fs,
-        font = :bold,
-        halign = :left,
-        valign = :center,
-        padding = col2_title_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[7, 2],
+    add_panel_header!(
+        fig,
+        6,
+        2,
+        "D. Decomposition Approach",
         "Non-Exclusive Tags (Sec. 4–8) and Unspecified";
-        fontsize = subtitle_fs,
-        color = subtitle_color,
-        halign = :left,
-        valign = :center,
-        padding = col2_title_shift,
-        tellwidth = false,
-        tellheight = false,
+        left_shift = col2_shift,
     )
 
     # Panel C: Spectral measurement regimes with exact counts.
     ys_c = collect(1.0:Float64(length(regime_labels)))
     c_xmax = 620.0
     c_xtick_pos = [0.0, 200.0, 400.0, 600.0]
-    ax3 = Axis(
+    ax3 = review_axis(
         fig[9, 1];
         xlabel = "Number of Articles",
-        xlabelsize = label_fs,
-        xticklabelsize = tick_fs,
-        yticklabelsize = tick_fs,
         yticks = (ys_c, regime_labels),
         xticks = c_xtick_pos,
-        yticksize = 7.0,
-        ytickwidth = spine_lw,
-        xticksvisible = false,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
     )
     barplot!(ax3, ys_c, regime_counts; direction = :x, color = regime_colors, width = 0.56)
     draw_axis_frame!(
@@ -623,8 +660,8 @@ let
             ys_c[i];
             text = string(Int(regime_counts[i])),
             align = (:left, :center),
-            fontsize = count_fs,
-            color = text_color,
+            fontsize = FIG_STYLE.count_fs,
+            color = FIG_STYLE.text,
         )
     end
 
@@ -636,23 +673,11 @@ let
     display_approach[1] = unspec_display_x
     d_xtick_pos = [0.0, 100.0, 200.0, 278.0, 332.0]
 
-    ax4 = Axis(
+    ax4 = review_axis(
         fig[9, 2];
         xlabel = "Number of Articles",
-        xlabelsize = label_fs,
-        xticklabelsize = tick_fs,
-        yticklabelsize = tick_fs,
         yticks = (ys_d, approach_labels),
         xticks = (d_xtick_pos, ["0", "100", "200", "550", "600"]),
-        yticksize = 7.0,
-        ytickwidth = spine_lw,
-        xticksvisible = false,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
     )
     barplot!(
         ax4,
@@ -682,20 +707,20 @@ let
             ys_d[i];
             text = string(Int(approach_counts[i])),
             align = (:left, :center),
-            fontsize = count_fs,
-            color = text_color,
+            fontsize = FIG_STYLE.count_fs,
+            color = FIG_STYLE.text,
         )
     end
 
-    rowsize!(fig.layout, 1, Fixed(32))
-    rowsize!(fig.layout, 2, Fixed(22))
-    rowsize!(fig.layout, 3, Fixed(12))
-    rowsize!(fig.layout, 5, Fixed(26))
-    rowsize!(fig.layout, 6, Fixed(32))
-    rowsize!(fig.layout, 7, Fixed(22))
-    rowsize!(fig.layout, 8, Fixed(12))
-    rowgap!(fig.layout, 2)
-    colgap!(fig.layout, 24)
+    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
+    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
+    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
+    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
+    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
+    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
+    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
+    rowgap!(fig.layout, FIG_STYLE.row_gap)
+    colgap!(fig.layout, FIG_STYLE.col_gap)
 
     fig
 end
@@ -758,12 +783,18 @@ md"""
 
 # ╔═╡ Cell order:
 # ╟─5d4d772a-f271-11f1-82b8-4b836ddcba5a
+# ╟─138db6e6-95d1-4daa-ad6c-cbe071148600
 # ╠═9d7b0e9b-4ca1-4ac5-a58e-363f6b56aa18
 # ╠═8875e317-f725-44ce-ad84-d060d6c5fe20
 # ╠═c3e69b43-1c0f-402b-b8ca-8ee53effe9ad
 # ╠═ce2de7b7-733c-44d1-a421-0f4625a4fe7f
 # ╠═4b583f40-4dd8-4d39-9d60-cb56a08cc48b
+# ╟─0c289ea0-892e-4fce-b7d1-955e83a721d3
 # ╠═0bdcc5b7-7fba-4998-a480-982a966efa14
+# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c01
+# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c02
+# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c03
+# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c04
 # ╟─d2d3eabc-131a-4dc8-9f88-36a4bd622729
 # ╟─22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
 # ╠═d98203cb-6ebc-49e3-8a31-3c2284a6de98
