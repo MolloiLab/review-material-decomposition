@@ -737,6 +737,24 @@ md"""
 # 4. Projection-Domain Material Decomposition
 
 *Model-based pre-reconstruction methods (empirical polynomial and lookup-table calibration compared with statistical maximum likelihood), multi-bin photon-counting K-edge extension, and worked example displaying basis images and derived VMI and VNC outputs.*
+
+### Key Reference Papers and Formulations
+
+1. **Alvarez and Macovski (1976)** — *Energy-selective reconstructions in X-ray computerized tomography*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/21/5/002](https://doi.org/10.1088/0031-9155/21/5/002)).
+   - **Role:** Foundational pre-reconstruction decomposition separating polychromatic line integrals before tomographic reconstruction to eliminate beam hardening.
+   - **Parameterization:** Physical photoelectric and Compton basis coefficients $a_1(\mathbf{r}), a_2(\mathbf{r})$ in $\mu(\mathbf{r}, E) = a_1(\mathbf{r}) f_1(E) + a_2(\mathbf{r}) f_2(E)$, solved ray-by-ray for basis line integrals $A_1, A_2$ via polynomial approximation and Newton-Raphson inversion.
+2. **Cardinal and Fenster (1990)** — *An accurate method for direct dual-energy calibration and decomposition*, *Medical Physics* ([doi:10.1118/1.596512](https://doi.org/10.1118/1.596512)).
+   - **Role:** Canonical empirical calibration framework using conic and rational surface fits for fast, non-iterative projection-domain decomposition without explicit spectral knowledge.
+   - **Parameterization:** Basis-material equivalent thicknesses $(t_1, t_2)$ in $\mathrm{cm}$ (or areal mass densities in $\mathrm{g/cm^2}$) mapped directly from measured dual-energy log-attenuations.
+3. **Roessl and Proksa (2007)** — *K-edge imaging in x-ray computed tomography using multi-bin photon counting detectors*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/52/15/020](https://doi.org/10.1088/0031-9155/52/15/020)).
+   - **Role:** Foundational statistical maximum-likelihood (ML) projection-domain formulation extending Alvarez-Macovski to $M \ge 3$ bases with a high-$Z$ K-edge contrast agent and Poisson photon-counting bin statistics.
+   - **Parameterization:** Basis line-integral weights $(A_{\mathrm{PE}}, A_{\mathrm{CS}}, A_K)$ estimated ray-by-ray by maximizing the multi-bin Poisson log-likelihood.
+4. **Schlomka et al. (2008)** — *Experimental feasibility of multi-energy photon-counting K-edge imaging in pre-clinical computed tomography*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/53/15/002](https://doi.org/10.1088/0031-9155/53/15/002)).
+   - **Role:** Landmark experimental validation of multi-bin photon-counting K-edge projection decomposition separating iodine and gadolinium simultaneously from soft tissue and bone.
+   - **Parameterization:** Line-integral basis coefficients and contrast concentrations (photoelectric, Compton, iodine, and gadolinium) inverted via Poisson ML prior to filtered backprojection.
+5. **Alvarez (2011)** — *Estimator for photon counting energy selective x-ray imaging with multibin pulse height analysis*, *Medical Physics* ([doi:10.1118/1.3574861](https://doi.org/10.1118/1.3574861)).
+   - **Role:** Fast non-iterative lookup-table (A-table) estimator achieving near-Cramér-Rao lower bound variance for multi-bin photon-counting projection decomposition.
+   - **Parameterization:** Basis-material line-integral vector $\mathbf{A}$ (equivalent thicknesses or areal densities) estimated through locally linear and polynomial correction of log-normalized bin counts.
 """
 
 # ╔═╡ 13806cb2-7a9e-4526-a4a2-edda20330d5d
@@ -744,6 +762,24 @@ md"""
 # 5. Image-Domain Material Decomposition
 
 *Post-reconstruction classical two-material inversion, Mendonça volume-conserving multi-material decomposition ($M > K$), and analytical anti-correlated noise reduction, compared directly with projection-domain results.*
+
+### Key Reference Papers and Formulations
+
+1. **Brooks (1977)** — *A quantitative theory of the Hounsfield unit and its application to dual energy scanning*, *Journal of Computer Assisted Tomography* ([doi:10.1097/00004728-197710000-00016](https://doi.org/10.1097/00004728-197710000-00016)).
+   - **Role:** Classical post-reconstruction linear dual-energy framework connecting reconstructed CT numbers at two effective energies directly to physical attenuation components without requiring matched projection rays.
+   - **Parameterization:** Linear $2 \times 2$ image-domain inversion of effective linear attenuation coefficients $\mu(\bar{E}_k)$ into photoelectric and Compton or two-basis material weights.
+2. **Kalender, Klotz, and Kostaridou (1988)** — *An algorithm for noise suppression in dual energy CT material density images*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/42.7785](https://doi.org/10.1109/42.7785)).
+   - **Role:** Seminal anti-correlated noise reduction (ACNR) method exploiting the negative noise correlation between decomposed basis images while preserving spatial resolution.
+   - **Parameterization:** Basis material mass densities $(\rho_1, \rho_2)$ in $\mathrm{g/cm^3}$ denoised via correlated high-pass linear recombination.
+3. **Liu, Yu, Primak, and McCollough (2009)** — *Quantitative imaging of element composition and mass fraction using dual-energy CT: three-material decomposition*, *Medical Physics* ([doi:10.1118/1.3097632](https://doi.org/10.1118/1.3097632)).
+   - **Role:** Foundational image-domain three-material decomposition ($M = 3 > K = 2$) explicitly formulating mass-fraction estimation alongside volume conservation.
+   - **Parameterization:** Material mass fractions $w_m$ ($\sum_{m=1}^3 w_m = 1$) coupled with volume conservation relating mixture density $\rho_{\mathrm{mix}}$ to constituent mass attenuation coefficients $(\mu/\rho)_m$.
+4. **Mendonça, Lamb, and Sahani (2014)** — *A Flexible Method for Multi-Material Decomposition of Dual-Energy CT Images*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2013.2281719](https://doi.org/10.1109/tmi.2013.2281719)).
+   - **Role:** Canonical multi-material decomposition (MMD) framework supporting $M > 3$ candidate tissues by partitioning attenuation space into three-material sub-simplices selected per voxel.
+   - **Parameterization:** Nonnegative volume fractions $f_m \ge 0$ satisfying exact volume conservation $\sum_{m=1}^3 f_m = 1$ inside the active triplet, yielding linear attenuation $\mu_k = \sum_m f_m \mu_{m,k}$.
+5. **Niu, Dong, Petrongolo, and Zhu (2014)** — *Iterative image-domain decomposition for dual-energy CT*, *Medical Physics* ([doi:10.1118/1.4866386](https://doi.org/10.1118/1.4866386)).
+   - **Role:** Landmark regularized iterative image-domain method coupling statistical data fidelity with edge-preserving spatial priors to control noise magnification directly during decomposition.
+   - **Parameterization:** Normalized basis densities or volume fractions solved through penalized weighted least squares (PWLS) with edge-preserving regularization.
 """
 
 # ╔═╡ 33454f82-d62a-4915-9c9a-6f0c77784324
@@ -751,6 +787,21 @@ md"""
 # 6. Joint (One-Step) Material Decomposition
 
 *Direct statistical reconstruction combining polychromatic projection physics with image-domain regularization and unmatched-ray support, with a worked example compared with Sections 4 and 5.*
+
+### Key Reference Papers and Formulations
+
+1. **Long and Fessler (2014)** — *Multi-Material Decomposition Using Statistical Image Reconstruction for Spectral CT*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2014.2320284](https://doi.org/10.1109/tmi.2014.2320284)).
+   - **Role:** Foundational one-step statistical iterative reconstruction directly estimating multi-material maps from polychromatic projections using optimization transfer and pixel-wise separable quadratic surrogates (PWSQS).
+   - **Parameterization:** Volume fractions $f_m \ge 0$ with volume conservation ($\sum_m f_m = 1$) or basis mass densities $\rho_m$, embedded directly inside the nonlinear polychromatic forward model with edge-preserving image priors.
+2. **Barber, Sidky, Schmidt, and Pan (2016)** — *An algorithm for constrained one-step inversion of spectral CT data*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/61/10/3784](https://doi.org/10.1088/0031-9155/61/10/3784)).
+   - **Role:** Influential primal-dual constrained one-step algorithm (MOCCA / Chambolle-Pock) solving nonlinear polychromatic spectral CT inversion under convex total-variation constraints without quadratic surrogate slowdowns.
+   - **Parameterization:** Basis material concentration or density images $\mathbf{x}_m$ reconstructed directly from multi-energy transmission measurements.
+3. **Mechlem et al. (2018)** — *Joint Statistical Iterative Material Image Reconstruction for Spectral Computed Tomography Using a Semi-Empirical Forward Model*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2017.2726687](https://doi.org/10.1109/tmi.2017.2726687)).
+   - **Role:** Practical Nesterov-accelerated one-step SQS reconstruction replacing explicit detector-response physics with a calibrated semi-empirical polynomial forward model for experimental photon-counting CT.
+   - **Parameterization:** Dimensionless basis material volume or density coefficients relative to calibration reference materials.
+4. **Mory, Sixou, Si-Mohamed, Boussel, and Rit (2018)** — *Comparison of five one-step reconstruction algorithms for spectral CT*, *Physics in Medicine and Biology* ([doi:10.1088/1361-6560/aaeaf2](https://doi.org/10.1088/1361-6560/aaeaf2)).
+   - **Role:** Head-to-head benchmark comparing five major one-step optimizers (Long-Fessler SQS, Mechlem SQS, Weidinger, Barber MOCCA, and Cai full-spectral Bayesian) on a unified spectral CT testbed.
+   - **Parameterization:** Basis material mass densities $\rho_m(\mathbf{r})$ in $\mathrm{g/cm^3}$ linked to linear attenuation by $\mu(\mathbf{r}, E) = \sum_m \rho_m(\mathbf{r}) (\mu/\rho)_m(E)$.
 """
 
 # ╔═╡ 09616cf4-d6ce-413e-8353-5207b62f7efc
@@ -758,6 +809,24 @@ md"""
 # 7. Learning-Based Multi-Energy Material Decomposition
 
 *Multi-energy ($K \ge 2$) neural-network methods mirroring Sections 4 through 6 across projection, image, and joint unrolled domains, with one worked example per domain and out-of-distribution checks.*
+
+### Key Reference Papers and Formulations
+
+1. **Touch, Clark, Barber, and Badea (2016)** — *A neural network-based method for spectral distortion correction in photon counting x-ray CT*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/61/16/6132](https://doi.org/10.1088/0031-9155/61/16/6132)).
+   - **Role (Projection-Domain Learning):** Early experimental demonstration of neural-network projection-domain decomposition correcting nonlinear photon-counting spectral distortions directly from multi-bin counts.
+   - **Parameterization:** Ray-wise multi-bin detector counts mapped directly to basis-material line-integral thicknesses and contrast concentrations.
+2. **Zhang et al. (2019)** — *Image domain dual material decomposition for dual-energy CT using butterfly network*, *Medical Physics* ([doi:10.1002/mp.13489](https://doi.org/10.1002/mp.13489)).
+   - **Role (Image-Domain Learning):** Widely cited dual-stream encoder-decoder architecture (Butterfly-Net) sharing multiscale features across low- and high-energy images to jointly denoise and decompose basis maps.
+   - **Parameterization:** Dual-energy CT image pairs mapped directly to basis-material volume fraction or basis density images.
+3. **Gong et al. (2020)** — *Deep-learning-based direct inversion for material decomposition*, *Medical Physics* ([doi:10.1002/mp.14523](https://doi.org/10.1002/mp.14523)).
+   - **Role (Image-Domain Direct Multi-Energy Inversion):** Multiscale convolutional network (Incept-Net) estimating quantitative multi-material maps directly from multi-energy CT images without explicit analytical matrix inversion.
+   - **Parameterization:** Reconstructed multi-energy CT images mapped directly to material mass density and concentration maps (such as water, calcium, and iodine in $\mathrm{mg/mL}$).
+4. **Su et al. (2022)** — *DIRECT-Net: A unified mutual-domain material decomposition network for quantitative dual-energy CT imaging*, *Medical Physics* ([doi:10.1002/mp.15413](https://doi.org/10.1002/mp.15413)).
+   - **Role (Joint / Mutual-Domain Learning):** End-to-end dual-domain network linking sinogram-domain and image-domain subnetworks through a differentiable reconstruction operator to combine beam-hardening physics with spatial priors.
+   - **Parameterization:** Dual-energy projections and CT images jointly mapped to basis-material density or volume-fraction images under combined sinogram and image consistency losses.
+5. **Fang et al. (2021)** — *Iterative material decomposition for spectral CT using self-supervised Noise2Noise prior*, *Physics in Medicine and Biology* ([doi:10.1088/1361-6560/ac0afd](https://doi.org/10.1088/1361-6560/ac0afd)).
+   - **Role (Physics-Coupled Iterative / Self-Supervised Learning):** Combines a one-step polychromatic physics forward model with a self-supervised learned denoiser prior, removing the need for paired noiseless ground-truth labels. *(See also Bousse et al., 2024, [doi:10.1109/trpms.2023.3314131](https://doi.org/10.1109/trpms.2023.3314131), for a systematic survey of learning-based spectral CT.)*
+   - **Parameterization:** Basis-material density or volume-fraction maps estimated iteratively under polychromatic data fidelity plus a learned image prior.
 """
 
 # ╔═╡ 97fb98cc-032a-476b-9970-0d29fdcaa3cf
@@ -765,6 +834,21 @@ md"""
 # 8. Single-Energy Material Decomposition
 
 *The zero-spectral-diversity ($K = 1$) limit spanning analytical, Bayesian, and learned prior-driven methods, with a worked example on XCAT anatomy and HU-matched calcium and iodine Gammex rods.*
+
+### Key Reference Papers and Formulations
+
+1. **Xue et al. (2020)** — *Image domain multi-material decomposition using single energy CT*, *Physics in Medicine and Biology* ([doi:10.1088/1361-6560/ab7503](https://doi.org/10.1088/1361-6560/ab7503)).
+   - **Role (Constrained Model-Based SECT):** Formulates image-domain single-energy multi-material decomposition by augmenting a single polychromatic attenuation image with volume conservation and spatial smoothness regularization.
+   - **Parameterization:** Nonnegative material volume fractions $f_m \ge 0$ constrained to the unit simplex ($\sum_{m=1}^M f_m = 1$).
+2. **Xue et al. (2021)** — *Multi-Material Decomposition for Single Energy CT Using Material Sparsity Constraint*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2021.3051416](https://doi.org/10.1109/tmi.2021.3051416)).
+   - **Role (Sparsity-Constrained SECT):** Addresses the severely underdetermined $K = 1, M \ge 3$ inverse problem by coupling volume conservation with an explicit per-voxel material sparsity constraint restricting the number of active constituents per voxel.
+   - **Parameterization:** Nonnegative volume fractions $f_m \ge 0$ with $\sum_m f_m = 1$ and a sparsity penalty evaluated directly by volume fraction accuracy.
+3. **Lyu et al. (2021)** — *Estimating dual-energy CT imaging from single-energy CT data with material decomposition convolutional neural network*, *Medical Image Analysis* ([doi:10.1016/j.media.2021.102001](https://doi.org/10.1016/j.media.2021.102001)).
+   - **Role (Supervised Deep-Learning Virtual DECT):** Representative learned prior-driven method synthesizing complementary high-energy CT images and material maps from routine single-energy CT scans by exploiting anatomical context from paired DECT training datasets.
+   - **Parameterization:** Single-energy CT attenuation image mapped to a virtual dual-energy image pair and downstream basis material density or volume-fraction maps via a material-decomposition consistency loss.
+4. **Wu et al. (2025)** — *JSolver: Joint Spectrum Estimation and Multi-Material Decomposition from Single-Energy CT Projections*, *arXiv* ([arXiv:2505.08123](https://arxiv.org/abs/2505.08123)).
+   - **Role (Self-Supervised Projection-Domain SECT):** Physics-informed implicit neural framework jointly estimating the polychromatic X-ray spectrum and multi-material maps directly from single-energy projections without paired DECT training data.
+   - **Parameterization:** Nonnegative material volume fractions $f_m \ge 0$ ($\sum_m f_m = 1$) embedded inside a polychromatic single-energy projection forward model.
 """
 
 # ╔═╡ 17c20fac-2ce8-4659-b319-05db94a75db1
