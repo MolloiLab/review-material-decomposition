@@ -1,0 +1,30 @@
+{
+  "arxiv_query": "(all:\"material decomposition\" OR all:\"basis material decomposition\" OR all:\"multi-material decomposition\" OR all:\"multimaterial decomposition\" OR all:\"energy-selective reconstruction\") AND (all:\"computed tomography\" OR all:\"dual-energy\" OR all:\"spectral CT\" OR all:\"photon-counting\" OR all:\"DECT\" OR all:\"PCCT\" OR all:\"CBCT\")",
+  "counts": {
+    "arxiv_raw": 99,
+    "duplicates_removed": 1019,
+    "europepmc_raw": 980,
+    "excluded_doc_type_or_year": 1,
+    "excluded_non_ct_scope": 189,
+    "final_corpus": 933,
+    "journal_articles": 884,
+    "preprints": 49,
+    "pubmed_raw": 1063,
+    "total_raw": 2142,
+    "unique_records": 1123
+  },
+  "europepmc_query": "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\" OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\" OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\" OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\" OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\" OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\" OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\" OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\") AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\" OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\" OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\" OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\" OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\" OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\" OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\" OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\" OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\" OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\" OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\") AND LANG:\"eng\" AND (PUB_YEAR:[1976 TO 2026])",
+  "keyword_tag_counts": {
+    "image": 190,
+    "joint": 63,
+    "learning": 115,
+    "pcct": 305,
+    "projection": 73,
+    "review": 16,
+    "single_energy": 15
+  },
+  "pubmed_query": "(\"material decomposition\"[Title/Abstract] OR \"basis material decomposition\"[Title/Abstract] OR \"multi-material decomposition\"[Title/Abstract] OR \"multimaterial decomposition\"[Title/Abstract] OR \"energy-selective reconstruction\"[Title/Abstract] OR \"energy-selective reconstructions\"[Title/Abstract] OR \"material-selective\"[Title/Abstract] OR \"dual-energy decomposition\"[Title/Abstract]) AND (\"computed tomography\"[Title/Abstract] OR \"computerized tomography\"[Title/Abstract] OR \"computerised tomography\"[Title/Abstract] OR \"CT\"[Title/Abstract] OR \"DECT\"[Title/Abstract] OR \"PCCT\"[Title/Abstract] OR \"CBCT\"[Title/Abstract] OR \"dual-energy\"[Title/Abstract] OR \"dual energy\"[Title/Abstract] OR \"spectral CT\"[Title/Abstract] OR \"photon-counting\"[Title/Abstract] OR \"photon counting\"[Title/Abstract]) AND English[Language] AND (\"1976/01/01\"[PDAT] : \"2026/12/31\"[PDAT])",
+  "retrieved_utc": "2026-12-08T00:10:52.550",
+  "year_end": 2026,
+  "year_start": 1976
+}
