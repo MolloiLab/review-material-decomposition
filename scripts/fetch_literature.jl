@@ -27,7 +27,6 @@ const META_JSON = joinpath(RESULTS_DIR, "literature_search_meta.json")
 
 const YEAR_START = 1976
 const YEAR_END = 2026
-const POLITE_EMAIL = "djblack@uci.edu"
 
 const PUBMED_QUERY = join(
     [
@@ -309,7 +308,7 @@ end
 
 function fetch_pubmed()
     search_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?" *
-        "db=pubmed&retmode=json&retmax=10000&email=$(POLITE_EMAIL)" *
+        "db=pubmed&retmode=json&retmax=10000" *
         "&term=$(escapeuri(PUBMED_QUERY))"
     res = JSON.parse(http_get_string(search_url))
     pmids = String[String(id) for id in res["esearchresult"]["idlist"]]
@@ -319,7 +318,7 @@ function fetch_pubmed()
         stop_idx = min(start_idx + batch_size - 1, length(pmids))
         id_csv = join(pmids[start_idx:stop_idx], ",")
         fetch_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?" *
-            "db=pubmed&retmode=xml&email=$(POLITE_EMAIL)&id=$(id_csv)"
+            "db=pubmed&retmode=xml&id=$(id_csv)"
         xml_str = http_get_string(fetch_url)
         append!(records, parse_pubmed_xml(xml_str))
         sleep(0.35)

@@ -4,18 +4,6 @@
 using Markdown
 using InteractiveUtils
 
-# This Pluto notebook uses @bind for interactivity. When running this notebook outside of Pluto, the following 'mock version' of @bind gives bound variables a default value (instead of an error).
-macro bind(def, element)
-    #! format: off
-    return quote
-        local iv = try Base.loaded_modules[Base.PkgId(Base.UUID("6e696c72-6542-2067-7265-42206c756150"), "AbstractPlutoDingetjes")].Bonds.initial_value catch; b -> missing; end
-        local el = $(esc(element))
-        global $(esc(def)) = Core.applicable(Base.get, el) ? Base.get(el) : iv(el)
-        el
-    end
-    #! format: on
-end
-
 # ╔═╡ 9d7b0e9b-4ca1-4ac5-a58e-363f6b56aa18
 begin
     import Pkg
@@ -26,58 +14,30 @@ end
 using JSON: parsefile
 
 # ╔═╡ c3e69b43-1c0f-402b-b8ca-8ee53effe9ad
-using PlutoUI: Select, Slider, TableOfContents
+using PlutoUI: TableOfContents
 
 # ╔═╡ 1b2c3d4e-0003-4000-8000-000000000003
 using Printf: @sprintf
 
-# ╔═╡ 1b2c3d4e-0004-4000-8000-000000000004
-using Statistics: mean, std
-
 # ╔═╡ ce2de7b7-733c-44d1-a421-0f4625a4fe7f
 using WasmMakie:
+    @L_str,
+    WasmMakie,
     Axis,
-    Axis3,
-    Colorbar,
-    DataAspect,
+    BBox,
     Figure,
-    Fixed,
-    Label,
-    band!,
-    barplot!,
-    colgap!,
     heatmap!,
     hidedecorations!,
-    hlines!,
+    hidespines!,
     lines!,
     poly!,
-    rowgap!,
-    rowsize!,
     scatter!,
-    surface!,
     text!,
-    vlines!,
-    vspan!,
     xlims!,
     ylims!
 
-# ╔═╡ 3a010001-3000-4000-8000-000000000001
-SEC3A_DATA = include(joinpath(@__DIR__, "data", "sec3a.jl"));
-
 # ╔═╡ 3b010000-3000-4000-8000-000000000001
 SEC3B_DATA = include(joinpath(@__DIR__, "data", "sec3b.jl"));
-
-# ╔═╡ 3c010000-3000-4000-8000-000000000001
-SEC3C_DATA = include(joinpath(@__DIR__, "data", "sec3c.jl"));
-
-# ╔═╡ 4a010000-4000-4000-8000-000000000001
-SEC4A_DATA = include(joinpath(@__DIR__, "data", "sec4a.jl"));
-
-# ╔═╡ 4b010000-4000-4000-8000-000000000001
-SEC4B_DATA = include(joinpath(@__DIR__, "data", "sec4b.jl"));
-
-# ╔═╡ 4c010000-4000-4000-8000-000000000001
-SEC4C_DATA = include(joinpath(@__DIR__, "data", "sec4c.jl"));
 
 # ╔═╡ 5d4d772a-f271-11f1-82b8-4b836ddcba5a
 md"""
@@ -100,195 +60,32 @@ md"""
 """
 
 # ╔═╡ 0bdcc5b7-7fba-4998-a480-982a966efa14
-begin
-    REPO_ROOT = @__DIR__
-    RESULTS_DIR = mkpath(joinpath(REPO_ROOT, "results"))
-    FIGURES_DIR = mkpath(joinpath(REPO_ROOT, "paper", "figures"))
-end
+REPO_ROOT = @__DIR__
+
+# ╔═╡ bb420070-bd40-4d2b-9661-f993534108e2
+RESULTS_DIR = mkpath(joinpath(REPO_ROOT, "results"))
 
 # ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c01
 const FIG_STYLE = (
-    primary = "#2a78d6",
     water = "#2563eb",
     iodine = "#9333ea",
     calcium = "#b45309",
-    gadolinium = "#15803d",
-    adipose = "#0d9488",
+    answer = "#15803d",
     ray = "#ea580c",
     danger = "#dc2626",
-    bin1 = "#88d4ce",
-    bin2 = "#18b5a8",
     bin3 = "#0c6b78",
-    bin4 = "#0b2c38",
     muted = "#bcc4ce",
     gray_dark = "#52606d",
     gray_light = "#d8dee6",
     text = "#1f2933",
     subtitle = "#4b5563",
     spine = "#1f2937",
-    pill_bg = "#ffffff",
-    pill_border = "#cbd5e1",
     base_fs = 22,
-    title_fs = 28,
-    subtitle_fs = 20,
     label_fs = 23,
     tick_fs = 20,
-    count_fs = 20,
-    legend_fs = 19,
     spine_lw = 1.6,
     tick_size = 7.0,
-    pad_frac = 0.032,
-    figure_padding = 20,
-    title_h = 32,
-    subtitle_h = 22,
-    header_gap = 12,
-    panel_row_gap = 26,
-    row_gap = 2,
-    col_gap = 24,
 )
-
-# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c02
-function add_panel_header!(
-    fig::Figure,
-    title_row::Int,
-    col::Int,
-    title::String,
-    subtitle::String;
-    left_shift::Float64 = 0.0,
-)
-    Label(
-        fig[title_row, col],
-        title;
-        fontsize = FIG_STYLE.title_fs,
-        font = :bold,
-        halign = :left,
-        valign = :center,
-        padding = left_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    Label(
-        fig[title_row + 1, col],
-        subtitle;
-        fontsize = FIG_STYLE.subtitle_fs,
-        color = FIG_STYLE.subtitle,
-        halign = :left,
-        valign = :center,
-        padding = left_shift,
-        tellwidth = false,
-        tellheight = false,
-    )
-    return nothing
-end
-
-# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c03
-function review_axis(pos; kwargs...)
-    return Axis(
-        pos;
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        yticksize = FIG_STYLE.tick_size,
-        ytickwidth = FIG_STYLE.spine_lw,
-        xticksvisible = false,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
-        kwargs...,
-    )
-end
-
-# ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c04
-function draw_axis_frame!(
-    ax,
-    xmin::Float64,
-    xmax::Float64,
-    y_spine::Float64,
-    y_top::Float64,
-    xtick_pos::Vector{Float64};
-    break_x::Union{Nothing, Float64} = nothing,
-    bar_y::Float64 = 1.0,
-    bar_h::Float64 = 0.64,
-    dx_gap::Float64 = 0.0,
-    amp::Float64 = 0.0,
-)
-    pad = (FIG_STYLE.pad_frac / (1.0 - FIG_STYLE.pad_frac)) * (y_top - y_spine)
-    y_clip_min = y_spine - pad
-    tick_bot = y_spine - 0.72 * pad
-
-    lines!(
-        ax,
-        [xmin, xmin],
-        [y_spine, y_top];
-        color = FIG_STYLE.spine,
-        linewidth = 2.0 * FIG_STYLE.spine_lw,
-    )
-
-    if isnothing(break_x)
-        lines!(
-            ax,
-            [xmin, xmax],
-            [y_spine, y_spine];
-            color = FIG_STYLE.spine,
-            linewidth = FIG_STYLE.spine_lw,
-        )
-    else
-        lines!(
-            ax,
-            [xmin, break_x - dx_gap],
-            [y_spine, y_spine];
-            color = FIG_STYLE.spine,
-            linewidth = FIG_STYLE.spine_lw,
-        )
-        lines!(
-            ax,
-            [break_x + dx_gap, xmax],
-            [y_spine, y_spine];
-            color = FIG_STYLE.spine,
-            linewidth = FIG_STYLE.spine_lw,
-        )
-
-        ts = collect(range(-1.0, 1.0; length = 40))
-
-        # Twin S-wave cleanly slicing the horizontal bar.
-        ys_bar = [bar_y + 0.58 * bar_h * t for t in ts]
-        xs_l = [break_x - dx_gap + amp * sin(pi * t) for t in ts]
-        xs_r = [break_x + dx_gap + amp * sin(pi * t) for t in ts]
-        poly_pts = vcat(
-            [(xs_l[i], ys_bar[i]) for i in eachindex(ts)],
-            [(xs_r[i], ys_bar[i]) for i in reverse(eachindex(ts))],
-        )
-        poly!(ax, poly_pts; color = :white, strokecolor = :white, strokewidth = 0)
-        lines!(ax, xs_l, ys_bar; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
-        lines!(ax, xs_r, ys_bar; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
-
-        # Matching twin S-wave centered symmetrically across the broken bottom spine.
-        sp_half = 0.85 * pad
-        ys_sp = [y_spine + sp_half * t for t in ts]
-        xs_sl = [break_x - dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
-        xs_sr = [break_x + dx_gap + 0.85 * amp * sin(pi * t) for t in ts]
-        lines!(ax, xs_sl, ys_sp; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
-        lines!(ax, xs_sr, ys_sp; color = FIG_STYLE.spine, linewidth = FIG_STYLE.spine_lw)
-    end
-
-    for xt in xtick_pos
-        lines!(
-            ax,
-            [xt, xt],
-            [y_spine, tick_bot];
-            color = FIG_STYLE.spine,
-            linewidth = FIG_STYLE.spine_lw,
-        )
-    end
-
-    xlims!(ax, xmin, xmax)
-    ylims!(ax, y_clip_min, y_top)
-    return nothing
-end
 
 # ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c05
 function standard_axis(pos; kwargs...)
@@ -314,497 +111,5550 @@ function standard_axis(pos; kwargs...)
 end
 
 # ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c06
+function b64_val(c::UInt8)::Int
+    if c >= UInt8('A') && c <= UInt8('Z')
+        return Int(c - UInt8('A'))
+    elseif c >= UInt8('a') && c <= UInt8('z')
+        return Int(c - UInt8('a')) + 26
+    elseif c >= UInt8('0') && c <= UInt8('9')
+        return Int(c - UInt8('0')) + 52
+    elseif c == UInt8('+')
+        return 62
+    else
+        return 63
+    end
+end
+
+# ╔═╡ 4b8d515a-cb2f-452b-a77a-8ebe33048a40
+function decode_vec(p)::Vector{Float64}
+    s::String = p.s
+    n::Int = p.n
+    vmin::Float64 = p.vmin
+    vmax::Float64 = p.vmax
+    cu = codeunits(s)
+    out = Vector{Float64}(undef, n)
+    scale = (vmax - vmin) / 262143.0
+    for i in 1:n
+        b1 = b64_val(cu[3 * i - 2])
+        b2 = b64_val(cu[3 * i - 1])
+        b3 = b64_val(cu[3 * i])
+        q = (b1 << 12) | (b2 << 6) | b3
+        out[i] = vmin + Float64(q) * scale
+    end
+    return out
+end
+
+# ╔═╡ 4f5b2649-ecb4-43a4-b90d-a3217f90aa66
+function decode_mat18(p)::Matrix{Float64}
+    s::String = p.s
+    nx::Int = p.nx
+    ny::Int = p.ny
+    vmin::Float64 = p.vmin
+    vmax::Float64 = p.vmax
+    cu = codeunits(s)
+    out = Matrix{Float64}(undef, nx, ny)
+    scale = (vmax - vmin) / 262143.0
+    n = nx * ny
+    for i in 1:n
+        b1 = b64_val(cu[3 * i - 2])
+        b2 = b64_val(cu[3 * i - 1])
+        b3 = b64_val(cu[3 * i])
+        q = (b1 << 12) | (b2 << 6) | b3
+        out[i] = vmin + Float64(q) * scale
+    end
+    return out
+end
+
+# ╔═╡ e815c644-dbc7-4708-8ae0-26232fed5637
+md"""
+## Helper Functions
+
+Each function, constant, and result has its own cell, so that a change runs only the cells that need it. The review starts at Section 1.
+
+### Animations and Drawing
+"""
+
+# ╔═╡ 7769cb3b-9687-420e-9ab2-867d6eebe0d7
 begin
-    struct LegendEntry
-        label::String
-        color::String
-        alpha::Float64
-        kind::Int  # 0 = line, 1 = box, 2 = dot
-        style::Int # 0 = solid, 1 = dash, 2 = dot
-        lw::Float64
+    # A figure that plays as a loop: `base` is drawn once, and the `frames` (transparent figures of the same size)
+    # are recorded by WasmMakie and replayed on a second canvas on top of it. `ticks` lists which frames to draw,
+    # in order, at each tick, so that still parts and held frames are stored only once. A play button
+    # and a timeline sit below the picture.
+    struct LoopingFigure
+        base::Figure
+        frames::Vector{Figure}
+        fps::Float64
+        ticks::Vector{Vector{Int}}
     end
 
-    function le_line(
-        label::String,
-        color::String;
-        alpha::Float64 = 1.0,
-        style::Int = 0,
-        lw::Float64 = 3.2,
-    )::LegendEntry
-        return LegendEntry(label, color, alpha, 0, style, lw)
-    end
+    LoopingFigure(base::Figure, frames::Vector{Figure}, fps::Float64) = LoopingFigure(
+        base,
+        frames,
+        fps,
+        [[i] for i in 1:length(frames)],
+    )
+end
 
-    function le_box(label::String, color::String; alpha::Float64 = 1.0)::LegendEntry
-        return LegendEntry(label, color, alpha, 1, 0, 0.0)
-    end
+# ╔═╡ 4f659826-ff7b-4955-bc18-1ededd487711
+# The canvas commands that WasmMakie records for one figure.
+function canvas_commands(f::Figure)
+    r = WasmMakie.RecordingCtx(; canvas_w = f.width, canvas_h = f.height)
+    WasmMakie.render!(f, r)
+    return WasmMakie.to_json(r)
+end
 
-    function le_dot(label::String, color::String; alpha::Float64 = 1.0)::LegendEntry
-        return LegendEntry(label, color, alpha, 2, 0, 0.0)
-    end
+# ╔═╡ 8b12f599-3cb4-4783-9d55-85829cf9923d
+function Base.show(io::IO, mime::MIME"text/html", lf::LoopingFigure)
+    w = round(Int, lf.base.width)
+    h = round(Int, lf.base.height)
+    streams = [canvas_commands(f) for f in lf.frames]
+    data = replace("[" * join(streams, ",") * "]", "</" => "<\\/")
+    print(io, "<div class=\"looping-figure\" style=\"position:relative\">")
+    show(io, mime, lf.base)
+    print(
+        io,
+        """
+        <script>
+        {
+        const me = (typeof currentScript !== "undefined" && currentScript) || document.currentScript;
+        const box = me.closest(".looping-figure");
+        $(WasmMakie.js_glue())
+        $(WasmMakie.replay_js())
+        // every recorded frame starts by clearing the canvas, which would erase the layer below it
+        const frames = $(data).map((f) => f.filter((c) => c.op !== "clear_rect")), ticks = [$(join(["[" * join(k .- 1, ",") * "]" for k in lf.ticks], ","))], specs = $(WasmMakie.js_specs());
+        const top = document.createElement("canvas");
+        top.className = "looping-top";
+        const token = {};
+        box.loopToken = token; // a newer player in the same figure stops this one
+        box.querySelectorAll("canvas.looping-top").forEach((old) => old.remove());
+        top.style.position = "absolute";
+        top.style.cursor = "pointer";
+        let playing = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let visible = true, alive = true, last = -1, before = 0, pos = 0; // pos: the position in the loop, in ticks
+        box.querySelectorAll(".looping-bar").forEach((old) => old.remove());
+        const bar = document.createElement("div"), button = document.createElement("button"), line = document.createElement("input");
+        bar.className = "looping-bar";
+        bar.style.cssText = "display:flex;align-items:center;gap:12px;margin:4px 0 0";
+        button.type = "button";
+        button.style.cssText = "width:64px;padding:3px 0;border:1px solid #cbd5e1;border-radius:6px;background:#f8fafc;color:#1f2933;font:600 13px sans-serif;cursor:pointer";
+        line.type = "range"; line.min = 0; line.max = ticks.length - 1; line.step = 1; line.value = 0;
+        line.setAttribute("aria-label", "Position in the animation");
+        line.style.cssText = "flex:1;height:10px;margin:0;padding:0;border:0;border-radius:5px;appearance:none;cursor:pointer";
+        const play = (on) => { playing = on; button.textContent = on ? "Pause" : "Play"; };
+        play(playing);
+        button.onclick = () => play(!playing);
+        line.oninput = (e) => { e.stopPropagation(); play(false); pos = Number(line.value); };
+        bar.append(button, line);
+        box.appendChild(bar);
+        const place = () => {
+          const c = box.querySelector(".wasmmakie-figure canvas:not(.looping-top)");
+          if (!c || c.dataset.wasmmakieDone !== "1") return false;
+          if (top.parentNode !== c.parentNode) {
+            c.parentNode.style.position = "relative";
+            c.parentNode.querySelectorAll("canvas.looping-top").forEach((old) => old.remove());
+            c.parentNode.appendChild(top);
+          }
+          return c;
+        };
+        const draw = (k, c) => {
+          canvas2d_setup_hidpi(top, $(w), $(h));
+          top.style.left = c.offsetLeft + "px";
+          top.style.top = c.offsetTop + "px";
+          top.style.width = c.clientWidth + "px";
+          top.style.height = c.clientHeight + "px";
+          const g = top.getContext("2d");
+          g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, top.width, top.height); g.restore();
+          for (const i of k) replayCommands(frames[i], top, canvas2d_imports, specs);
+        };
+        const tick = (now) => {
+          if (!alive || box.loopToken !== token) { top.remove(); return; }
+          requestAnimationFrame(tick);
+          const c = place();
+          if (!c || !visible) return;
+          if (playing) pos = (pos + Math.min(now - before, 250) * $(lf.fps) / 1000) % ticks.length;
+          before = now;
+          const k = Math.floor(pos);
+          if (last < 0 || String(ticks[k]) !== String(ticks[last])) draw(ticks[k], c);
+          line.value = k;
+          const part = 100 * k / Math.max(ticks.length - 1, 1);
+          line.style.background = "linear-gradient(to right, #ea580c " + part + "%, #e2e8f0 " + part + "%)";
+          last = k;
+        };
+        top.onclick = () => play(!playing);
+        new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }).observe(box);
+        if (typeof invalidation !== "undefined") invalidation.then(() => { alive = false; });
+        requestAnimationFrame((now) => { before = now; tick(now); });
+        }
+        </script></div>
+        """,
+    )
+    return nothing
+end
 
-    function b64_val(c::UInt8)::Int
-        if c >= UInt8('A') && c <= UInt8('Z')
-            return Int(c - UInt8('A'))
-        elseif c >= UInt8('a') && c <= UInt8('z')
-            return Int(c - UInt8('a')) + 26
-        elseif c >= UInt8('0') && c <= UInt8('9')
-            return Int(c - UInt8('0')) + 52
-        elseif c == UInt8('+')
-            return 62
+# ╔═╡ 0b9d475a-10d9-4950-ac6d-0eb449337d9b
+# An axis at a fixed pixel rectangle (left, right, bottom, top), so that base and frames line up exactly.
+function stage_axis(fig::Figure, l, r, b, t, xl, yl)
+    ax = Axis(fig; bbox = BBox(l, r, b, t), backgroundcolor = :transparent)
+    hidedecorations!(ax)
+    hidespines!(ax)
+    xlims!(ax, xl[1], xl[2])
+    ylims!(ax, yl[1], yl[2])
+    return ax
+end
+
+# ╔═╡ 6a475dfb-8eb3-4d97-a77d-eb5b67732205
+circle_pts(cx, cy, r; n = 61) = [
+    (cx + r * cos(t), cy + r * sin(t))
+    for t in range(0.0, 2.0 * pi; length = n)
+]
+
+# ╔═╡ 1656ba05-7de9-4321-aadc-aa7a7e1c7beb
+# Distances along a ray (from (x0, y0), direction (ux, uy)) at which it enters and leaves a circle.
+function ray_chord(x0, y0, ux, uy, cx, cy, r)
+    tm = (cx - x0) * ux + (cy - y0) * uy
+    h2 = (cx - x0)^2 + (cy - y0)^2 - tm^2
+    h2 >= r^2 && return (tm, tm)
+    return (tm - sqrt(r^2 - h2), tm + sqrt(r^2 - h2))
+end
+
+# ╔═╡ 6f5dd6db-ff03-495a-a658-bc430ced74d6
+# Spectra and attenuation used by the animations, decoded once: S1 and S2 are the photons per energy bin at 80 kVp
+# and at 140 kVp with tin (0.5 keV steps, each summing to 1), mw and mc the attenuation of pure water and
+# pure calcium mineral (1/cm).
+function scan_tables(d)
+    ix = 1:241
+    S = decode_mat18(d.dect_S)
+    s1 = Float64[S[1, i] for i in ix]
+    s2 = Float64[S[2, i] for i in ix]
+    w_all = decode_vec(d.mu_water)
+    c_all = decode_vec(d.mu_ca_mass)
+    return (
+        S1 = s1 ./ sum(s1),
+        S2 = s2 ./ sum(s2),
+        mw = Float64[w_all[i] for i in ix],
+        mc = Float64[d.rho_ca * c_all[i] for i in ix]
+    )
+end
+
+# ╔═╡ f85afd3e-126a-4931-897a-7585ecb2b0aa
+# Fraction of a spectrum that survives w cm of pure water and c cm of pure calcium mineral (Eq. 3 divided by the air ray).
+function survive(
+    S::Vector{Float64},
+    mw::Vector{Float64},
+    mc::Vector{Float64},
+    w::Float64,
+    c::Float64,
+)::Float64
+    a = 0.0
+    for e in eachindex(S)
+        a += S[e] * exp(-(w * mw[e] + c * mc[e]))
+    end
+    return a
+end
+
+# ╔═╡ 830f5c7f-3fd3-42ce-8b00-458161cd87c7
+# The calcium amount that, together with w cm of water, gives the log-attenuation p (bisection).
+function calcium_for(
+    S::Vector{Float64},
+    mw::Vector{Float64},
+    mc::Vector{Float64},
+    p::Float64,
+    w::Float64,
+)::Float64
+    lo = -8.0
+    hi = 30.0
+    for _ in 1:36
+        m = 0.5 * (lo + hi)
+        if -log(survive(S, mw, mc, w, m)) < p
+            lo = m
         else
-            return 63
+            hi = m
         end
     end
+    return 0.5 * (lo + hi)
+end
 
-    function decode_vec(p)::Vector{Float64}
-        s::String = p.s
-        n::Int = p.n
-        vmin::Float64 = p.vmin
-        vmax::Float64 = p.vmax
-        cu = codeunits(s)
-        out = Vector{Float64}(undef, n)
-        scale = (vmax - vmin) / 262143.0
-        for i in 1:n
-            b1 = b64_val(cu[3 * i - 2])
-            b2 = b64_val(cu[3 * i - 1])
-            b3 = b64_val(cu[3 * i])
-            q = (b1 << 12) | (b2 << 6) | b3
-            out[i] = vmin + Float64(q) * scale
-        end
-        return out
-    end
+# ╔═╡ e93ecba7-1cb2-4a5e-8725-8ad18bf64c8e
+# A whole number with thousands separators.
+function commas(x::Float64)::String
+    n = round(Int, x)
+    n < 1000 && return string(n)
+    n < 1_000_000 && return string(div(n, 1000)) * "," * lpad(string(mod(n, 1000)), 3, '0')
+    return string(div(n, 1_000_000)) *
+        "," *
+        lpad(string(div(mod(n, 1_000_000), 1000)), 3, '0') *
+        "," *
+        lpad(string(mod(n, 1000)), 3, '0')
+end
 
-    function decode_mat18(p)::Matrix{Float64}
-        s::String = p.s
-        nx::Int = p.nx
-        ny::Int = p.ny
-        vmin::Float64 = p.vmin
-        vmax::Float64 = p.vmax
-        cu = codeunits(s)
-        out = Matrix{Float64}(undef, nx, ny)
-        scale = (vmax - vmin) / 262143.0
-        n = nx * ny
-        for i in 1:n
-            b1 = b64_val(cu[3 * i - 2])
-            b2 = b64_val(cu[3 * i - 1])
-            b3 = b64_val(cu[3 * i])
-            q = (b1 << 12) | (b2 << 6) | b3
-            out[i] = vmin + Float64(q) * scale
-        end
-        return out
-    end
+# ╔═╡ 5ed7450f-1503-4c28-8910-3e2362a100e5
+# An axis with large labels at a fixed pixel rectangle.
+big_axis(fig::Figure, l::Int, r::Int, b::Int, t::Int; kwargs...) = standard_axis(
+    fig;
+    bbox = BBox(l, r, b, t),
+    xlabelsize = 27,
+    ylabelsize = 27,
+    xticklabelsize = 24,
+    yticklabelsize = 24,
+    titlesize = 29,
+    kwargs...,
+)
 
-    function decode_mat12(p)::Matrix{Float64}
-        s::String = p.s
-        nx::Int = p.nx
-        ny::Int = p.ny
-        vmin::Float64 = p.vmin
-        vmax::Float64 = p.vmax
-        cu = codeunits(s)
-        out = Matrix{Float64}(undef, nx, ny)
-        scale = (vmax - vmin) / 4095.0
-        n = nx * ny
-        for i in 1:n
-            hi = b64_val(cu[2 * i - 1])
-            lo = b64_val(cu[2 * i])
-            out[i] = vmin + Float64((hi << 6) | lo) * scale
-        end
-        return out
-    end
-
-    function quad3d!(
-        ax::Axis3,
-        p1::Tuple{Float64, Float64, Float64},
-        p2::Tuple{Float64, Float64, Float64},
-        p3::Tuple{Float64, Float64, Float64},
-        p4::Tuple{Float64, Float64, Float64},
-        hex_col::String,
-        alpha::Float64,
+# ╔═╡ 215e14e6-3739-421f-b890-c3958caf10e5
+# Text at a point of an axis.
+function put_text!(
+    ax::Axis,
+    x::Float64,
+    y::Float64,
+    s,
+    col::String,
+    fs::Int;
+    left::Bool = false,
+    bold::Bool = true,
+)
+    text!(
+        ax,
+        x,
+        y;
+        text = s,
+        align = (left ? :left : :center, :center),
+        fontsize = fs,
+        font = bold ? :bold : :regular,
+        color = col,
     )
-        X = [p1[1] p2[1]; p4[1] p3[1]]
-        Y = [p1[2] p2[2]; p4[2] p3[2]]
-        Z = [p1[3] p2[3]; p4[3] p3[3]]
-        if alpha < 0.999
-            surface!(ax, X, Y, Z; color = (hex_col, alpha))
-        else
-            surface!(ax, X, Y, Z; color = hex_col)
-        end
-        return nothing
-    end
+    return nothing
+end
 
-    function cylinder3d!(
-        ax::Axis3,
-        cx::Float64,
-        cy::Float64,
-        r::Float64,
-        z0::Float64,
-        z1::Float64,
-        wall_col::String,
-        cap_col::String,
-        edge_col::String,
-        n_seg::Int,
-    )
-        Xw = Matrix{Float64}(undef, n_seg, 2)
-        Yw = Matrix{Float64}(undef, n_seg, 2)
-        Zw = Matrix{Float64}(undef, n_seg, 2)
-        Xt = Matrix{Float64}(undef, n_seg, 2)
-        Yt = Matrix{Float64}(undef, n_seg, 2)
-        Zt = Matrix{Float64}(undef, n_seg, 2)
-        ex = Vector{Float64}(undef, n_seg)
-        ey = Vector{Float64}(undef, n_seg)
-        ez = Vector{Float64}(undef, n_seg)
-        for i in 1:n_seg
-            t = 2.0 * pi * Float64(i - 1) / Float64(n_seg - 1)
-            px = cx + r * cos(t)
-            py = cy + r * sin(t)
-            Xw[i, 1] = px
-            Xw[i, 2] = px
-            Yw[i, 1] = py
-            Yw[i, 2] = py
-            Zw[i, 1] = z0
-            Zw[i, 2] = z1
-            Xt[i, 1] = cx
-            Xt[i, 2] = px
-            Yt[i, 1] = cy
-            Yt[i, 2] = py
-            Zt[i, 1] = z1
-            Zt[i, 2] = z1
-            ex[i] = px
-            ey[i] = py
-            ez[i] = z1 + 0.06
-        end
-        surface!(ax, Xw, Yw, Zw; color = wall_col)
-        surface!(ax, Xt, Yt, Zt; color = cap_col)
-        lines!(ax, ex, ey, ez; color = edge_col, linewidth = 1.4)
-        return nothing
-    end
-
-    function rod_cap3d!(
-        ax::Axis3,
-        cx::Float64,
-        cy::Float64,
-        r::Float64,
-        z_top::Float64,
-        cap_col::String,
-        edge_col::String,
-    )
-        n_seg = 18
-        Xt = Matrix{Float64}(undef, n_seg, 2)
-        Yt = Matrix{Float64}(undef, n_seg, 2)
-        Zt = Matrix{Float64}(undef, n_seg, 2)
-        ex = Vector{Float64}(undef, n_seg)
-        ey = Vector{Float64}(undef, n_seg)
-        ez = Vector{Float64}(undef, n_seg)
-        for i in 1:n_seg
-            t = 2.0 * pi * Float64(i - 1) / Float64(n_seg - 1)
-            px = cx + r * cos(t)
-            py = cy + r * sin(t)
-            Xt[i, 1] = cx
-            Xt[i, 2] = px
-            Yt[i, 1] = cy
-            Yt[i, 2] = py
-            Zt[i, 1] = z_top
-            Zt[i, 2] = z_top
-            ex[i] = px
-            ey[i] = py
-            ez[i] = z_top + 0.08
-        end
-        surface!(ax, Xt, Yt, Zt; color = cap_col)
-        lines!(ax, ex, ey, ez; color = edge_col, linewidth = 1.4)
-        return nothing
-    end
-
-    function box3d!(
-        ax::Axis3,
-        x0::Float64,
-        x1::Float64,
-        y0::Float64,
-        y1::Float64,
-        z0::Float64,
-        z1::Float64,
-        top_col::String,
-        side_col::String,
-        edge_col::String,
-        lw::Float64,
-    )
-        quad3d!(ax, (x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1), top_col, 1.0)
-        quad3d!(ax, (x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1), side_col, 1.0)
-        quad3d!(ax, (x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1), side_col, 1.0)
-        quad3d!(ax, (x1, y1, z0), (x0, y1, z0), (x0, y1, z1), (x1, y1, z1), side_col, 1.0)
-        quad3d!(ax, (x0, y1, z0), (x0, y0, z0), (x0, y0, z1), (x0, y1, z1), side_col, 1.0)
-        lines!(
-            ax,
-            [x0, x1, x1, x0, x0],
-            [y0, y0, y1, y1, y0],
-            [z1 + 0.05, z1 + 0.05, z1 + 0.05, z1 + 0.05, z1 + 0.05];
-            color = edge_col,
-            linewidth = lw,
-        )
-        lines!(
-            ax,
-            [x0, x1, x1, x0, x0],
-            [y0, y0, y1, y1, y0],
-            [z0, z0, z0, z0, z0];
-            color = edge_col,
-            linewidth = lw * 0.7,
-        )
-        lines!(ax, [x0, x0], [y0, y0], [z0, z1]; color = edge_col, linewidth = lw * 0.8)
-        lines!(ax, [x1, x1], [y0, y0], [z0, z1]; color = edge_col, linewidth = lw * 0.8)
-        lines!(ax, [x1, x1], [y1, y1], [z0, z1]; color = edge_col, linewidth = lw * 0.8)
-        lines!(ax, [x0, x0], [y1, y1], [z0, z1]; color = edge_col, linewidth = lw * 0.8)
-        return nothing
-    end
-
-    function draw_gammex_3d!(ax::Axis3; outer_is_gd::Bool = false)
-        # Solid water phantom disk (r = 16.5 cm, z in [-5.5, 5.5] cm) with exact 14 Gammex 472 rods.
-        cylinder3d!(
-            ax,
-            0.0,
-            0.0,
-            16.5,
-            -5.5,
-            5.5,
-            "#cbd5e1",
-            "#e2e8f0",
-            FIG_STYLE.gray_dark,
-            44,
-        )
-        ca_xs = Float64[5.0, 3.12, -1.11, -4.51, -4.51, -1.11, 3.12]
-        ca_ys = Float64[0.0, 3.91, 4.88, 2.18, -2.18, -4.88, -3.91]
-        for k in 1:7
-            rod_cap3d!(
-                ax,
-                ca_xs[k],
-                ca_ys[k],
-                1.45,
-                5.65,
-                FIG_STYLE.calcium,
-                FIG_STYLE.text,
-            )
-        end
-        out_xs = Float64[9.45, 2.34, -6.56, -10.51, -6.56, 2.34, 9.45]
-        out_ys = Float64[4.55, 10.24, 8.21, 0.0, -8.21, -10.24, -4.55]
-        out_col = outer_is_gd ? FIG_STYLE.gadolinium : FIG_STYLE.iodine
-        for k in 1:7
-            rod_cap3d!(ax, out_xs[k], out_ys[k], 1.45, 5.65, out_col, FIG_STYLE.text)
-        end
-        return nothing
-    end
-
-    function draw_scanner_arm_3d!(
-        ax::Axis3,
-        theta::Float64,
-        R_src::Float64,
-        SDD::Float64,
-        tube_top_col::String,
-        det_col::String,
-        ray_col::String,
-        gamma_ray::Float64;
-        fan_half::Float64 = 0.34,
-        dual_layer::Bool = false,
-        draw_ray::Bool = true,
-    )
-        ct = cos(theta)
-        st = sin(theta)
-        # Local frame: source at (0, +R_src) rotated by theta; unit vector toward isocenter = (st, -ct), tangent = (ct, st).
-        sx = -R_src * st
-        sy = R_src * ct
-        ux = ct
-        uy = st
-        vx = st
-        vy = -ct
-
-        # X-ray tube housing oriented around (sx, sy) via rotated 3D quad box.
-        hw = 6.5
-        hd = 3.8
-        hz = 4.2
-        p00 = (sx - hw * ux - hd * vx, sy - hw * uy - hd * vy, -hz)
-        p10 = (sx + hw * ux - hd * vx, sy + hw * uy - hd * vy, -hz)
-        p11 = (sx + hw * ux + hd * vx, sy + hw * uy + hd * vy, -hz)
-        p01 = (sx - hw * ux + hd * vx, sy - hw * uy + hd * vy, -hz)
-        q00 = (p00[1], p00[2], hz)
-        q10 = (p10[1], p10[2], hz)
-        q11 = (p11[1], p11[2], hz)
-        q01 = (p01[1], p01[2], hz)
-        quad3d!(ax, q00, q10, q11, q01, tube_top_col, 1.0)
-        quad3d!(ax, p00, p10, q10, q00, "#1e293b", 1.0)
-        quad3d!(ax, p10, p11, q11, q10, "#1e293b", 1.0)
-        quad3d!(ax, p11, p01, q01, q11, "#1e293b", 1.0)
-        quad3d!(ax, p01, p00, q00, q01, "#1e293b", 1.0)
-        fx = sx + hd * vx
-        fy = sy + hd * vy
-        scatter!(ax, [fx], [fy], [0.0]; color = ray_col, markersize = 13)
-
-        # Fan-beam boundary rays at z = 0.
-        for g_edge in (-fan_half, fan_half)
-            dx_e = sin(g_edge) * ux + cos(g_edge) * vx
-            dy_e = sin(g_edge) * uy + cos(g_edge) * vy
-            lines!(
-                ax,
-                [fx, sx + SDD * dx_e],
-                [fy, sy + SDD * dy_e],
-                [0.0, 0.0];
-                color = (FIG_STYLE.muted, 0.65),
-                linestyle = :dash,
-                linewidth = 1.5,
-            )
-        end
-
-        # Curved 3D detector arc (3 rows spanning z in [-9, +9] cm).
-        n_arc = 28
-        z_rows = (-9.0, 0.0, 9.0)
-        Xd = Matrix{Float64}(undef, n_arc, 3)
-        Yd = Matrix{Float64}(undef, n_arc, 3)
-        Zd = Matrix{Float64}(undef, n_arc, 3)
-        for j in 1:3, i in 1:n_arc
-            g = -fan_half + 2.0 * fan_half * Float64(i - 1) / Float64(n_arc - 1)
-            dx_g = sin(g) * ux + cos(g) * vx
-            dy_g = sin(g) * uy + cos(g) * vy
-            Xd[i, j] = sx + SDD * dx_g
-            Yd[i, j] = sy + SDD * dy_g
-            Zd[i, j] = z_rows[j]
-        end
-        surface!(ax, Xd, Yd, Zd; color = (det_col, 0.58))
-        lines!(ax, Xd[:, 2], Yd[:, 2], Zd[:, 2]; color = FIG_STYLE.text, linewidth = 3.4)
-        lines!(
-            ax,
-            Xd[:, 1],
-            Yd[:, 1],
-            Zd[:, 1];
-            color = FIG_STYLE.gray_dark,
-            linewidth = 1.4,
-        )
-        lines!(
-            ax,
-            Xd[:, 3],
-            Yd[:, 3],
-            Zd[:, 3];
-            color = FIG_STYLE.gray_dark,
-            linewidth = 1.4,
-        )
-
-        if dual_layer
-            # Outer high-energy scintillator layer offset +5.0 cm radially behind top layer!
-            SDD2 = SDD + 5.0
-            Xd2 = Matrix{Float64}(undef, n_arc, 3)
-            Yd2 = Matrix{Float64}(undef, n_arc, 3)
-            for j in 1:3, i in 1:n_arc
-                g = -fan_half + 2.0 * fan_half * Float64(i - 1) / Float64(n_arc - 1)
-                dx_g = sin(g) * ux + cos(g) * vx
-                dy_g = sin(g) * uy + cos(g) * vy
-                Xd2[i, j] = sx + SDD2 * dx_g
-                Yd2[i, j] = sy + SDD2 * dy_g
-            end
-            surface!(ax, Xd2, Yd2, Zd; color = (FIG_STYLE.bin3, 0.72))
-            lines!(
-                ax,
-                Xd2[:, 2],
-                Yd2[:, 2],
-                Zd[:, 2];
-                color = FIG_STYLE.bin3,
-                linewidth = 2.6,
-            )
-        end
-
-        if draw_ray
-            dx_r = sin(gamma_ray) * ux + cos(gamma_ray) * vx
-            dy_r = sin(gamma_ray) * uy + cos(gamma_ray) * vy
-            SDD_end = dual_layer ? (SDD + 5.0) : SDD
-            rx = sx + SDD_end * dx_r
-            ry = sy + SDD_end * dy_r
-            lines!(ax, [fx, rx], [fy, ry], [0.0, 0.0]; color = ray_col, linewidth = 4.2)
-            scatter!(ax, [rx], [ry], [0.0]; color = ray_col, markersize = 15)
-        end
-        return nothing
-    end
-
-    function draw_pill_box!(ax::Axis, x0::Float64, x1::Float64, y0::Float64, y1::Float64)
+# ╔═╡ 351a2475-f485-4985-950b-57f95550b683
+# Headline, one sentence, and progress dots at the top of a scene that is 1200 pixels wide and h pixels high.
+function put_headline!(
+    ax::Axis,
+    h::Float64,
+    title::String,
+    line::String,
+    step_no::Int,
+    n_step::Int,
+)
+    put_text!(ax, 20.0, h - 32.0, title, FIG_STYLE.text, 40; left = true)
+    put_text!(ax, 20.0, h - 78.0, line, FIG_STYLE.subtitle, 26; left = true, bold = false)
+    for k in 1:(n_step > 1 ? n_step : 0)
+        col = k == step_no ?
+            FIG_STYLE.ray :
+            k < step_no ? FIG_STYLE.gray_dark : FIG_STYLE.gray_light
         poly!(
             ax,
-            [(x0, y0), (x1, y0), (x1, y1), (x0, y1)];
-            color = (FIG_STYLE.pill_bg, 0.9),
-            strokecolor = (FIG_STYLE.pill_border, 0.88),
-            strokewidth = 1.5,
+            circle_pts(1180.0 - 32.0 * (n_step - k), h - 32.0, k == step_no ? 13.0 : 8.0);
+            color = col,
+            strokewidth = 0,
+        )
+    end
+    return nothing
+end
+
+# ╔═╡ 5a1e2ede-bfb3-45c2-9160-bd9b7eff3d7b
+box_pts(l::Float64, r::Float64, b::Float64, t::Float64) = [(l, b), (r, b), (r, t), (l, t)]
+
+# ╔═╡ 46c0c820-df37-4bd9-98e8-f89dcf4795fe
+# The exponent of Eq. (3) for water and calcium, in colors. `x` is the left edge, and the width is 9.04 times the font size.
+function put_exponent!(
+    ax::Axis,
+    x::Float64,
+    y::Float64,
+    fs::Int,
+    c_ink::String,
+    c_w::String,
+    c_ca::String,
+)
+    s = fs / 50.0
+    put_text!(ax, x + 62.0 * s, y, L"\exp[-", c_ink, fs)
+    put_text!(ax, x + 190.0 * s, y, L"A_w\mu_w", c_w, fs)
+    put_text!(ax, x + 272.0 * s, y, L"-", c_ink, fs)
+    put_text!(ax, x + 368.0 * s, y, L"A_{Ca}\mu_{Ca}", c_ca, fs)
+    put_text!(ax, x + 448.0 * s, y, L"]", c_ink, fs)
+    return nothing
+end
+
+# ╔═╡ 62a75596-c142-422e-91da-30da4489b35f
+# Straight arrow with a solid head.
+function put_arrow!(
+    ax::Axis,
+    x0::Float64,
+    y0::Float64,
+    x1::Float64,
+    y1::Float64,
+    col::String,
+)
+    n = hypot(x1 - x0, y1 - y0)
+    ux = (x1 - x0) / n
+    uy = (y1 - y0) / n
+    bx = x1 - 20.0 * ux
+    by = y1 - 20.0 * uy
+    lines!(ax, [x0, bx], [y0, by]; color = col, linewidth = 6)
+    poly!(
+        ax,
+        [(x1, y1), (bx - 13.0 * uy, by + 13.0 * ux), (bx + 13.0 * uy, by - 13.0 * ux)];
+        color = col,
+        strokewidth = 0,
+    )
+    return nothing
+end
+
+# ╔═╡ e6cee22e-8099-4382-aca4-3a265e944248
+md"""
+### Sections 3 and 4: The Beam, the Scanner, and the Path Lengths
+"""
+
+# ╔═╡ a16657d4-d685-40c7-a255-aecd2e8c09dd
+# Photon scene. `t` in [0, 1) is the position in the loop. `layer` selects the fixed part (:base), the moving part
+# (:moving). The ray ends at the center of detector cell `cell` (1 to 15, 8 is straight).
+function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
+    # The patient of every section: a 10.15 cm water disk with one 3 cm rod that holds 5% calcium mineral by volume. Path
+    # lengths, spectra, and attenuation are exact for the drawn disk. The tube and detector are drawn closer than in a real scanner.
+    E = decode_vec(d.E)
+    mu_w = decode_vec(d.mu_water)
+    mu_ca = Float64[d.rho_ca * x for x in decode_vec(d.mu_ca_mass)]
+    S_all = decode_mat18(d.dect_S)
+    k = tube == "low" ? 1 : 2
+    nE = length(E)
+    c_tube, c_det = FIG_STYLE.ray, FIG_STYLE.bin3
+
+    u = 2.3 # drawing units per cm
+    xs, xp, xd, yb = 22.0, 79.0, 124.0, 22.5
+    n_cell = 15
+    fan = tan(13.0 * pi / 180.0) * (xd - xs)
+    ch = 2.0 * fan / n_cell
+    hit = yb + ch * (cell - 8)
+    ang = atan((hit - yb) / (xd - xs))
+    ux, uy = cos(ang), sin(ang)
+    r_p, r_r = 5.075 * u, 1.5 * u
+    c_ca = (xp + 0.5 * r_p, yb)
+    w0, w1 = ray_chord(xs, yb, ux, uy, xp, yb, r_p)
+    a0, a1 = ray_chord(xs, yb, ux, uy, c_ca[1], c_ca[2], r_r)
+    f_ca = 0.05 # volume fraction of calcium in the rod
+    Aca = f_ca * (a1 - a0) / u
+    Aw = (w1 - w0) / u - Aca
+    t_end = (xd - xs) / ux
+
+    S_in = Float64[S_all[k, e] for e in 1:nE]
+    t_w = Float64[exp(-Aw * mu_w[e]) for e in 1:nE]
+    t_all = Float64[t_w[e] * exp(-Aca * mu_ca[e]) for e in 1:nE]
+    S_out = S_in .* t_all
+    n_in, n_out = sum(S_in), sum(S_out)
+
+    W, H = 1200, 660
+    scene(fig) = stage_axis(fig, 16, 1184, 150, 542, (0.0, 146.0), (-2.0, 47.0))
+    fig = Figure(
+        size = (W, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :moving ? :transparent : :white,
+    )
+
+    if layer !== :moving
+        # Top: the scanner.
+        hx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 660.0))
+        put_headline!(
+            hx,
+            660.0,
+            "Follow the Photons of One Ray",
+            "Orange dots are photons. A dot that fades was absorbed by water (blue) or calcium (brown).",
+            1,
+            1,
+        )
+        ax = scene(fig)
+        poly!(
+            ax,
+            [(xs, yb), (xd, yb + fan), (xd, yb - fan)];
+            color = (c_tube, 0.07),
+            strokewidth = 0,
+        )
+        poly!(
+            ax,
+            circle_pts(xp, yb, r_p);
+            color = "#dbeafe",
+            strokecolor = FIG_STYLE.water,
+            strokewidth = 3,
+        )
+        poly!(
+            ax,
+            circle_pts(c_ca[1], c_ca[2], r_r);
+            color = "#e6c8b0",
+            strokecolor = FIG_STYLE.calcium,
+            strokewidth = 3,
+        )
+        for j in 1:n_cell
+            y0 = yb - fan + (j - 1) * ch
+            poly!(
+                ax,
+                [(xd, y0), (xd + 3.0, y0), (xd + 3.0, y0 + ch), (xd, y0 + ch)];
+                color = "#e2e8f0",
+                strokecolor = FIG_STYLE.gray_dark,
+                strokewidth = 1.5,
+            )
+        end
+        lines!(ax, [xs, xd], [yb, hit]; color = (c_tube, 0.4), linewidth = 2)
+        poly!(
+            ax,
+            [(xs - 10.0, yb - 5.0), (xs, yb - 5.0), (xs, yb + 5.0), (xs - 10.0, yb + 5.0)];
+            color = "#334155",
+            strokecolor = "#0f172a",
+            strokewidth = 2,
+        )
+        poly!(ax, circle_pts(xs, yb, 1.1); color = c_tube, strokewidth = 0)
+        put_text!(ax, xs - 5.0, yb + 11.0, "X-Ray Tube", c_tube, 30)
+        put_text!(
+            ax,
+            xs - 5.0,
+            yb + 7.6,
+            k == 1 ? "80 kVp" : "140 kVp + Tin",
+            FIG_STYLE.subtitle,
+            24;
+            bold = false,
+        )
+        put_text!(ax, xp, yb - 16.6, "Patient", FIG_STYLE.water, 30)
+        put_text!(ax, xd + 5.0, yb + 1.6, "Detector", c_det, 30; left = true)
+        lines!(
+            ax,
+            [c_ca[1] + 1.8, 95.0],
+            [yb + 3.0, yb + 18.6];
+            color = FIG_STYLE.calcium,
+            linewidth = 2.5,
+        )
+        put_text!(ax, 97.0, yb + 21.0, "Calcium Rod", FIG_STYLE.calcium, 28)
+
+        # Bottom: the equation, each factor under its part and its live value under each factor.
+        eq = stage_axis(fig, 16, 1184, 10, 140, (0.0, 146.0), (0.0, 13.5))
+        top_y, low_y = 9.2, 3.4
+        put_text!(eq, xs, top_y, L"S_k(E)", c_tube, 44; bold = false)
+        put_text!(eq, xs, low_y, commas(n_in) * " Leave", c_tube, 26)
+        put_text!(eq, 40.0, top_y, L"\times", FIG_STYLE.text, 44; bold = false)
+        put_text!(eq, 51.5, top_y, L"\exp\,[\,-", FIG_STYLE.text, 42; bold = false)
+        put_text!(eq, 65.5, top_y, L"A_w\,\mu_w", FIG_STYLE.water, 42; bold = false)
+        put_text!(eq, 75.0, top_y, L"-", FIG_STYLE.text, 42; bold = false)
+        put_text!(eq, 86.5, top_y, L"A_{Ca}\,\mu_{Ca}", FIG_STYLE.calcium, 42; bold = false)
+        put_text!(eq, 96.5, top_y, L"]", FIG_STYLE.text, 42; bold = false)
+        put_text!(eq, 65.5, low_y, @sprintf("%.1f cm", Aw), FIG_STYLE.water, 26)
+        put_text!(eq, 86.5, low_y, @sprintf("%.2f cm", Aca), FIG_STYLE.calcium, 26)
+        put_text!(
+            eq,
+            109.5,
+            top_y - 0.6,
+            L"\longrightarrow",
+            FIG_STYLE.text,
+            44;
+            bold = false,
+        )
+        put_text!(
+            eq,
+            109.5,
+            top_y + 2.6,
+            "Add Up All E",
+            FIG_STYLE.subtitle,
+            22;
+            bold = false,
+        )
+        put_text!(eq, 126.0, top_y, L"\lambda_k", c_det, 50; bold = false)
+        put_text!(eq, 126.0, low_y, commas(n_out) * " Arrive", c_det, 26)
+    end
+    layer === :base && return fig
+
+    # Moving part: every dot is one simulated photon with an energy drawn from the tube spectrum. It is absorbed at a
+    # random depth that follows the same attenuation curves, or it reaches the detector.
+    st = UInt64(20261226)
+    cdf = cumsum(S_in) ./ n_in
+    n_ph = 90
+    travel, flash = 0.55, 0.1 # fractions of the loop
+    fx = scene(fig)
+    px, py = Float64[], Float64[]
+    lit = 0.0
+    r4 = zeros(Float64, 4)
+    for j in 1:n_ph
+        for m in 1:4
+            st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
+            r4[m] = Float64(st >> 11) / 9007199254740992.0
+        end
+        e = 1
+        while e < nE && cdf[e] < r4[1]
+            e += 1
+        end
+        need = -log(max(r4[2], 1.0e-12))
+        depth, who = t_end, 0
+        s, ds, acc = w0, 0.02 * u, 0.0
+        while s < w1
+            in_ca = s > a0 && s < a1
+            m_w = mu_w[e] * (in_ca ? 1.0 - f_ca : 1.0)
+            m_x = in_ca ? f_ca * mu_ca[e] : 0.0
+            acc += (m_w + m_x) * ds / u
+            if acc >= need
+                depth = s
+                who = r4[3] * (m_w + m_x) < m_w ? 1 : 2
+                break
+            end
+            s += ds
+        end
+        off = 1.5 * (r4[4] - 0.5)
+        age = mod(t - (j - 0.5) / n_ph, 1.0)
+        z = age / travel * t_end
+        if z < depth
+            push!(px, xs + z * ux - off * uy)
+            push!(py, yb + z * uy + off * ux)
+        else
+            q = (age - depth / t_end * travel) / flash
+            if q < 1.0 && who == 0
+                lit = max(lit, 1.0 - q)
+            elseif q < 1.0
+                col = who == 1 ? FIG_STYLE.water : FIG_STYLE.calcium
+                scatter!(
+                    fx,
+                    [xs + depth * ux - off * uy],
+                    [yb + depth * uy + off * ux];
+                    color = (col, 1.0 - q),
+                    markersize = 12.0 + 18.0 * q,
+                )
+            end
+        end
+    end
+    isempty(px) || scatter!(fx, px, py; color = c_tube, markersize = 11)
+    y0 = yb - fan + (cell - 1) * ch
+    poly!(
+        fx,
+        [(xd, y0), (xd + 3.0, y0), (xd + 3.0, y0 + ch), (xd, y0 + ch)];
+        color = lit > 0.0 ? "#facc15" : "#fef9c3",
+        strokecolor = FIG_STYLE.gray_dark,
+        strokewidth = 1.5,
+    )
+    return fig
+end
+
+# ╔═╡ cb386624-16cf-472a-9720-64611b0cf3ca
+# Tube, center ray, and detector of a scanner seen from above, turned by th radians (th = 0: tube on the left,
+# detector on the right). R is the distance from the tube to the center and D to the detector, both in cm.
+function put_scanner!(
+    ax::Axis,
+    th::Float64,
+    R::Float64,
+    D::Float64,
+    half::Float64,
+    col::String,
+    fan::Bool,
+    layers::Int,
+)
+    st = sin(th + 0.5 * pi)
+    ct = cos(th + 0.5 * pi)
+    at(r::Float64, a::Float64) = (
+        -R * st + r * (sin(a) * ct + cos(a) * st),
+        R * ct + r * (sin(a) * st - cos(a) * ct),
+    )
+    if fan
+        pts = [at(0.0, 0.0)]
+        for i in 0:14
+            push!(pts, at(D, -half + 2.0 * half * i / 14.0))
+        end
+        poly!(ax, pts; color = (col, 0.12), strokewidth = 0)
+    end
+    n_cell = 15
+    for m in 1:layers, j in 1:n_cell
+        a0 = -half + 2.0 * half * (j - 1) / n_cell
+        a1 = -half + 2.0 * half * j / n_cell
+        r0 = D + 1.2 * (m - 1)
+        poly!(
+            ax,
+            [at(r0, a0), at(r0, a1), at(r0 + 1.2, a1), at(r0 + 1.2, a0)];
+            color = j == 8 ? "#facc15" : "#e2e8f0",
+            strokecolor = FIG_STYLE.gray_dark,
+            strokewidth = 1.2,
+        )
+    end
+    p0 = at(0.0, 0.0)
+    p1 = at(D, 0.0)
+    lines!(ax, [p0[1], p1[1]], [p0[2], p1[2]]; color = col, linewidth = 5)
+    q(a::Float64, b::Float64) = (p0[1] + a * st + b * ct, p0[2] - a * ct + b * st)
+    poly!(
+        ax,
+        [q(-2.6, -1.7), q(0.0, -1.7), q(0.0, 1.7), q(-2.6, 1.7)];
+        color = "#334155",
+        strokewidth = 0,
+    )
+    scatter!(ax, [p0[1]], [p0[2]]; color = col, markersize = 20)
+    return nothing
+end
+
+# ╔═╡ 20e95679-19dc-4f2a-9fe3-0ce668b5da22
+# One set of material maps gives an image at any energy (Eq. 5). The patient of every section after a
+# contrast injection: the calcium rod on the right, and an iodine rod (12 mg/mL) on the left.
+# step_no: 1 the same number, 2 the maps, 3 other energies, 4 the sum without iodine (VNC).
+function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
+    W, H = 1200, 600
+    iodine = step_no < 4
+    fig = Figure(
+        size = (W, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :base ? :white : :transparent,
+    )
+    # The maps on a grid of 0.1 cm: the share of each pixel inside each circle, times the content of that circle.
+    n = 112
+    grid = [0.1 * (i - 0.5) - 5.6 for i in 1:n]
+    inside(cx, r) = [
+        count(
+            (x + a - cx)^2 + (y + b)^2 <= r^2
+            for a in (-0.03, 0.0, 0.03), b in (-0.03, 0.0, 0.03)
+        ) /
+            9.0
+        for x in grid, y in grid
+    ]
+    rod_ca, rod_io = inside(2.575, 1.5), inside(-2.575, 1.5)
+    ca, io = 159.0 .* rod_ca, 12.0 .* rod_io
+    fw = inside(0.0, 5.075) .- ca ./ 3180.0 .- io ./ 4930.0
+    gs = Float64[i for i in 1:n]
+    lim = (0.5, n + 0.5)
+    tile(l::Int, r::Int, b::Int, t::Int) = stage_axis(fig, l, r, b + 60, t + 60, lim, lim)
+
+    # The centers of the two rods in pixels: calcium, iodine.
+    rods = ((56.5 + 25.75, 56.5), (56.5 - 25.75, 56.5))
+    if layer === :base
+        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-60.0, 540.0))
+        heatmap!(
+            tile(20, 250, 150, 380),
+            gs,
+            gs,
+            fw;
+            colormap = ["#ffffff", FIG_STYLE.water],
+            colorrange = (0.0, 1.0),
+        )
+        heatmap!(
+            tile(310, 540, 150, 380),
+            gs,
+            gs,
+            ca;
+            colormap = ["#ffffff", FIG_STYLE.calcium],
+            colorrange = (0.0, 159.0),
+        )
+        heatmap!(
+            tile(600, 830, 150, 380),
+            gs,
+            gs,
+            io;
+            colormap = ["#ffffff", FIG_STYLE.iodine],
+            colorrange = (0.0, 12.0),
+        )
+        for (x, col) in (
+                (135.0, FIG_STYLE.water),
+                (425.0, FIG_STYLE.calcium),
+                (715.0, FIG_STYLE.iodine),
+            )
+            lines!(
+                bx,
+                [x - 115.0, x + 115.0, x + 115.0, x - 115.0, x - 115.0],
+                [150.0, 150.0, 380.0, 380.0, 150.0];
+                color = col,
+                linewidth = 3,
+            )
+        end
+        put_text!(bx, 135.0, 403.0, "Water Map", FIG_STYLE.water, 30)
+        put_text!(bx, 425.0, 403.0, "Calcium Map", FIG_STYLE.calcium, 30)
+        put_text!(bx, 715.0, 403.0, "Iodine Map", FIG_STYLE.iodine, 30)
+        put_text!(bx, 1065.0, 408.0, "CT Image", FIG_STYLE.text, 30)
+        put_text!(bx, 280.0, 270.0, "+", FIG_STYLE.text, 60)
+        put_text!(bx, 570.0, 270.0, "+", FIG_STYLE.text, 60)
+        put_arrow!(bx, 848.0, 265.0, 930.0, 265.0, FIG_STYLE.text)
+        put_text!(bx, 135.0, 108.0, L"\times\;\mu_w(E)", FIG_STYLE.water, 40)
+        put_text!(bx, 425.0, 108.0, L"\times\;\mu_{Ca}(E)", FIG_STYLE.calcium, 40)
+        put_text!(bx, 715.0, 108.0, L"\times\;\mu_I(E)", FIG_STYLE.iodine, 40)
+    end
+    layer === :base && return fig
+
+    i = 2 * (clamp(energy, 40, 140) - 20) + 1
+    m_w = decode_vec(d.mu_water)[i]
+    m_ca = d.rho_ca * decode_vec(d.mu_ca_mass)[i]
+    m_i = 4.93 * decode_vec(d.mu_i_mass)[i]
+    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-60.0, 540.0))
+    put_headline!(
+        fx,
+        540.0,
+        (
+            "1. One CT Number, Two Materials",
+            "2. The Maps Tell Them Apart",
+            "3. The Maps Also Give Other Images",
+            "4. Leave Iodine Out",
+        )[step_no],
+        (
+            "At 100 keV, the calcium rod and the iodine rod look almost the same.",
+            "In this ideal example, each rod appears only in the map of its own material.",
+            "The maps never change. Only the three attenuation values change with energy.",
+            "The sum without the iodine map looks like a scan without contrast agent.",
+        )[step_no],
+        step_no,
+        4,
+    )
+    put_text!(fx, 135.0, 48.0, @sprintf("%.2f per cm", m_w), FIG_STYLE.water, 28)
+    put_text!(fx, 425.0, 48.0, @sprintf("%.2f per cm", m_ca), FIG_STYLE.calcium, 28)
+    put_text!(
+        fx,
+        715.0,
+        48.0,
+        iodine ? @sprintf("%.0f per cm", m_i) : "Left Out",
+        FIG_STYLE.iodine,
+        28,
+    )
+    if !iodine
+        poly!(
+            fx,
+            box_pts(596.0, 834.0, 146.0, 384.0);
+            color = (:white, 0.8),
+            strokewidth = 0,
+        )
+    end
+    hu = Matrix{Float64}(undef, n, n)
+    for j in 1:n, k in 1:n
+        mu = fw[k, j] * m_w +
+            0.001 * ca[k, j] / d.rho_ca * m_ca +
+            (iodine ? 0.001 * io[k, j] / 4.93 * m_i : 0.0)
+        hu[k, j] = 1000.0 * (mu / m_w - 1.0)
+    end
+    ct = tile(945, 1185, 145, 385)
+    heatmap!(ct, gs, gs, hu; colormap = :grays, colorrange = (-150.0, 700.0))
+    put_text!(fx, 1065.0, 98.0, @sprintf("E = %d keV", energy), FIG_STYLE.text, 38)
+    for (q, name, col, x) in (
+            (rods[1], "Calcium Rod, 159 mg/mL", "#f59e0b", 40.0),
+            (rods[2], "Iodine Rod, 12 mg/mL", "#c084fc", 640.0),
+        )
+        lines!(ct, circle_pts(q[1], q[2], 17.5); color = col, linewidth = 5)
+        if step_no == 2
+            for map_ax in (tile(310, 540, 150, 380), tile(600, 830, 150, 380))
+                lines!(map_ax, circle_pts(q[1], q[2], 17.5); color = col, linewidth = 5)
+            end
+        end
+        number = hu[round(Int, q[1]), round(Int, q[2])]
+        lines!(fx, circle_pts(x, -22.0, 15.0); color = col, linewidth = 5)
+        put_text!(fx, x + 30.0, -22.0, name, FIG_STYLE.text, 28; left = true)
+        put_text!(
+            fx,
+            x + 455.0,
+            -22.0,
+            @sprintf("%d HU", round(Int, number)),
+            FIG_STYLE.text,
+            34,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ e04b6f5a-2536-480d-8825-a9434bd731c4
+# The beam of Animation 3.2, shared by the scenes of Section 4: a tube, slabs of material, and a detector. The height
+# of the beam is the share of photons that is left. `parts` lists what the beam crosses, in order: (cm, material).
+function put_tube!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64, name::String)
+    poly!(ax, box_pts(l, r, b, t); color = "#334155", strokewidth = 0)
+    put_text!(ax, 0.5 * (l + r), 0.5 * (b + t), name, "#ffffff", 25)
+    return nothing
+end
+
+# ╔═╡ 42b86819-9f8a-46c8-afb7-76d5547fa770
+function put_detector!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64)
+    poly!(
+        ax,
+        box_pts(l, r, b, t);
+        color = "#fde68a",
+        strokecolor = FIG_STYLE.gray_dark,
+        strokewidth = 2,
+    )
+    return nothing
+end
+
+# ╔═╡ 432a912c-6a0a-467d-b8ef-d5a727b58599
+function put_slabs!(ax::Axis, parts, x0::Float64, px::Float64, b::Float64, t::Float64)
+    x = x0
+    for (cm, what) in parts
+        cm > 0.0 || continue
+        col = what === :water ? FIG_STYLE.water : FIG_STYLE.calcium
+        poly!(
+            ax,
+            box_pts(x, x + px * cm, b, t);
+            color = what === :water ? "#dbeafe" : what === :rod ? "#f0dccb" : "#d9a884",
+            strokecolor = col,
+            strokewidth = 2,
+        )
+        for j in 1:(what === :water ? ceil(Int, cm) - 1 : 0)
+            lines!(ax, [x + px * j, x + px * j], [b, t]; color = col, linewidth = 1.5)
+        end
+        x += px * cm
+    end
+    return x
+end
+
+# ╔═╡ d71a0491-360f-4f16-8507-5f1c408d2889
+# Centimeters of pure water and pure calcium crossed after `cm` centimeters of the slabs. The rod is 5% calcium mineral.
+function crossed(parts, cm::Float64)
+    w, c = 0.0, 0.0
+    for (len, what) in parts
+        s = clamp(cm, 0.0, len)
+        w += what === :water ? s : what === :rod ? 0.95 * s : 0.0
+        c += what === :calcium ? s : what === :rod ? 0.05 * s : 0.0
+        cm -= len
+    end
+    return (w, c)
+end
+
+# ╔═╡ 7899c742-a0e4-4f9d-8b52-5677f337e1a3
+# Draw the beam from the tube to `front` and return the share that is left there.
+function put_beam!(
+    ax::Axis,
+    S::Vector{Float64},
+    tb,
+    parts,
+    x_t::Float64,
+    x0::Float64,
+    px::Float64,
+    front::Float64,
+    yc::Float64,
+    h::Float64,
+    col::String,
+)
+    up, dn = Tuple{Float64, Float64}[], Tuple{Float64, Float64}[]
+    g = 1.0
+    for j in 0:44
+        x = x_t + (front - x_t) * j / 44.0
+        w, c = crossed(parts, max(x - x0, 0.0) / px)
+        g = survive(S, tb.mw, tb.mc, w, c)
+        push!(up, (x, yc + max(h * g, 1.5)))
+        push!(dn, (x, yc - max(h * g, 1.5)))
+    end
+    front > x_t + 1.0 &&
+        poly!(ax, vcat(up, reverse(dn)); color = (col, 0.8), strokewidth = 0)
+    return g
+end
+
+# ╔═╡ 7810caa2-f92b-4772-9378-b5038ab2f921
+# The frame of a plot in the lower left corner, with its scale: returns the functions from values to pixels.
+function put_plot!(
+    ax::Axis,
+    x_lim::Tuple{Float64, Float64},
+    y_lim::Tuple{Float64, Float64},
+    x_ticks,
+    y_ticks,
+    x_name::String,
+    y_name::String,
+    draw::Bool,
+)
+    l, r, b, t = 135.0, 640.0, 95.0, 440.0
+    fx(v::Float64) = l + (r - l) * (v - x_lim[1]) / (x_lim[2] - x_lim[1])
+    fy(v::Float64) = b + (t - b) * (v - y_lim[1]) / (y_lim[2] - y_lim[1])
+    if draw
+        lines!(ax, [l, l, r], [t, b, b]; color = FIG_STYLE.spine, linewidth = 3)
+        for (v, s) in x_ticks
+            lines!(ax, [fx(v), fx(v)], [b, b - 8.0]; color = FIG_STYLE.spine, linewidth = 2)
+            put_text!(ax, fx(v), b - 26.0, s, FIG_STYLE.text, 24; bold = false)
+        end
+        for (v, s) in y_ticks
+            lines!(ax, [l, l - 8.0], [fy(v), fy(v)]; color = FIG_STYLE.spine, linewidth = 2)
+            put_text!(ax, l - 34.0, fy(v), s, FIG_STYLE.text, 24; bold = false)
+        end
+        put_text!(ax, 0.5 * (l + r), 36.0, x_name, FIG_STYLE.text, 27)
+        text!(
+            ax,
+            38.0,
+            0.5 * (b + t);
+            text = y_name,
+            align = (:center, :center),
+            rotation = 0.5 * pi,
+            fontsize = 27,
+            font = :bold,
+            color = FIG_STYLE.calcium,
+        )
+    end
+    return (fx, fy)
+end
+
+# ╔═╡ 42ce4fda-1f3c-4cdf-9bfe-838fc9abee4b
+function beam_figure(H::Int, layer::Symbol)
+    fig = Figure(
+        size = (1200, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :base ? :white : :transparent,
+    )
+    return (fig, stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H))))
+end
+
+# ╔═╡ 0772ba7d-6729-47a1-a648-bb54230427dd
+# Do both readings cross the same centimeters? kind: 1 dual-source, 2 fast voltage switching, 3 one line that the
+# detector splits. `s` in [0, 1] moves both beams from the tube to the detector, in the scanner and in the slabs.
+function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
+    H = 720
+    R, D, half = 12.5, 23.0, 0.3
+    r_p, r_rod = 5.075, 1.5
+    x_rod = 0.5 * r_p
+    c1, c2 = FIG_STYLE.ray, FIG_STYLE.bin3
+    th2 = kind == 1 ? -0.5 * pi : kind == 2 ? -0.14 : 0.0
+    fig, fx = beam_figure(H, layer)
+    ax = stage_axis(fig, 0, 560, 10, 570, (-15.5, 13.5), (-13.5, 15.5))
+    x_t, x0, px, x_d = 645.0, 668.0, 36.0, 1062.0
+    rows = (450.0, 235.0)
+    if layer === :base
+        lines!(ax, circle_pts(0.0, 0.0, R); color = FIG_STYLE.gray_light, linewidth = 3)
+        poly!(
+            ax,
+            circle_pts(0.0, 0.0, r_p);
+            color = "#dbeafe",
+            strokecolor = FIG_STYLE.water,
+            strokewidth = 3,
+        )
+        poly!(
+            ax,
+            circle_pts(x_rod, 0.0, r_rod);
+            color = "#f0dccb",
+            strokecolor = FIG_STYLE.calcium,
+            strokewidth = 3,
+        )
+        put_text!(ax, -7.4, 4.6, "Patient", FIG_STYLE.water, 26)
+        put_text!(ax, 6.9, 2.7, "Rod", FIG_STYLE.calcium, 26)
+        put_text!(
+            fx,
+            600.0,
+            592.0,
+            "What Each Beam Crosses, Laid Flat",
+            FIG_STYLE.text,
+            29;
+            left = true,
+        )
+        return fig
+    end
+
+    # What the line at angle th crosses, in order from the tube to the detector.
+    function along(th::Float64)
+        q0, q1 = ray_chord(-R * cos(th), -R * sin(th), cos(th), sin(th), x_rod, 0.0, r_rod)
+        q1 > q0 + 0.01 || return [(2.0 * r_p, :water)]
+        e0 = R - r_p
+        return [(q0 - e0, :water), (q1 - q0, :rod), (2.0 * r_p + e0 - q1, :water)]
+    end
+
+    if layer === :still
+        put_headline!(
+            fx,
+            Float64(H),
+            (
+                "Two Tubes: Two Different Lines",
+                "One Tube That Switches: Almost the Same Line",
+                "One Line, Split at the Detector",
+            )[kind],
+            (
+                "Dual-source CT. Beam A crosses the rod. Beam B misses it.",
+                "Fast voltage switching. The step between the lines is drawn larger than it is.",
+                "Dual-layer and photon-counting CT. Both readings come from the same photons.",
+            )[kind],
+            kind,
+            3,
+        )
+        if kind != 2
+            put_scanner!(ax, 0.0, R, D, half, "#cbd5e1", false, kind == 3 ? 2 : 1)
+            kind == 1 && put_scanner!(ax, th2, R, D, half, "#cbd5e1", false, 1)
+        end
+        if kind == 1
+            put_text!(ax, -13.9, 0.0, "A", "#ffffff", 32)
+            put_text!(ax, 0.0, 13.9, "B", "#ffffff", 32)
+            put_text!(ax, 10.3, 11.0, "Detector A", FIG_STYLE.gray_dark, 22)
+            put_text!(ax, -11.2, -11.2, "Detector B", FIG_STYLE.gray_dark, 22)
+        else
+            put_text!(ax, 10.3, 11.0, "Detector", FIG_STYLE.gray_dark, 22)
+        end
+        for m in 1:2
+            y, col = rows[m], m == 1 ? c1 : c2
+            parts = along(m == 1 ? 0.0 : th2)
+            name = m == 1 ?
+                ("Beam A, 80 kVp", "80 kVp", "Low-Energy Reading")[kind] :
+                ("Beam B, 140 kVp", "140 kVp", "High-Energy Reading")[kind]
+            put_text!(fx, 600.0, y + 78.0, name, col, 28; left = true)
+            put_tube!(
+                fx,
+                600.0,
+                x_t,
+                y - 48.0,
+                y + 48.0,
+                kind == 1 ? (m == 1 ? "A" : "B") : "",
+            )
+            put_slabs!(fx, parts, x0, px, y - 48.0, y + 48.0)
+            put_detector!(fx, x_d, x_d + 24.0, y - 48.0, y + 48.0)
+            if length(parts) > 1
+                put_text!(
+                    fx,
+                    x0 + px * (parts[1][1] + 1.5),
+                    y + 72.0,
+                    "Rod",
+                    FIG_STYLE.calcium,
+                    25,
+                )
+            end
+            w, c = crossed(parts, 2.0 * r_p)
+            put_text!(fx, 690.0, y - 78.0, L"A_w", FIG_STYLE.water, 36)
+            put_text!(
+                fx,
+                722.0,
+                y - 76.0,
+                @sprintf("= %.2f cm", w),
+                FIG_STYLE.water,
+                27;
+                left = true,
+            )
+            put_text!(fx, 905.0, y - 78.0, L"A_{Ca}", FIG_STYLE.calcium, 36)
+            put_text!(
+                fx,
+                942.0,
+                y - 76.0,
+                @sprintf("= %.2f cm", c),
+                FIG_STYLE.calcium,
+                27;
+                left = true,
+            )
+        end
+        return fig
+    end
+
+    # The fast switching scanner measures one reading after the other. The others measure both together.
+    now = kind == 2 ? (s < 0.5 ? (2.0 * s, 0.0) : (1.0, 2.0 * s - 1.0)) : (s, s)
+    if kind == 2
+        lines!(ax, [-R, D - R], [0.0, 0.0]; color = (c1, 0.4), linewidth = 2)
+        lines!(
+            ax,
+            [-R * cos(th2), (D - R) * cos(th2)],
+            [-R * sin(th2), (D - R) * sin(th2)];
+            color = (c2, 0.4),
+            linewidth = 2,
+        )
+        put_scanner!(ax, s < 0.5 ? 0.0 : th2, R, D, half, "#cbd5e1", false, 1)
+    end
+    tb = scan_tables(d_scan)
+    dl = decode_mat18(d_scan.dl_S)
+    for m in 1:2
+        u = min(1.15 * now[m], 1.0)
+        u > 0.0 || continue
+        th = m == 1 ? 0.0 : th2
+        col = m == 1 ? c1 : c2
+        # The same distance from the tube, on the scanner and in the slabs.
+        r = u * D
+        e0, e1 = R - r_p, R + r_p
+        x = r < e0 ?
+            x_t + (x0 - x_t) * r / e0 :
+            r < e1 ?
+                x0 + px * (r - e0) :
+                x0 + px * 2.0 * r_p + (x_d - x0 - px * 2.0 * r_p) * (r - e1) / (D - e1)
+        S = kind < 3 ?
+            (m == 1 ? tb.S1 : tb.S2) :
+            Float64[dl[m, i] for i in 1:241] ./ sum(dl[m, :])
+        share = put_beam!(fx, S, tb, along(th), x_t, x0, px, x, rows[m], 40.0, col)
+        side = kind == 3 ? (m == 1 ? 0.3 : -0.3) : 0.0
+        if kind != 2 || (m == 1) == (s < 0.5)
+            lines!(
+                ax,
+                [-R * cos(th) - side * sin(th), (r - R) * cos(th) - side * sin(th)],
+                [-R * sin(th) + side * cos(th), (r - R) * sin(th) + side * cos(th)];
+                color = col,
+                linewidth = 8,
+            )
+            u < 1.0 &&
+                scatter!(
+                    ax,
+                    [(r - R) * cos(th) - side * sin(th)],
+                    [(r - R) * sin(th) + side * cos(th)];
+                    color = col,
+                    strokecolor = :white,
+                    strokewidth = 3,
+                    markersize = 28,
+                )
+        end
+        if u >= 1.0
+            put_text!(
+                fx,
+                1096.0,
+                rows[m] + 14.0,
+                @sprintf("%.1f%%", 100.0 * share),
+                col,
+                30;
+                left = true,
+            )
+            put_text!(fx, 1096.0, rows[m] - 20.0, "Left", col, 27; left = true)
+        end
+    end
+    if s >= 0.99
+        ok = kind >= 2
+        poly!(
+            fx,
+            box_pts(600.0, 1184.0, 20.0, 95.0);
+            color = ok ? "#dcfce7" : "#fee2e2",
+            strokecolor = ok ? FIG_STYLE.answer : FIG_STYLE.danger,
+            strokewidth = 3,
+        )
+        put_text!(
+            fx,
+            892.0,
+            57.0,
+            (
+                "Different Centimeters: Not Directly Solvable",
+                "Almost the Same Centimeters: Solve the Ray",
+                "The Same Centimeters: Solve the Ray",
+            )[kind],
+            ok ? FIG_STYLE.answer : FIG_STYLE.danger,
+            25,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ 1c3bfced-1971-4a3c-b708-5e5108f27b84
+# How sure is the answer (Eq. 10)? Step 1: scan the same patient again and again, `n` counts the scans. Step 2: the
+# answers of `n` scans. Step 3: the same with two similar beams. `u` in [0, 1] is the position of the beam in step 1.
+function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
+    H = 800
+    fig, ax = beam_figure(H, layer)
+    layer === :base && return fig
+    c_lo, c_hi, ink = FIG_STYLE.ray, FIG_STYLE.bin3, FIG_STYLE.text
+    tb = scan_tables(d)
+    E = decode_vec(d.E)
+    mw = decode_vec(d.mu_water)
+    mc = Float64[d.rho_ca * x for x in decode_vec(d.mu_ca_mass)]
+
+    # For two spectra: the expected counts, and how much p grows for each cm of water (a) and of calcium (b).
+    function slopes(S)
+        a, b, lam = zeros(2), zeros(2), zeros(2)
+        for k in 1:2
+            s = Float64[S[k, e] * exp(-(10.0 * mw[e] + 0.15 * mc[e])) for e in eachindex(E)]
+            lam[k] = sum(s)
+            a[k] = sum(s .* mw) / lam[k]
+            b[k] = sum(s .* mc) / lam[k]
+        end
+        return (a, b, lam)
+    end
+    # Random errors of the two readings of scan j. The same patient, a slightly different count.
+    function errors(j::Int, lam)
+        st = UInt64(20261226) + UInt64(j) * UInt64(7919)
+        for _ in 1:3
+            st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
+        end
+        u1 = max(Float64(st >> 11) / 9007199254740992.0, 1.0e-12)
+        st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
+        u2 = Float64(st >> 11) / 9007199254740992.0
+        r = sqrt(-2.0 * log(u1))
+        return (
+            r * cos(2.0 * pi * u2) / sqrt(lam[1]),
+            r * sin(2.0 * pi * u2) / sqrt(lam[2]),
+        )
+    end
+    function crossing(a, b, e)
+        det = a[1] * b[2] - a[2] * b[1]
+        return ((b[2] * e[1] - b[1] * e[2]) / det, (a[1] * e[2] - a[2] * e[1]) / det)
+    end
+
+    # One plot of the crossing. The window is 2 dw wide and 2 dc high, both in cm. `e` shifts the two lines.
+    function put_crossing!(l, r, b0, t, dw, dc, S, n_dot::Int, e, frame::Bool)
+        a, b, lam = slopes(S)
+        px(x) = 0.5 * (l + r) + 0.5 * (r - l) * x / dw
+        py(y) = 0.5 * (b0 + t) + 0.5 * (t - b0) * y / dc
+        if frame
+            poly!(
+                ax,
+                box_pts(l, r, b0, t);
+                color = "#f8fafc",
+                strokecolor = FIG_STYLE.gray_light,
+                strokewidth = 2,
+            )
+            for s in (-0.5, 0.0, 0.5)
+                put_text!(
+                    ax,
+                    px(s * dw),
+                    b0 - 22.0,
+                    @sprintf("%.2f", 10.0 + s * dw),
+                    ink,
+                    23;
+                    bold = false,
+                )
+                put_text!(
+                    ax,
+                    l - 38.0,
+                    py(s * dc),
+                    @sprintf("%.2f", 0.15 + s * dc),
+                    ink,
+                    23;
+                    bold = false,
+                )
+            end
+            put_text!(ax, 0.5 * (l + r), b0 - 58.0, "Water Found (cm)", FIG_STYLE.water, 26)
+            text!(
+                ax,
+                l - 88.0,
+                0.5 * (b0 + t);
+                text = "Calcium Found (cm)",
+                align = (:center, :center),
+                rotation = 0.5 * pi,
+                fontsize = 26,
+                font = :bold,
+                color = FIG_STYLE.calcium,
+            )
+        end
+        if e !== nothing
+            for k in 1:2
+                # a x + b y = e, cut at the top and bottom of the window or at its sides
+                pts = Tuple{Float64, Float64}[]
+                for y in (-dc, dc)
+                    x = (e[k] - b[k] * y) / a[k]
+                    abs(x) <= dw && push!(pts, (x, y))
+                end
+                for x in (-dw, dw)
+                    y = (e[k] - a[k] * x) / b[k]
+                    abs(y) < dc && push!(pts, (x, y))
+                end
+                length(pts) >= 2 &&
+                    lines!(
+                        ax,
+                        [px(q[1]) for q in pts[1:2]],
+                        [py(q[2]) for q in pts[1:2]];
+                        color = k == 1 ? c_lo : c_hi,
+                        linewidth = 6,
+                    )
+            end
+        end
+        xs, ys = Float64[], Float64[]
+        for j in 1:n_dot
+            x, y = crossing(a, b, errors(j, lam))
+            if abs(x) < dw && abs(y) < dc
+                push!(xs, px(x))
+                push!(ys, py(y))
+            end
+        end
+        isempty(xs) ||
+            scatter!(
+                ax,
+                xs,
+                ys;
+                color = (FIG_STYLE.answer, n_dot > 20 ? 0.5 : 0.75),
+                markersize = n_dot > 20 ? 13 : 20,
+            )
+        return nothing
+    end
+
+    S = decode_mat18(d.dect_S)
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Scan the Same Patient Again",
+                "2. Three Hundred Scans Make a Cloud",
+                "3. Similar Beams Make a Bigger Cloud",
+            )[step_no],
+            (
+                "Photon counts are random. Each scan shifts both lines a little and drops one green dot.",
+                "The patient never changed. The size of the cloud is the noise of the answer.",
+                "Both plots have the same scale. When the lines almost overlap, a small shift moves the dot far.",
+            )[step_no],
+            step_no,
+            3,
+        )
+        if step_no <= 2
+            put_crossing!(780.0, 1175.0, 110.0, 640.0, 0.1, 0.02, S, 0, nothing, true)
+            for k in 1:2
+                y = k == 1 ? 560.0 : 260.0
+                col = k == 1 ? c_lo : c_hi
+                put_text!(
+                    ax,
+                    20.0,
+                    y + 98.0,
+                    k == 1 ? "80 kVp" : "140 kVp",
+                    col,
+                    28;
+                    left = true,
+                )
+                put_tube!(ax, 20.0, 100.0, y - 65.0, y + 65.0, "Tube")
+                put_slabs!(
+                    ax,
+                    [(10.0, :water), (0.15, :calcium)],
+                    130.0,
+                    34.0,
+                    y - 65.0,
+                    y + 65.0,
+                )
+                put_detector!(ax, 510.0, 540.0, y - 65.0, y + 65.0)
+                put_text!(
+                    ax,
+                    20.0,
+                    y - 132.0,
+                    k == 1 ? "Average: 107,826" : "Average: 230,969",
+                    FIG_STYLE.subtitle,
+                    25;
+                    left = true,
+                    bold = false,
+                )
+            end
+        else
+            put_crossing!(125.0, 575.0, 110.0, 540.0, 0.3, 0.08, S, 0, nothing, true)
+            put_crossing!(
+                725.0,
+                1175.0,
+                110.0,
+                540.0,
+                0.3,
+                0.08,
+                decode_mat18(d.dl_S),
+                0,
+                nothing,
+                true,
+            )
+            put_text!(ax, 350.0, 640.0, "80 kVp and 140 kVp + Tin", ink, 29)
+            put_text!(ax, 350.0, 603.0, "Very Different Beams", FIG_STYLE.answer, 26)
+            put_text!(ax, 950.0, 640.0, "One Tube, Two Detector Layers", ink, 29)
+            put_text!(ax, 950.0, 603.0, "Similar Beams", FIG_STYLE.danger, 26)
+        end
+        return fig
+    end
+
+    if step_no == 3
+        put_crossing!(125.0, 575.0, 110.0, 540.0, 0.3, 0.08, S, n, (0.0, 0.0), false)
+        put_crossing!(
+            725.0,
+            1175.0,
+            110.0,
+            540.0,
+            0.3,
+            0.08,
+            decode_mat18(d.dl_S),
+            n,
+            (0.0, 0.0),
+            false,
+        )
+        return fig
+    end
+    _, _, lam = slopes(S)
+    e = errors(n, lam)
+    done = u > 0.99
+    for k in 1:2
+        y = k == 1 ? 560.0 : 260.0
+        put_beam!(
+            ax,
+            k == 1 ? tb.S1 : tb.S2,
+            tb,
+            [(10.0, :water), (0.15, :calcium)],
+            100.0,
+            130.0,
+            34.0,
+            100.0 + 410.0 * u,
+            y,
+            52.0,
+            k == 1 ? c_lo : c_hi,
+        )
+        done &&
+            put_text!(
+                ax,
+                20.0,
+                y - 95.0,
+                @sprintf("Scan %d: ", n) * commas(lam[k] * (1.0 - e[k])) * " Photons",
+                ink,
+                29;
+                left = true,
+            )
+    end
+    shown = done ? n : n - 1
+    put_crossing!(
+        780.0,
+        1175.0,
+        110.0,
+        640.0,
+        0.1,
+        0.02,
+        S,
+        shown,
+        shown > 0 ? (step_no == 1 ? errors(shown, lam) : (0.0, 0.0)) : nothing,
+        false,
+    )
+    return fig
+end
+
+# ╔═╡ bf825e91-1415-47e8-a0ba-ffa2d4eb1c33
+# Where the two lines come from (Eq. 7). Step 1: two counts and an unknown patient. Step 2: guess a patient and send
+# the beam through. Step 3: all patients that fit 80 kVp. Step 4: all that fit 140 kVp. Step 5: the one that fits both.
+function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
+    H = 900
+    fig, ax = beam_figure(H, layer)
+    x0, px, x_t, x_d = 190.0, 50.0, 130.0, 860.0
+    ink, c_lo, c_hi = FIG_STYLE.text, FIG_STYLE.ray, FIG_STYLE.bin3
+    fx, fy = put_plot!(
+        ax,
+        (0.0, 14.0),
+        (0.0, 0.8),
+        [(0.0, "0"), (5.0, "5"), (10.0, "10")],
+        [(0.2, "0.2"), (0.4, "0.4"), (0.6, "0.6")],
+        "Water in the Guess (cm)",
+        "Calcium in the Guess (cm)",
+        layer === :base,
+    )
+    if layer === :base
+        put_tube!(ax, 20.0, x_t, 550.0, 750.0, "Tube")
+        put_detector!(ax, x_d, x_d + 40.0, 550.0, 750.0)
+        put_text!(ax, x_d + 20.0, 775.0, "Detector", ink, 25)
+        lines!(
+            ax,
+            [20.0, 1180.0],
+            [492.0, 492.0];
+            color = FIG_STYLE.gray_light,
+            linewidth = 2,
+        )
+        return fig
+    end
+    tb = scan_tables(d)
+    Ts = (
+        survive(tb.S1, tb.mw, tb.mc, 10.0, 0.15),
+        survive(tb.S2, tb.mw, tb.mc, 10.0, 0.15),
+    )
+    ps = (-log(Ts[1]), -log(Ts[2]))
+    fit_c(k::Int, w::Float64) = max(
+        calcium_for(k == 1 ? tb.S1 : tb.S2, tb.mw, tb.mc, ps[k], w),
+        0.0,
+    )
+    still, live = layer === :still,
+        layer === :live # what stays the same during a step, and what moves
+    ends = ((11.23, 5.3), (10.62, 7.45)) # water in the first and last guess on each line
+    still &&
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Two Counts, One Unknown Patient",
+                "2. Guess a Patient and Send the Beam Through",
+                "3. Many Patients Fit One Count",
+                "4. The Second Voltage Gives a Second Line",
+                "5. Only One Patient Fits Both",
+            )[step_no],
+            (
+                "We know what the tube sent and what arrived. We do not know what is in between.",
+                "The right guess leaves the same share of photons as the real scan.",
+                "Trade water for calcium and the same share is still left. Every fit drops a dot.",
+                "Calcium stops fewer photons at 140 kVp, so more of it is needed to replace the water.",
+                "Where the lines cross, one patient leaves the right share at both voltages.",
+            )[step_no],
+            step_no,
+            5,
+        )
+
+    # A line through the guesses between `w_a` and `w_b`, with a dot at every centimeter of water.
+    function put_guesses!(k::Int, w_a::Float64, w_b::Float64)
+        ws = [w_a + (w_b - w_a) * i / 30.0 for i in 0:30]
+        col = k == 1 ? c_lo : c_hi
+        lines!(ax, fx.(ws), [fy(fit_c(k, w)) for w in ws]; color = col, linewidth = 7)
+        dots = vcat(w_a, [Float64(w) for w in 13:-1:1 if w_b <= w < w_a - 0.3])
+        scatter!(
+            ax,
+            fx.(dots),
+            [fy(fit_c(k, w)) for w in dots];
+            color = col,
+            markersize = 20,
         )
         return nothing
     end
+    step_no >= 4 && still && put_guesses!(1, ends[1]...)
+    step_no >= 5 && still && put_guesses!(2, ends[2]...)
 
-    function draw_legend_pill!(
-        ax::Axis,
-        x0::Float64,
-        x1::Float64,
-        y0::Float64,
-        y1::Float64,
-        entries::Vector{LegendEntry};
-        ncols::Int = 1,
-        xlog::Bool = false,
-        ylog::Bool = false,
-        fontsize::Int = 18,
-    )
-        draw_pill_box!(ax, x0, x1, y0, y1)
-        lx0 = xlog ? log10(x0) : x0
-        lx1 = xlog ? log10(x1) : x1
-        ly0 = ylog ? log10(y0) : y0
-        ly1 = ylog ? log10(y1) : y1
-        n = length(entries)
-        nrows = cld(n, ncols)
-        for idx in 1:n
-            e = entries[idx]
-            r = cld(idx, ncols)
-            c = mod1(idx, ncols)
-            fy = nrows == 1 ? 0.5 : (0.76 - Float64(r - 1) * (0.52 / Float64(nrows - 1)))
-            col_w = 1.0 / Float64(ncols)
-            fx_left = Float64(c - 1) * col_w + 0.04
-            fx_sw_end = fx_left + (ncols == 1 ? 0.11 : 0.075)
-            fx_txt = fx_sw_end + 0.025
-
-            xl = xlog ? exp10(lx0 + fx_left * (lx1 - lx0)) : (x0 + fx_left * (x1 - x0))
-            xr = xlog ? exp10(lx0 + fx_sw_end * (lx1 - lx0)) : (x0 + fx_sw_end * (x1 - x0))
-            xm = xlog ?
-                exp10(lx0 + 0.5 * (fx_left + fx_sw_end) * (lx1 - lx0)) :
-                (x0 + 0.5 * (fx_left + fx_sw_end) * (x1 - x0))
-            xt = xlog ? exp10(lx0 + fx_txt * (lx1 - lx0)) : (x0 + fx_txt * (x1 - x0))
-            yv = ylog ? exp10(ly0 + fy * (ly1 - ly0)) : (y0 + fy * (y1 - y0))
-
-            if e.kind == 2
-                scatter!(ax, [xm], [yv]; color = (e.color, e.alpha), markersize = 12)
-            elseif e.kind == 1
-                df = 0.13 / Float64(max(nrows, 1))
-                yb0 = ylog ?
-                    exp10(ly0 + (fy - df) * (ly1 - ly0)) :
-                    (y0 + (fy - df) * (y1 - y0))
-                yb1 = ylog ?
-                    exp10(ly0 + (fy + df) * (ly1 - ly0)) :
-                    (y0 + (fy + df) * (y1 - y0))
-                poly!(
-                    ax,
-                    [(xl, yb0), (xr, yb0), (xr, yb1), (xl, yb1)];
-                    color = (e.color, e.alpha),
-                    strokewidth = 0,
-                )
-            else
-                ls = e.style == 1 ? :dash : e.style == 2 ? :dot : :solid
-                lines!(
-                    ax,
-                    [xl, xr],
-                    [yv, yv];
-                    color = (e.color, e.alpha),
-                    linestyle = ls,
-                    linewidth = e.lw,
-                )
-            end
-            text!(
+    both = step_no == 1 || step_no == 5
+    w, c, front = 10.0, 0.15, x_d
+    guesses = (6.0, 8.0, 10.0, 11.23)
+    n_try = 0
+    if step_no == 2
+        n_try = min(floor(Int, 4.0 * v), 3) + 1
+        w, c = guesses[n_try], 0.0
+        front = x_t + (x_d - x_t) * min(1.7 * (4.0 * v - (n_try - 1)), 1.0)
+    elseif step_no == 3 || step_no == 4
+        k = step_no - 2
+        w = ends[k][1] + (ends[k][2] - ends[k][1]) * v
+        c = fit_c(k, w)
+        live && put_guesses!(k, ends[k][1], w)
+    else
+        front = x_t + (x_d - x_t) * min(1.4 * v, 1.0)
+    end
+    arrived = front >= x_d - 0.5
+    parts = [(w, :water), (c, :calcium)]
+    if step_no > 1 && live
+        x_e = put_slabs!(ax, parts, x0, px, 550.0, 750.0)
+        put_text!(
+            ax,
+            x0 + 0.5 * px * w,
+            775.0,
+            @sprintf("%.1f cm Water", w),
+            FIG_STYLE.water,
+            27,
+        )
+        c > 0.01 &&
+            put_text!(
                 ax,
-                xt,
-                yv;
-                text = e.label,
-                align = (:left, :center),
-                fontsize = fontsize,
-                color = FIG_STYLE.text,
+                x_e - 0.5 * px * c,
+                526.0,
+                @sprintf("%.2f cm Calcium", c),
+                FIG_STYLE.calcium,
+                27,
+            )
+    end
+    share = 1.0
+    for k in (both ? (1, 2) : step_no == 4 ? (2,) : (1,))
+        S = k == 1 ? tb.S1 : tb.S2
+        yc = both ? (k == 1 ? 700.0 : 600.0) : 650.0
+        share = live ?
+            put_beam!(
+                ax,
+                S,
+                tb,
+                parts,
+                x_t,
+                x0,
+                px,
+                front,
+                yc,
+                both ? 40.0 : 80.0,
+                k == 1 ? c_lo : c_hi,
+            ) :
+            1.0
+        still &&
+            put_text!(
+                ax,
+                920.0,
+                yc + 22.0,
+                k == 1 ? "80 kVp" : "140 kVp",
+                k == 1 ? c_lo : c_hi,
+                26;
+                left = true,
+            )
+        arrived &&
+            live &&
+            put_text!(
+                ax,
+                920.0,
+                yc - 14.0,
+                @sprintf("%.1f%% Left", 100.0 * share),
+                ink,
+                36;
+                left = true,
+            )
+    end
+    if step_no == 1 && live
+        poly!(
+            ax,
+            box_pts(x0, 790.0, 540.0, 760.0);
+            color = "#e2e8f0",
+            strokecolor = FIG_STYLE.gray_dark,
+            strokewidth = 3,
+        )
+        put_text!(ax, 490.0, 672.0, "?", FIG_STYLE.gray_dark, 110)
+        put_text!(ax, 490.0, 585.0, "Unknown Patient", FIG_STYLE.gray_dark, 28)
+    end
+
+    # Right of the plot: what the picture means.
+    x = 700.0
+    if step_no == 1
+        live && return fig
+        put_text!(ax, x, 420.0, "Known", ink, 31; left = true)
+        put_text!(ax, x, 375.0, "107,826 of 1,500,000 = 7.2%", c_lo, 29; left = true)
+        put_text!(ax, x, 332.0, "230,969 of 1,500,000 = 15.4%", c_hi, 29; left = true)
+        put_text!(ax, x, 250.0, "Unknown", ink, 31; left = true)
+        put_text!(ax, x + 28.0, 203.0, L"A_w", FIG_STYLE.water, 40)
+        put_text!(ax, x + 75.0, 205.0, "cm of water", FIG_STYLE.water, 29; left = true)
+        put_text!(ax, x + 28.0, 153.0, L"A_{Ca}", FIG_STYLE.calcium, 40)
+        put_text!(ax, x + 75.0, 155.0, "cm of calcium", FIG_STYLE.calcium, 29; left = true)
+    elseif step_no <= 4
+        k = step_no == 4 ? 2 : 1
+        col = k == 1 ? c_lo : c_hi
+        still &&
+            put_text!(
+                ax,
+                x,
+                420.0,
+                @sprintf("Real Scan: %.1f%% Left", 100.0 * Ts[k]),
+                col,
+                31;
+                left = true,
+            )
+        if arrived && live
+            fits = abs(share - Ts[k]) < 0.0015
+            put_text!(
+                ax,
+                x,
+                372.0,
+                @sprintf("This Guess: %.1f%% Left", 100.0 * share),
+                ink,
+                31;
+                left = true,
+            )
+            put_text!(
+                ax,
+                x,
+                318.0,
+                fits ? "It Fits" : "Too Many Left: Add Water",
+                fits ? FIG_STYLE.answer : FIG_STYLE.danger,
+                33;
+                left = true,
             )
         end
-        return nothing
+        if step_no >= 3 && still
+            put_text!(
+                ax,
+                x,
+                225.0,
+                "The Line Is Every Patient That Solves",
+                ink,
+                25;
+                left = true,
+            )
+            put_text!(
+                ax,
+                x + 190.0,
+                165.0,
+                k == 1 ?
+                    L"\lambda_1(A_w,\,A_{Ca}) = Y_1" :
+                    L"\lambda_2(A_w,\,A_{Ca}) = Y_2",
+                col,
+                46,
+            )
+        end
+    elseif arrived && live
+        put_text!(ax, x, 420.0, "The Answer", FIG_STYLE.answer, 33; left = true)
+        put_text!(ax, x + 30.0, 355.0, L"\hat{A}_w", FIG_STYLE.water, 46)
+        put_text!(ax, x + 75.0, 355.0, "= 10.0 cm Water", FIG_STYLE.water, 34; left = true)
+        put_text!(ax, x + 30.0, 285.0, L"\hat{A}_{Ca}", FIG_STYLE.calcium, 46)
+        put_text!(
+            ax,
+            x + 75.0,
+            285.0,
+            "= 0.15 cm Calcium",
+            FIG_STYLE.calcium,
+            34;
+            left = true,
+        )
+        put_text!(ax, x, 195.0, "Two counts gave two lengths.", ink, 27; left = true)
     end
+
+    still && return fig
+
+    # The dots of the guesses.
+    if step_no == 2
+        for j in 1:n_try
+            (j < n_try || arrived) &&
+                scatter!(
+                    ax,
+                    [fx(guesses[j])],
+                    [fy(0.0)];
+                    color = j == 4 ? c_lo : FIG_STYLE.muted,
+                    markersize = j == 4 ? 30 : 22,
+                )
+        end
+    elseif step_no == 3 || step_no == 4
+        scatter!(
+            ax,
+            [fx(w)],
+            [fy(c)];
+            color = step_no == 3 ? c_lo : c_hi,
+            strokecolor = :white,
+            strokewidth = 4,
+            markersize = 34,
+        )
+    elseif step_no == 5 && arrived
+        scatter!(
+            ax,
+            [fx(10.0)],
+            [fy(0.15)];
+            color = (FIG_STYLE.answer, 0.3),
+            markersize = 62,
+        )
+        scatter!(ax, [fx(10.0)], [fy(0.15)]; color = FIG_STYLE.answer, markersize = 32)
+    end
+    return fig
+end
+
+# ╔═╡ 652f9126-f003-4dbc-a635-0cabb07fc72a
+# Filtered backprojection of an equiangular fan-beam scan (Kak and Slaney, Section 3.4) with the first `v` of the
+# equally spaced angles in P (angles in rows, detector cells in columns). Source radius R and half width ext in cm.
+# `start` is the first angle, in steps.
+function fan_image(
+    P::Matrix{Float64},
+    v::Int,
+    R::Float64,
+    half::Float64,
+    n_g::Int,
+    ext::Float64,
+    start::Float64 = 0.0,
+)::Matrix{Float64}
+    n_v, n_c = size(P)
+    dg = 2.0 * half / n_c
+    h = zeros(Float64, n_c)
+    h[1] = 1.0 / (8.0 * dg^2)
+    for n in 1:2:(n_c - 1)
+        h[n + 1] = -0.5 / (pi * sin(n * dg))^2
+    end
+    im = zeros(Float64, n_g, n_g)
+    Q = zeros(Float64, n_c)
+    for i in 1:v
+        for c in 1:n_c
+            s = 0.0
+            for k in 1:n_c
+                s += P[i, k] * cos(-half + dg * (k - 0.5)) * h[abs(c - k) + 1]
+            end
+            Q[c] = s * R * dg
+        end
+        th = 2.0 * pi * (i - 1 + start) / n_v + 0.5 * pi
+        st, ct = sin(th), cos(th)
+        for b in 1:n_g, a in 1:n_g
+            x0 = -ext + 2.0 * ext * (a - 0.5) / n_g
+            y0 = -ext + 2.0 * ext * (b - 0.5) / n_g
+            hypot(x0, y0) > 0.97 * R * sin(half) && continue # outside the scanned circle
+            x = x0 + R * st
+            y = y0 - R * ct
+            along = x * st - y * ct
+            side = x * ct + y * st
+            f = (atan(side, along) + half) / dg + 0.5
+            j = floor(Int, f)
+            if j >= 1 && j < n_c
+                w = f - j
+                im[a, b] += ((1.0 - w) * Q[j] + w * Q[j + 1]) /
+                    (along^2 + side^2) *
+                    2.0 *
+                    pi /
+                    n_v
+            end
+        end
+    end
+    return im
+end
+
+# ╔═╡ 2146eefe-c3f5-4126-ac5e-477017c01a13
+# Every ray: the patient of the one-ray scene in a turning scanner. `v` is the number of measured angles (1 to 72, every
+# 5 degrees). At the first angle the tube is on the left, exactly as in the one-ray scene. The solved path lengths fill
+# two maps, and fan-beam filtered backprojection of the columns measured so far gives the two images. No noise.
+function turn_scene(v::Int, layer::Symbol)
+    W, H = 1200, 750
+    n_v, n_c, n_g = 72, 61, 40
+    R, D, half = 12.5, 23.0, 0.46 # cm, cm, radians
+    r_p, r_rod = 5.075, 1.5
+    x_rod = 0.5 * r_p
+    f_ca = 0.05 # volume fraction of calcium in the rod
+    dg = 2.0 * half / n_c
+
+    # Path lengths of water and calcium for every ray (Eq. 2).
+    Aw = zeros(Float64, n_v, n_c)
+    Aca = zeros(Float64, n_v, n_c)
+    for i in 1:n_v, c in 1:n_c
+        th = 2.0 * pi * (i - 1) / n_v + 0.5 * pi
+        g = -half + dg * (c - 0.5)
+        sx, sy = -R * sin(th), R * cos(th)
+        dx = sin(g) * cos(th) + cos(g) * sin(th)
+        dy = sin(g) * sin(th) - cos(g) * cos(th)
+        t0, t1 = ray_chord(sx, sy, dx, dy, 0.0, 0.0, r_p)
+        q0, q1 = ray_chord(sx, sy, dx, dy, x_rod, 0.0, r_rod)
+        Aca[i, c] = f_ca * (q1 - q0)
+        Aw[i, c] = (t1 - t0) - Aca[i, c]
+    end
+
+    fig = Figure(
+        size = (W, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :moving ? :transparent : :white,
+    )
+    if layer !== :moving
+        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 750.0))
+        for m in 1:2
+            y = m == 1 ? 485.0 : 175.0
+            col = m == 1 ? FIG_STYLE.water : FIG_STYLE.calcium
+            name = m == 1 ? "Water" : "Calcium"
+            poly!(
+                bx,
+                box_pts(510.0, 830.0, y - 125.0, y + 125.0);
+                color = "#f1f5f9",
+                strokecolor = col,
+                strokewidth = 4,
+            )
+            poly!(
+                bx,
+                box_pts(935.0, 1185.0, y - 125.0, y + 125.0);
+                color = "#f1f5f9",
+                strokecolor = col,
+                strokewidth = 4,
+            )
+            put_text!(bx, 670.0, y + 146.0, name * " on Each Ray", col, 28)
+            put_text!(bx, 1060.0, y + 146.0, name * " Image", col, 28)
+            put_arrow!(bx, 845.0, y, 922.0, y, col)
+            text!(
+                bx,
+                490.0,
+                y;
+                text = "Detector Cell",
+                align = (:center, :center),
+                rotation = 0.5 * pi,
+                fontsize = 24,
+                color = FIG_STYLE.subtitle,
+            )
+        end
+        put_text!(
+            bx,
+            670.0,
+            27.0,
+            "Scanner Angle: 0° to 360°",
+            FIG_STYLE.subtitle,
+            24;
+            bold = false,
+        )
+        ax = stage_axis(fig, 0, 470, 95, 565, (-15.5, 15.5), (-15.5, 15.5))
+        lines!(ax, circle_pts(0.0, 0.0, R); color = FIG_STYLE.gray_light, linewidth = 3)
+        poly!(
+            ax,
+            circle_pts(0.0, 0.0, r_p);
+            color = ("#93c5fd", 0.45),
+            strokecolor = FIG_STYLE.water,
+            strokewidth = 3,
+        )
+        poly!(
+            ax,
+            circle_pts(x_rod, 0.0, r_rod);
+            color = ("#b45309", 0.35),
+            strokecolor = FIG_STYLE.calcium,
+            strokewidth = 3,
+        )
+    end
+    layer === :base && return fig
+
+    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 750.0))
+    done = v >= n_v
+    put_headline!(
+        fx,
+        750.0,
+        done ? "Each Material Has Its Own Image" : "Now Solve Every Ray",
+        done ?
+            "The rays were already split, so each image holds only one material." :
+            "The fan at one angle fills one column. The yellow dot is the center ray.",
+        done ? 2 : 1,
+        2,
+    )
+
+    # The scanner at this angle: tube, fan, center ray, and detector cells turn together.
+    sx_ax = stage_axis(fig, 0, 470, 95, 565, (-15.5, 15.5), (-15.5, 15.5))
+    put_scanner!(sx_ax, 2.0 * pi * (v - 1) / n_v, R, D, half, FIG_STYLE.ray, true, 1)
+
+    # Solved path lengths up to this angle, and the images rebuilt from them.
+    for m in 1:2
+        P = m == 1 ? Aw : Aca
+        y = m == 1 ? 485 : 175
+        col = m == 1 ? FIG_STYLE.water : FIG_STYLE.calcium
+        cm = ["#ffffff", col]
+        x_v = 510.0 + 320.0 * v / n_v
+        mx = stage_axis(fig, 510, 830, y - 125, y + 125, (510.0, 830.0), (0.5, n_c + 0.5))
+        part = zeros(Float64, v, n_c)
+        for c in 1:n_c, i in 1:v
+            part[i, c] = P[i, c]
+        end
+        if v > 1
+            heatmap!(
+                mx,
+                Float64[510.0 + 320.0 * (i - 0.5) / n_v for i in 1:v],
+                Float64[c for c in 1:n_c],
+                part;
+                colormap = cm,
+                colorrange = (0.0, m == 1 ? 10.6 : 0.155),
+            )
+        end
+        lines!(mx, [x_v, x_v], [0.5, n_c + 0.5]; color = FIG_STYLE.ray, linewidth = 5)
+        scatter!(
+            mx,
+            [x_v],
+            [0.5 * (n_c + 1)];
+            color = "#facc15",
+            strokecolor = FIG_STYLE.gray_dark,
+            strokewidth = 1.5,
+            markersize = 22,
+        )
+        im = fan_image(P, v, R, half, n_g, 6.0)
+        gx = stage_axis(fig, 935, 1185, y - 125, y + 125, (-6.0, 6.0), (-6.0, 6.0))
+        gs = Float64[-6.0 + 12.0 * (i - 0.5) / n_g for i in 1:n_g]
+        heatmap!(
+            gx,
+            gs,
+            gs,
+            im;
+            colormap = cm,
+            colorrange = (0.0, m == 1 ? 1.0 : 1.15 * f_ca),
+            interpolate = true,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ 030687da-cdd9-48e5-8109-7ac5f2368bb4
+# A calibration formula (Eq. 8) from start to end. Step 1: known plates give one dot each. Step 2: a straight line through
+# the dots. Step 3: the line turns the reading of a patient into calcium. Step 4: more calcium than any plate. The water
+# is always 10 cm, so the reading at 80 kVp alone is enough for the drawing.
+function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
+    H = 900
+    fig, ax = beam_figure(H, layer)
+    x0, px, x_t, x_d = 190.0, 50.0, 130.0, 860.0
+    ink, col = FIG_STYLE.text, FIG_STYLE.ray
+    fx, fy = put_plot!(
+        ax,
+        (2.2, 4.0),
+        (0.0, 0.9),
+        [(2.5, "2.5"), (3.0, "3.0"), (3.5, "3.5"), (4.0, "4.0")],
+        [(0.2, "0.2"), (0.4, "0.4"), (0.6, "0.6"), (0.8, "0.8")],
+        "Reading p at 80 kVp",
+        "Calcium (cm)",
+        layer === :base,
+    )
+    tb = scan_tables(d)
+    reading(c::Float64) = -log(survive(tb.S1, tb.mw, tb.mc, 10.0, c))
+    plates = (0.05, 0.1, 0.15, 0.2, 0.25)
+    if layer === :base
+        put_tube!(ax, 20.0, x_t, 550.0, 750.0, "Tube")
+        put_detector!(ax, x_d, x_d + 40.0, 550.0, 750.0)
+        put_text!(ax, x_d + 20.0, 775.0, "Detector", ink, 25)
+        lines!(
+            ax,
+            [20.0, 1180.0],
+            [492.0, 492.0];
+            color = FIG_STYLE.gray_light,
+            linewidth = 2,
+        )
+        return fig
+    end
+    # Least-squares line through the five plates.
+    ps = [reading(c) for c in plates]
+    mp, mc = sum(ps) / 5.0, sum(plates) / 5.0
+    c1 = sum((ps .- mp) .* (plates .- mc)) / sum((ps .- mp).^2)
+    formula(p::Float64) = mc + c1 * (p - mp)
+
+    put_headline!(
+        ax,
+        Float64(H),
+        (
+            "1. First, Scan Plates We Know",
+            "2. Draw a Line Through the Dots",
+            "3. Use the Line on a Patient",
+            "4. More Calcium Than Any Plate",
+        )[step_no],
+        (
+            "We choose the calcium plate ourselves, so each reading gets a known answer: one dot.",
+            "The line is the formula. It turns any reading into centimeters of calcium.",
+            "Start at the patient's reading, go up to the line, and read off the calcium.",
+            "The true curve bends away because the beam hardens. The line does not know that.",
+        )[step_no],
+        step_no,
+        4,
+    )
+    n = step_no == 1 ? min(floor(Int, 5.0 * v), 4) + 1 : 5
+    c = step_no <= 2 ? plates[n] : step_no == 3 ? 0.15 : 0.75
+    front = step_no == 1 ?
+        x_t + (x_d - x_t) * min(1.8 * (5.0 * v - (n - 1)), 1.0) :
+        step_no == 2 ? x_d : x_t + (x_d - x_t) * min(2.5 * v, 1.0)
+    arrived = front >= x_d - 0.5
+    parts = [(10.0, :water), (c, :calcium)]
+    x_e = put_slabs!(ax, parts, x0, px, 550.0, 750.0)
+    put_text!(ax, x0 + 250.0, 775.0, "10 cm Water", FIG_STYLE.water, 27)
+    put_text!(
+        ax,
+        x_e - 0.5 * px * c,
+        526.0,
+        step_no <= 2 ?
+            @sprintf("Known Plate: %.2f cm Calcium", c) :
+            step_no == 3 ? "Patient: ? cm Calcium" : "Patient With More Calcium: ? cm",
+        FIG_STYLE.calcium,
+        27,
+    )
+    share = put_beam!(ax, tb.S1, tb, parts, x_t, x0, px, front, 650.0, 80.0, col)
+    p = reading(c)
+    if arrived
+        put_text!(
+            ax,
+            920.0,
+            672.0,
+            @sprintf("%.1f%% Left", 100.0 * share),
+            ink,
+            36;
+            left = true,
+        )
+        put_text!(ax, 920.0, 628.0, @sprintf("Reading p = %.2f", p), col, 29; left = true)
+    end
+
+    # The dots of the plates, the line, and the way from a reading to an answer.
+    if step_no >= 2
+        g = step_no == 2 ? min(1.6 * v, 1.0) : 1.0
+        p_a = mp - mc / c1 # where the line gives no calcium
+        p_b = p_a + (3.9 - p_a) * g
+        lines!(
+            ax,
+            [fx(p_a), fx(p_b)],
+            [fy(0.0), fy(formula(p_b))];
+            color = col,
+            linewidth = 6,
+        )
+    end
+    if step_no == 4 && v > 0.6
+        cs = [0.8 * i / 30.0 for i in 0:30]
+        lines!(
+            ax,
+            [fx(reading(q)) for q in cs],
+            fy.(cs);
+            color = FIG_STYLE.answer,
+            linewidth = 6,
+        )
+    end
+    m = step_no == 1 && !arrived ? n - 1 : n
+    m > 0 &&
+        scatter!(
+            ax,
+            [fx(ps[i]) for i in 1:m],
+            [fy(plates[i]) for i in 1:m];
+            color = FIG_STYLE.calcium,
+            markersize = 24,
+        )
+    if step_no >= 3 && arrived
+        g = clamp((v - 0.4) / 0.2, 0.0, 1.0)
+        y1 = fy(formula(p))
+        lines!(
+            ax,
+            [fx(p), fx(p)],
+            [95.0, 95.0 + (y1 - 95.0) * min(2.0 * g, 1.0)];
+            color = ink,
+            linewidth = 4,
+        )
+        g > 0.5 &&
+            lines!(
+                ax,
+                [fx(p), fx(p) - (fx(p) - 135.0) * (2.0 * g - 1.0)],
+                [y1, y1];
+                color = ink,
+                linewidth = 4,
+            )
+        scatter!(ax, [fx(p)], [95.0]; color = ink, markersize = 22)
+    end
+
+    x = 700.0
+    if step_no == 1
+        put_text!(
+            ax,
+            x,
+            420.0,
+            "Each Dot Is One Known Plate",
+            FIG_STYLE.calcium,
+            30;
+            left = true,
+        )
+        for i in 1:m
+            put_text!(
+                ax,
+                x,
+                365.0 - 45.0 * (i - 1),
+                @sprintf("p = %.2f  means  %.2f cm", ps[i], plates[i]),
+                ink,
+                29;
+                left = true,
+            )
+        end
+        put_text!(ax, x, 125.0, "p = -ln(Share Left)", FIG_STYLE.subtitle, 27; left = true)
+    elseif step_no == 2
+        put_text!(ax, x, 420.0, "The Formula Is This Line", col, 30; left = true)
+        put_text!(ax, x + 165.0, 350.0, L"\hat{A}_{Ca} = c_0 + c_1\,p", col, 48)
+        put_text!(ax, x, 270.0, "The dots end at 0.25 cm.", ink, 28; left = true)
+        put_text!(ax, x, 230.0, "The line goes on without them.", ink, 28; left = true)
+    elseif arrived && v > 0.6
+        put_text!(ax, x, 420.0, "The Line Says", col, 28; left = true)
+        put_text!(ax, x, 376.0, @sprintf("%.2f cm", formula(p)), col, 40; left = true)
+        put_text!(ax, x, 306.0, "The Truth", ink, 28; left = true)
+        put_text!(ax, x, 262.0, @sprintf("%.2f cm", c), ink, 40; left = true)
+        if step_no == 3
+            put_text!(
+                ax,
+                x,
+                185.0,
+                "It works between the plates.",
+                FIG_STYLE.answer,
+                29;
+                left = true,
+            )
+        else
+            put_text!(
+                ax,
+                x,
+                192.0,
+                "The Physics Model (Eq. 3)",
+                FIG_STYLE.answer,
+                28;
+                left = true,
+            )
+            put_text!(
+                ax,
+                x,
+                148.0,
+                @sprintf("%.2f cm", c),
+                FIG_STYLE.answer,
+                40;
+                left = true,
+            )
+        end
+    end
+    return fig
+end
+
+# ╔═╡ 6093cc7e-04b1-4b56-82a9-b6af73147d98
+# Why iodine can be told apart: its attenuation jumps up at 33.2 keV. `io` is the iodine concentration (mg/mL) in the
+# 3 cm iodine rod, behind 10 cm water and 0.15 cm calcium. The four energy bins start at 20, 33.2, 50, and 70 keV.
+function kedge_scene(d, io::Float64, layer::Symbol)
+    W, H = 1200, 620
+    fig = Figure(
+        size = (W, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :base ? :white : :transparent,
+    )
+    E = decode_vec(d.E)
+    mw = decode_vec(d.mu_water)
+    mc = decode_vec(d.mu_ca_mass)
+    mi = decode_vec(d.mu_i_mass)
+    S = decode_mat18(d.pcct_S)
+    p0 = zeros(Float64, 4)
+    p1 = zeros(Float64, 4)
+    for k in 1:4
+        lo = k == 1 ? 20.0 : k == 2 ? 33.2 : k == 3 ? 50.0 : 70.0
+        hi = k == 1 ? 33.2 : k == 2 ? 50.0 : k == 3 ? 70.0 : 141.0
+        air, a, b = 0.0, 0.0, 0.0
+        for e in eachindex(E)
+            if E[e] >= lo && E[e] < hi
+                s = S[1, e] + S[2, e] + S[3, e] + S[4, e]
+                x = s * exp(-(10.0 * mw[e] + 0.15 * d.rho_ca * mc[e]))
+                air += s
+                a += x
+                b += x * exp(-3.0 * 0.001 * io * mi[e])
+            end
+        end
+        p0[k] = -log(a / air)
+        p1[k] = -log(b / air)
+    end
+    if layer === :base
+        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 620.0))
+        put_text!(bx, 300.0, 498.0, "Attenuation of Each Material", FIG_STYLE.text, 30)
+        put_text!(bx, 905.0, 498.0, "How Much Each Bin Loses (p)", FIG_STYLE.text, 30)
+        ax = big_axis(
+            fig,
+            25,
+            575,
+            80,
+            470;
+            xlabel = "Photon Energy (keV)",
+            xticks = [20.0, 33.0, 50.0, 70.0, 100.0],
+            yticksvisible = false,
+            yticklabelsvisible = false,
+        )
+        for k in 1:4
+            lo = k == 1 ? 20.0 : k == 2 ? 33.2 : k == 3 ? 50.0 : 70.0
+            hi = k == 1 ? 33.2 : k == 2 ? 50.0 : k == 3 ? 70.0 : 110.0
+            poly!(
+                ax,
+                box_pts(lo, hi, 0.0, 1.5);
+                color = k == 2 ? "#f3e8ff" : isodd(k) ? "#f1f5f9" : "#e2e8f0",
+                strokewidth = 0,
+            )
+            put_text!(
+                ax,
+                0.5 * (lo + hi),
+                1.43,
+                "Bin " * string(k),
+                k == 2 ? FIG_STYLE.iodine : FIG_STYLE.subtitle,
+                25,
+            )
+        end
+        i0 = 1 # 20 keV
+        ix = i0:181
+        xs = Float64[E[i] for i in ix]
+        lines!(
+            ax,
+            xs,
+            Float64[mw[i] / mw[i0] for i in ix];
+            color = FIG_STYLE.water,
+            linewidth = 5,
+        )
+        lines!(
+            ax,
+            xs,
+            Float64[mc[i] / mc[i0] for i in ix];
+            color = FIG_STYLE.calcium,
+            linewidth = 5,
+        )
+        lines!(
+            ax,
+            xs,
+            Float64[mi[i] / mi[i0] for i in ix];
+            color = FIG_STYLE.iodine,
+            linewidth = 6,
+        )
+        xlims!(ax, 20.0, 110.0)
+        ylims!(ax, 0.0, 1.5)
+        put_text!(ax, 98.0, 0.32, "Water", FIG_STYLE.water, 28)
+        put_text!(ax, 48.0, 0.2, "Calcium", FIG_STYLE.calcium, 28)
+        put_text!(ax, 62.0, 1.2, "Iodine Jumps Up", FIG_STYLE.iodine, 28)
+        lines!(bx, [640.0, 1185.0], [95.0, 95.0]; color = FIG_STYLE.spine, linewidth = 2)
+        for k in 1:4
+            x = 710.0 + 135.0 * (k - 1)
+            poly!(
+                bx,
+                box_pts(x - 52.0, x + 52.0, 95.0, 95.0 + 52.0 * p0[k]);
+                color = FIG_STYLE.muted,
+                strokewidth = 0,
+            )
+            put_text!(
+                bx,
+                x,
+                70.0,
+                "Bin " * string(k),
+                k == 2 ? FIG_STYLE.iodine : FIG_STYLE.subtitle,
+                27,
+            )
+        end
+        put_text!(
+            bx,
+            905.0,
+            28.0,
+            "Gray: Water and Calcium. Purple: Added by Iodine.",
+            FIG_STYLE.subtitle,
+            21;
+            bold = false,
+        )
+    end
+    layer === :base && return fig
+
+    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 620.0))
+    put_headline!(
+        fx,
+        620.0,
+        "Iodine Leaves a Fingerprint",
+        "Only iodine jumps up, at 33.2 keV. The bin above the jump grows most.",
+        1,
+        1,
+    )
+    for k in 1:4
+        x = 710.0 + 135.0 * (k - 1)
+        y = 95.0 + 52.0 * p0[k]
+        poly!(
+            fx,
+            box_pts(x - 52.0, x + 52.0, y, y + 52.0 * (p1[k] - p0[k]) + 0.5);
+            color = FIG_STYLE.iodine,
+            strokewidth = 0,
+        )
+        put_text!(
+            fx,
+            x,
+            y + 52.0 * (p1[k] - p0[k]) + 24.0,
+            @sprintf("+%.2f", p1[k] - p0[k]),
+            FIG_STYLE.iodine,
+            28,
+        )
+    end
+    put_text!(
+        fx,
+        905.0,
+        452.0,
+        @sprintf("Iodine Rod: %.0f mg/mL", io),
+        FIG_STYLE.iodine,
+        27,
+    )
+    return fig
+end
+
+# ╔═╡ 5b0e1c7a-6d2f-4b38-9a41-c3f7d2e85a10
+# Step 5 of the scene below: the photons sent at each energy, times the share that passes, are the photons at the detector.
+# One bar is 1 keV. The bars are added up to the energy 20 + 60 `u` keV, and the last sum is the expected count.
+function spectrum_step!(fx, d, u::Float64, w::Float64, c::Float64, shade, layer::Symbol)
+    tb = scan_tables(d)
+    ink = FIG_STYLE.text
+    share = exp.(-(w .* tb.mw .+ c .* tb.mc))
+    sent = [1.5e6 * (tb.S1[2 * j - 1] + tb.S1[2 * j]) for j in 1:60]
+    seen = [
+        1.5e6 * (tb.S1[2 * j - 1] * share[2 * j - 1] + tb.S1[2 * j] * share[2 * j])
+        for j in 1:60
+    ]
+    b, t, wide = 325.0, 555.0, 255.0
+    charts = (
+        (
+            l = 110.0,
+            top = 50000.0,
+            ticks = (0, 25000, 50000),
+            name = "Photons Sent per keV",
+        ),
+        (l = 495.0, top = 15.0, ticks = (0, 5, 10, 15), name = "Share That Passes (%)"),
+        (
+            l = 905.0,
+            top = 5000.0,
+            ticks = (0, 2500, 5000),
+            name = "Photons Counted per keV",
+        ),
+    )
+    fe(q, e) = q.l + wide * (e - 20.0) / 60.0
+    fy(q, v) = b + (t - b) * v / q.top
+    label(x, y, s, align) = text!(
+        fx,
+        x,
+        y;
+        text = s,
+        align = (align, :center),
+        fontsize = 24,
+        color = ink,
+    )
+    n = layer === :live ? round(Int, 60 * u) : 0
+    if layer === :live && n > 0
+        for (q, v) in ((charts[1], sent), (charts[3], seen))
+            pts = [(fe(q, 20.0), b)]
+            for j in 1:n
+                push!(pts, (fe(q, 19.0 + j), fy(q, v[j])), (fe(q, 20.0 + j), fy(q, v[j])))
+            end
+            push!(pts, (fe(q, 20.0 + n), b))
+            poly!(fx, pts; color = (FIG_STYLE.ray, 0.6), strokewidth = 0)
+        end
+        i = 1:(2 * n + 1)
+        lines!(
+            fx,
+            [fe(charts[2], 19.5 + 0.5 * k) for k in i],
+            [fy(charts[2], 100.0 * share[k]) for k in i];
+            color = ink,
+            linewidth = 4,
+        )
+        for (e, col) in zip((60, 40, 30), shade)
+            e <= 20 + n || continue
+            k = 2 * (e - 20) + 1
+            y = fy(charts[2], 100.0 * share[k])
+            poly!(
+                fx,
+                circle_pts(fe(charts[2], e), y, 9.0);
+                color = col,
+                strokecolor = ink,
+                strokewidth = 2,
+            )
+            label(
+                fe(charts[2], e) - 6.0,
+                y + 26.0,
+                @sprintf("%.0f%%", 100.0 * share[k]),
+                :right,
+            )
+        end
+        put_text!(
+            fx,
+            600.0,
+            60.0,
+            string(
+                "Sum of the bars from 20 to ",
+                20 + n,
+                " keV: ",
+                commas(sum(seen[1:n])),
+                " of 1,500,000 photons sent",
+            ),
+            ink,
+            27,
+        )
+    end
+    layer === :live && return nothing
+    put_headline!(
+        fx,
+        720.0,
+        "5. Add Up All Energies",
+        "The real beam has every energy at once. The detector adds up all of the bars on the right.",
+        5,
+        5,
+    )
+    for q in charts
+        lines!(
+            fx,
+            [q.l, q.l, q.l + wide],
+            [t, b, b];
+            color = FIG_STYLE.spine,
+            linewidth = 2.5,
+        )
+        for e in 20:20:80
+            lines!(
+                fx,
+                [fe(q, e), fe(q, e)],
+                [b, b - 8.0];
+                color = FIG_STYLE.spine,
+                linewidth = 2.5,
+            )
+            label(fe(q, e), b - 24.0, string(e), :center)
+        end
+        for v in q.ticks
+            lines!(
+                fx,
+                [q.l - 8.0, q.l],
+                [fy(q, v), fy(q, v)];
+                color = FIG_STYLE.spine,
+                linewidth = 2.5,
+            )
+            label(q.l - 18.0, fy(q, v), commas(Float64(v)), :right)
+        end
+        label(q.l + 0.5 * wide, 264.0, "Photon Energy (keV)", :center)
+        put_text!(fx, q.l + 0.5 * wide, 588.0, q.name, ink, 25)
+    end
+    put_text!(fx, 405.0, 440.0, L"\times", ink, 60)
+    put_text!(fx, 790.0, 440.0, L"=", ink, 60)
+    y = 160.0
+    poly!(fx, box_pts(332.0, 408.0, 112.0, 208.0); color = "#fde68a", strokewidth = 0)
+    put_text!(fx, 262.0, y, L"\lambda_k\;=", FIG_STYLE.bin3, 52)
+    put_text!(fx, 434.0, y, L"\Sigma_E\;S_k(E)", FIG_STYLE.ray, 50)
+    put_exponent!(fx, 557.0, y, 50, ink, FIG_STYLE.water, FIG_STYLE.calcium)
+    return nothing
+end
+
+# ╔═╡ 844ab07f-1ca0-46c2-9c17-500a83611f5f
+# Equation (3) built piece by piece: 1 one centimeter of water, 2 many centimeters, 3 a second material, 4 three
+# energies of one beam, 5 the whole 80 kVp spectrum.
+# The beam is a band whose height is the share of photons that is left. `w` and `c` are cm of pure water and calcium,
+# and `u` in [0, 1] is the position of the beam front.
+function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, layer::Symbol)
+    W, H = 1200, 720
+    ink, hl = FIG_STYLE.text, "#fde68a"
+    x0, px = 190.0, 58.0
+    x_c = x0 + px * w
+    x_e = x_c + px * c
+    x_d = 900.0
+    m_w = decode_vec(d.mu_water)
+    m_c = decode_vec(d.mu_ca_mass)
+    n_beam = stage == 4 ? 3 : 1
+    shade = ("#fdba74", "#ea580c", "#7c2d12") # 60, 40, and 30 keV: three shades of one beam
+    fig = Figure(
+        size = (W, H),
+        fontsize = FIG_STYLE.base_fs,
+        figure_padding = 0,
+        backgroundcolor = layer === :base ? :white : :transparent,
+    )
+    if layer === :base
+        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 720.0))
+        poly!(
+            bx,
+            box_pts(10.0, 1190.0, 10.0, 230.0);
+            color = "#f8fafc",
+            strokecolor = FIG_STYLE.gray_light,
+            strokewidth = 2,
+        )
+    end
+    layer === :base && return fig
+    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 720.0))
+    if stage == 5
+        spectrum_step!(fx, d, u, Float64(w), c, shade, layer)
+        return fig
+    end
+
+    if layer !== :live
+        poly!(fx, box_pts(20.0, 130.0, 320.0, 560.0); color = "#334155", strokewidth = 0)
+        put_text!(fx, 75.0, 456.0, "X-Ray", "#ffffff", 25)
+        put_text!(fx, 75.0, 426.0, "Tube", "#ffffff", 25)
+        poly!(
+            fx,
+            box_pts(x_d, x_d + 40.0, 320.0, 560.0);
+            color = hl,
+            strokecolor = FIG_STYLE.gray_dark,
+            strokewidth = 2,
+        )
+        put_text!(fx, x_d + 20.0, 585.0, "Detector", ink, 25)
+        put_headline!(
+            fx,
+            720.0,
+            stage == 1 ?
+                "1. One Centimeter Removes a Fixed Share" :
+                stage == 2 ?
+                    "2. Every Centimeter Does It Again" :
+                    stage == 3 ?
+                        "3. A Second Material Multiplies" :
+                        "4. One Beam Holds Many Energies",
+            stage == 1 ?
+                @sprintf(
+                    "At %d keV, 1 cm of water lets %.0f%% of the photons through.",
+                    kev,
+                    100.0 * exp(-m_w[2 * (kev - 20) + 1]),
+                ) :
+                stage == 2 ?
+                    "The same share of what is left. Repeating a multiplication gives an exponential." :
+                    stage == 3 ?
+                        "Calcium removes its own share of the photons that water lets through." :
+                        "Layers are only a way to compare energies. In the real beam, they are mixed everywhere.",
+            stage,
+            5,
+        )
+        # The slabs.
+        n_slab = stage == 1 ? 1 : w
+        for j in 1:n_slab
+            poly!(
+                fx,
+                box_pts(x0 + px * (j - 1), x0 + px * j, 320.0, 560.0);
+                color = "#dbeafe",
+                strokecolor = FIG_STYLE.water,
+                strokewidth = 2,
+            )
+        end
+        if stage >= 3 && c > 0.0
+            poly!(
+                fx,
+                box_pts(x_c, x_e, 320.0, 560.0);
+                color = (FIG_STYLE.calcium, 0.45),
+                strokecolor = FIG_STYLE.calcium,
+                strokewidth = 2,
+            )
+        end
+        stage == 1 && put_text!(fx, x0 + 0.5 * px, 585.0, "1 cm Water", FIG_STYLE.water, 25)
+        stage >= 2 &&
+            put_text!(
+                fx,
+                x0 + 0.5 * px * w,
+                585.0,
+                @sprintf("%d cm Water", w),
+                FIG_STYLE.water,
+                25,
+            )
+        stage >= 3 &&
+            c > 0.0 &&
+            put_text!(
+                fx,
+                x_c + 0.5 * px * c,
+                298.0,
+                @sprintf("%.2f cm Calcium", c),
+                FIG_STYLE.calcium,
+                25,
+            )
+        stage == 4 && put_text!(fx, 130.0, 298.0, "100% of Each", ink, 25)
+        # The equation so far. The new piece is highlighted.
+        y_eq = 160.0
+        if stage == 1
+            poly!(fx, box_pts(485.0, 715.0, 112.0, 208.0); color = hl, strokewidth = 0)
+            put_text!(fx, 600.0, y_eq, L"\exp[-\mu_w]", FIG_STYLE.water, 52)
+            put_text!(
+                fx,
+                600.0,
+                60.0,
+                @sprintf(
+                    "Water removes photons at a rate of %.2f per cm (this is µ).",
+                    m_w[2 * (kev - 20) + 1],
+                ),
+                ink,
+                27,
+            )
+        elseif stage == 2
+            poly!(fx, box_pts(597.0, 662.0, 112.0, 208.0); color = hl, strokewidth = 0)
+            put_text!(fx, 600.0, y_eq, L"\exp[-A_w\,\mu_w]", FIG_STYLE.water, 52)
+            put_text!(
+                fx,
+                600.0,
+                60.0,
+                "A is the number of centimeters the ray crosses.",
+                ink,
+                27,
+            )
+        elseif stage == 3
+            poly!(fx, box_pts(624.0, 813.0, 112.0, 208.0); color = hl, strokewidth = 0)
+            put_exponent!(fx, 374.0, y_eq, 50, ink, FIG_STYLE.water, FIG_STYLE.calcium)
+            put_text!(
+                fx,
+                600.0,
+                60.0,
+                "Two shares multiply, so the two exponents add.",
+                ink,
+                27,
+            )
+        else
+            for x in (574.0, 844.0)
+                poly!(
+                    fx,
+                    box_pts(x - 38.0, x + 38.0, 112.0, 208.0);
+                    color = hl,
+                    strokewidth = 0,
+                )
+            end
+            put_text!(fx, 338.0, y_eq, L"\exp[-", ink, 50)
+            put_text!(fx, 476.0, y_eq, L"A_w\mu_w", FIG_STYLE.water, 50)
+            put_text!(fx, 574.0, y_eq, L"(E)", FIG_STYLE.ray, 50)
+            put_text!(fx, 640.0, y_eq, L"-", ink, 50)
+            put_text!(fx, 732.0, y_eq, L"A_{Ca}\mu_{Ca}", FIG_STYLE.calcium, 50)
+            put_text!(fx, 844.0, y_eq, L"(E)", FIG_STYLE.ray, 50)
+            put_text!(fx, 898.0, y_eq, L"]", ink, 50)
+            put_text!(
+                fx,
+                600.0,
+                60.0,
+                "µ depends on the energy E, so each energy has its own exponential.",
+                ink,
+                27,
+            )
+        end
+    end
+
+    if layer !== :still
+        front = 130.0 + u * (x_d - 130.0)
+        for b in 1:n_beam
+            e = n_beam == 1 ? kev : b == 1 ? 60 : b == 2 ? 40 : 30
+            i = 2 * (e - 20) + 1
+            a_w = m_w[i]
+            a_c = d.rho_ca * m_c[i]
+            yc, h = 440.0, 105.0
+            ww = stage == 1 ? 1.0 : Float64(w)
+            cc = stage >= 3 ? c : 0.0
+            left(x::Float64) = exp(
+                -a_w * clamp((x - x0) / px, 0.0, ww) - a_c * clamp((x - x_c) / px, 0.0, cc),
+            )
+            up = Tuple{Float64, Float64}[]
+            dn = Tuple{Float64, Float64}[]
+            n_pt = 60
+            for j in 0:n_pt
+                x = 130.0 + (front - 130.0) * j / n_pt
+                g = max(h * left(x), 1.0)
+                push!(up, (x, yc + g))
+                push!(dn, (x, yc - g))
+            end
+            if front > 131.0
+                poly!(
+                    fx,
+                    vcat(up, reverse(dn));
+                    color = n_beam == 1 ? (FIG_STYLE.ray, 0.75) : shade[b],
+                    strokewidth = 0,
+                )
+            end
+            if stage == 2
+                for j in 1:w
+                    x = x0 + px * j
+                    front >= x &&
+                        put_text!(
+                            fx,
+                            x - 0.5 * px,
+                            298.0,
+                            @sprintf("%.0f%%", 100.0 * exp(-a_w * j)),
+                            ink,
+                            25,
+                        )
+                end
+            end
+            if u > 0.98
+                if n_beam == 1
+                    put_text!(
+                        fx,
+                        x_d + 55.0,
+                        yc,
+                        @sprintf("%.0f%% Left", 100.0 * left(x_d)),
+                        ink,
+                        42;
+                        left = true,
+                    )
+                else
+                    y = 530.0 - 75.0 * (b - 1)
+                    poly!(
+                        fx,
+                        box_pts(x_d + 60.0, x_d + 82.0, y - 11.0, y + 11.0);
+                        color = shade[b],
+                        strokewidth = 0,
+                    )
+                    put_text!(
+                        fx,
+                        x_d + 94.0,
+                        y,
+                        @sprintf("%d keV", e),
+                        ink,
+                        26;
+                        left = true,
+                    )
+                    put_text!(
+                        fx,
+                        x_d + 94.0,
+                        y - 31.0,
+                        @sprintf("%.0f%% Left", 100.0 * left(x_d)),
+                        ink,
+                        26;
+                        left = true,
+                        bold = false,
+                    )
+                end
+            end
+        end
+    end
+    return fig
+end
+
+# ╔═╡ 1a2da799-c68d-41cd-809a-ab6212fb11b7
+md"""
+### Section 5: Methods in the Image Domain
+"""
+
+# ╔═╡ e4642280-1097-4dc3-a153-2271683ce9b6
+# Section 5 in the image domain. Materials are numbered 1 air, 2 fat, 3 water, 4 contrast, 5 calcium. "Contrast" is
+# water that holds 40 mg/mL of iodine, because Mendonça et al. use the diluted contrast agent and not pure iodine.
+const MIX = (
+    names = ("Air", "Fat", "Water", "Contrast", "Calcium"),
+    colors = ("#94a3b8", "#ca8a04", "#2563eb", "#9333ea", "#b45309"),
+)
+
+# ╔═╡ eb3183a3-f0b4-4b43-b56d-6fd0894b8045
+# Attenuation (1/cm) of the five materials at every energy.
+function mix_tables(d)
+    mw = decode_vec(d.mu_water)
+    f_i = 0.04 / 4.93 # volume fraction of iodine in the contrast
+    mk = (1.0 - f_i) .* mw .+ f_i .* 4.93 .* decode_vec(d.mu_i_mass)
+    return [
+        zeros(length(mw)),
+        decode_vec(d.mu_fat),
+        mw,
+        mk,
+        d.rho_ca .* decode_vec(d.mu_ca_mass),
+    ]
+end
+
+# ╔═╡ f88f17f7-653d-42bb-9562-e973ff8db731
+# One attenuation value for each material and scan: the average over the photons behind 10 cm of water (Eq. 11).
+# Given as CT numbers, so water is 0 and air is -1000.
+function mix_corners(d)
+    S, mu = decode_mat18(d.dect_S), mix_tables(d)
+    hu(m, k) = begin
+        s = S[k, :] .* exp.(-10.0 .* mu[3])
+        1000.0 * (sum(s .* mu[m]) / sum(s .* mu[3]) - 1.0)
+    end
+    return [(hu(m, 1), hu(m, 2)) for m in 1:5]
+end
+
+# ╔═╡ e27b6b0e-f0fe-46fb-9a62-84ae7d6c66be
+# The same corners at two photon energies (keV), as (corners, attenuation of water). No average is needed here, because
+# each material has exactly one attenuation value at one energy.
+const KEV = (70.0, 140.0)
+
+# ╔═╡ 63b6b9eb-0095-4174-89e8-63ce0a24b973
+function kev_corners(d)
+    mu, E = mix_tables(d), decode_vec(d.E)
+    e = map(x -> argmin(abs.(E .- x)), KEV)
+    return (
+        [map(k -> 1000.0 * (mu[m][k] / mu[3][k] - 1.0), e) for m in 1:5],
+        map(k -> mu[3][k], e),
+    )
+end
+
+# ╔═╡ e8a8c75b-3c3b-4e45-862b-6f724dce8c91
+# The rods of the patient (cm): calcium right, contrast left, fatty tissue on top. The last column is the content.
+const RODS = (
+    (x = 2.5375, y = 0.0, f = (0.0, 0.0, 0.95, 0.0, 0.05)),
+    (x = -2.5375, y = 0.0, f = (0.0, 0.0, 0.7, 0.3, 0.0)),
+    (x = 0.0, y = 3.0, f = (0.0, 0.5, 0.46, 0.04, 0.0)),
+)
+
+# ╔═╡ 0bfbd44f-923b-4638-9fe8-c4aa5c05f4ea
+const N_G = 72 # voxels along each side of an image that is 12 cm wide
+
+# ╔═╡ 68b3483c-8e76-4bb7-b451-ba3754c88a06
+voxel_cm(i::Int) = -6.0 + 12.0 * (i - 0.5) / N_G
+
+# ╔═╡ f2ca97a6-e047-4e83-9a5c-8cc503a82bb7
+# The true volume fractions of the patient with the first `n_rod` rods, for every voxel.
+function true_maps(n_rod::Int)
+    F = zeros(N_G, N_G, 5)
+    for j in 1:N_G, i in 1:N_G, a in -2:2, b in -2:2
+        x, y = voxel_cm(i) + a / 30.0, voxel_cm(j) + b / 30.0
+        f = hypot(x, y) > 5.075 ? (1.0, 0.0, 0.0, 0.0, 0.0) : (0.0, 0.0, 1.0, 0.0, 0.0)
+        for q in 1:n_rod
+            hypot(x - RODS[q].x, y - RODS[q].y) <= 1.5 && (f = RODS[q].f)
+        end
+        for m in 1:5
+            F[i, j, m] += f[m] / 25.0
+        end
+    end
+    return F
+end
+
+# ╔═╡ 16b63fee-d810-4c2e-993e-fe77d4dbb9fb
+# Random numbers with average 0 and standard deviation 1, the same in every run.
+function noise_source(seed::Int)
+    st = UInt64(seed)
+    function next()
+        st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
+        u = max(Float64(st >> 11) / 9007199254740992.0, 1.0e-12)
+        st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
+        return sqrt(-2.0 * log(u)) * cos(2.0 * pi * Float64(st >> 11) / 9007199254740992.0)
+    end
+    return next
+end
+
+# ╔═╡ d5326f7e-d6d3-42bc-8414-cea722486ab1
+const FAN = (
+    n_v = 180,
+    n_c = 121,
+    R = 12.5,
+    half = 0.46,
+) # angles, detector cells, tube distance (cm), half fan (rad)
+
+# ╔═╡ 93d6ad0c-be01-41e9-8ae1-8764bb0d895b
+# Photons counted by one detector cell without noise: the average of three thin rays. `S` holds one spectrum per row.
+function cell_counts(S, mu, view::Float64, c::Int, n_rod::Int)
+    (; n_v, n_c, R, half) = FAN
+    dg = 2.0 * half / n_c
+    th = 2.0 * pi * (view - 1.0) / n_v + 0.5 * pi
+    lam = zeros(size(S, 1))
+    for q in -1:1
+        g = -half + dg * (c - 0.5 + q / 3.0)
+        sx, sy = -R * sin(th), R * cos(th)
+        dx = sin(g) * cos(th) + cos(g) * sin(th)
+        dy = sin(g) * sin(th) - cos(g) * cos(th)
+        t0, t1 = ray_chord(sx, sy, dx, dy, 0.0, 0.0, 5.075)
+        cm = [0.0, 0.0, t1 - t0, 0.0, 0.0]
+        for r in RODS[1:n_rod]
+            a0, a1 = ray_chord(sx, sy, dx, dy, r.x, r.y, 1.5)
+            cm[3] -= a1 - a0
+            cm .+= (a1 - a0) .* r.f
+        end
+        left = exp.(-(cm[2] .* mu[2] .+ cm[3] .* mu[3] .+ cm[4] .* mu[4] .+ cm[5] .* mu[5]))
+        for k in axes(S, 1)
+            lam[k] += sum(S[k, :] .* left) / 3.0
+        end
+    end
+    return lam
+end
+
+# ╔═╡ fb96d827-915c-49c6-bdea-46a27ee21ee2
+# Scan the patient twice (80 kVp, and 140 kVp with tin), with 1.5 million photons per ray and scan, and rebuild one CT
+# image per scan. The tube of the second scan is half a step ahead, so the two scans share no ray. Each reading is
+# corrected as if the ray had crossed only water, which is what a scanner does before it rebuilds an image.
+function two_images(d, n_rod::Int; noise::Bool = true)
+    S, mu = decode_mat18(d.dect_S), mix_tables(d)
+    (; n_v, n_c, R, half) = FAN
+    gauss = noise_source(20261226 + n_rod)
+    images = Matrix{Float64}[]
+    for k in 1:2
+        s0 = S[k:k, :]
+        sent = sum(s0)
+        water = [-log(sum(s0[1, :] .* exp.(-0.05 * w .* mu[3])) / sent) for w in 0:260]
+        P = zeros(n_v, n_c)
+        for i in 1:n_v, c in 1:n_c
+            lam = cell_counts(s0, mu, i + 0.5 * (k - 1), c, n_rod)[1]
+            p = -log((lam + (noise ? sqrt(lam) * gauss() : 0.0)) / sent)
+            j = clamp(searchsortedlast(water, p), 1, 260)
+            P[i, c] = 0.05 * (j - 1 + (p - water[j]) / (water[j + 1] - water[j]))
+        end
+        im = fan_image(P, n_v, R, half, N_G, 6.0, 0.5 * (k - 1))
+        push!(images, 1000.0 .* (im .- 1.0))
+    end
+    return images
+end
+
+# ╔═╡ 6ded8806-d151-4531-945d-62705174b1fa
+# The route of Mendonça et al. (Fig. 2 of the paper). Both readings follow the same ray. Each ray is solved for water
+# and iodine with every energy (Eq. 7), the two maps are rebuilt, and Eq. (14) turns them into images at two energies.
+# Returns the two maps and the two images.
+function kev_images(d, n_rod::Int; noise::Bool = true)
+    S, mu = decode_mat18(d.dect_S), mix_tables(d)
+    (; n_v, n_c, R, half) = FAN
+    sent = vec(sum(S; dims = 2))
+    basis = (mu[3], 4.93 .* decode_vec(d.mu_i_mass)) # pure water and pure iodine
+    gauss = noise_source(20261326 + n_rod)
+    P = [zeros(n_v, n_c) for _ in 1:2]
+    for i in 1:n_v, c in 1:n_c
+        lam = cell_counts(S, mu, Float64(i), c, n_rod)
+        p = [-log((l + (noise ? sqrt(l) * gauss() : 0.0)) / s) for (l, s) in zip(lam, sent)]
+        a = [sum(p) / 0.4, 0.0]
+        for _ in 1:8
+            # Newton steps: the slopes of the two readings say how to correct the two lengths
+            left = exp.(-(a[1] .* basis[1] .+ a[2] .* basis[2]))
+            l = S * left
+            J = [sum(S[k, :] .* left .* basis[m]) / l[k] for k in 1:2, m in 1:2]
+            r = [p[k] + log(l[k] / sent[k]) for k in 1:2]
+            det = J[1, 1] * J[2, 2] - J[1, 2] * J[2, 1]
+            a[1] += (r[1] * J[2, 2] - J[1, 2] * r[2]) / det
+            a[2] += (J[1, 1] * r[2] - r[1] * J[2, 1]) / det
+        end
+        P[1][i, c], P[2][i, c] = a
+    end
+    maps = [fan_image(p, n_v, R, half, N_G, 6.0) for p in P]
+    at_energy(e) = 1000.0 .* (maps[1] .+ maps[2] .* (basis[2][e] / basis[1][e]) .- 1.0)
+    images = map(keV -> at_energy(argmin(abs.(decode_vec(d.E) .- keV))), KEV)
+    return (maps, images)
+end
+
+# ╔═╡ 9cc14fd2-4333-464c-82c7-ab6ba8d51523
+# Two materials (Eq. 12): two equations, two fractions, no rule about their sum. `a` and `b` are the two materials.
+function solve_two(p, V, a::Int, b::Int)
+    a1, a2, b1, b2 = 1.0 + V[a][1] / 1000.0,
+        1.0 + V[a][2] / 1000.0,
+        1.0 + V[b][1] / 1000.0,
+        1.0 + V[b][2] / 1000.0
+    q1, q2 = 1.0 + p[1] / 1000.0, 1.0 + p[2] / 1000.0
+    det = a1 * b2 - b1 * a2
+    return ((q1 * b2 - b1 * q2) / det, (a1 * q2 - q1 * a2) / det)
+end
+
+# ╔═╡ 4542323a-30d0-4c19-ac5f-a3dfdefa60d4
+# Three materials (Eq. 13): the fractions add up to 1. Each fraction is the area of the triangle between the dot and
+# the opposite side, divided by the area of the whole triangle.
+function solve_three(p, V, t::NTuple{3, Int})
+    area(u, v, w) = (v[1] - u[1]) * (w[2] - u[2]) - (w[1] - u[1]) * (v[2] - u[2])
+    a, b, c = V[t[1]], V[t[2]], V[t[3]]
+    all_ = area(a, b, c)
+    return (area(p, b, c) / all_, area(a, p, c) / all_, area(a, b, p) / all_)
+end
+
+# ╔═╡ 16b26f74-5d55-424f-bcf4-84c0e00f190c
+# Distance in attenuation from a dot to a triangle that does not contain it. `mu_w`: attenuation of water in each image.
+function triangle_gap(p, V, t::NTuple{3, Int}, mu_w)
+    side(u, v) = begin
+        e, q = (v .- u) .* mu_w, (p .- u) .* mu_w
+        s = clamp(sum(q .* e) / sum(e.^2), 0.0, 1.0)
+        hypot((q .- s .* e)...)
+    end
+    return min(side(V[t[1]], V[t[2]]), side(V[t[2]], V[t[3]]), side(V[t[3]], V[t[1]]))
+end
+
+# ╔═╡ 061660f2-8b1e-4150-a50a-eb9c0833026d
+# Algorithm 1 of Mendonça et al. (2014). Go down the list: the first triangle that contains the dot wins. If none
+# does, take the solution of the nearest triangle as it is, with its negative fraction. Returns the number of the
+# triplet, the five fractions, and if a triangle contained the dot.
+function mendonca(p, V, list, mu_w)
+    best, gap, pick = (0.0, 0.0, 0.0), Inf, 0
+    for (k, t) in enumerate(list)
+        f = solve_three(p, V, t)
+        if all(x -> 0.0 <= x <= 1.0, f)
+            best, gap, pick = f, 0.0, k
+            break
+        end
+        g = triangle_gap(p, V, t, mu_w)
+        g <= gap && ((best, gap, pick) = (f, g, k))
+    end
+    F = zeros(5)
+    for m in 1:3
+        F[list[pick][m]] = best[m]
+    end
+    return (pick, F, gap == 0.0)
+end
+
+# ╔═╡ e686ece2-d81f-4171-bd16-439992b85a25
+# The list of this section: fatty tissue with contrast, bone or plaque with contrast, and the edge of the body.
+const LIST = ((2, 3, 4), (3, 4, 5), (1, 2, 3))
+
+# ╔═╡ e462b14c-fadf-4a73-a2af-8d78aa39485d
+function list_maps(im, V, list, mu_w)
+    F = zeros(size(im[1])..., 5)
+    for j in axes(F, 2), i in axes(F, 1)
+        F[i, j, :] .= mendonca((im[1][i, j], im[2][i, j]), V, list, mu_w)[2]
+    end
+    return F
+end
+
+# ╔═╡ e08b0821-548a-4986-ac36-63ea9461fb72
+# Noise of the two images, measured inside the water at the bottom of the patient: a table with the variance of each image
+# and, in the corner, how the two noises move together. Two separate scans share no photons, so there the corner is 0.
+const FLAT = [
+    CartesianIndex(i, j)
+    for i in 1:N_G
+    for j in 1:N_G
+    if hypot(voxel_cm(i), voxel_cm(j) + 2.8) < 1.1
+]
+
+# ╔═╡ 6f68682c-5b06-4be8-801d-fba072edb7c7
+function image_noise(im; linked::Bool, flat = FLAT)
+    v = [(im[1][I], im[2][I]) for I in flat]
+    m = map(k -> sum(x[k] for x in v) / length(v), (1, 2))
+    C = [
+        sum((x[k] - m[k]) * (x[n] - m[n]) for x in v) / (length(v) - 1)
+        for k in 1:2, n in 1:2
+    ]
+    linked || (C[1, 2] = C[2, 1] = 0.0)
+    return C
+end
+
+# ╔═╡ f27c412a-e399-43c5-bbe2-ea551077533b
+# The inverse of such a table, which is the weight of the two misfits (Eqs. 16 and 17).
+noise_weight(C) = [C[2, 2] -C[1, 2]; -C[2, 1] C[1, 1]] ./
+    (C[1, 1] * C[2, 2] - C[1, 2] * C[2, 1])
+
+# ╔═╡ 47e51081-5ea7-49c6-b1f9-e5ff8dac9854
+# The weight between each voxel and its right (1) and upper (2) neighbor: 1 in flat regions, `low` across an edge.
+# Edges are found in the two CT images before any decomposition: a step above 1.5 times the noise of one voxel, after
+# averaging 3 by 3 voxels.
+function neighbor_weights(im, C, low::Float64 = 0.002)
+    n_x, n_y = size(im[1])
+    s = (sqrt(C[1, 1]), sqrt(C[2, 2]))
+    # average of 3 by 3 voxels, so that noise is not mistaken for an edge
+    around(a, i, j) = sum(
+        a[clamp(i + p, 1, n_x), clamp(j + q, 1, n_y)]
+        for p in -1:1, q in -1:1
+    ) /
+        9.0
+    soft = map(a -> [around(a, i, j) for i in 1:n_x, j in 1:n_y], im)
+    E = fill(low, n_x, n_y, 2)
+    for j in 1:n_y, i in 1:n_x, h in 1:2
+        i2, j2 = i + (h == 1), j + (h == 2)
+        (i2 > n_x || j2 > n_y) && (E[i, j, h] = 0.0; continue)
+        flat = all(abs(soft[k][i, j] - soft[k][i2, j2]) < 1.5 * s[k] for k in 1:2)
+        flat && (E[i, j, h] = 1.0)
+    end
+    return E
+end
+
+# ╔═╡ 4cf5a2ed-7498-46af-b2ba-4667b7a556d7
+# Niu et al. (2014), Eq. (16): the maps of two materials that agree with the two CT images and with their neighbors.
+# Conjugate gradient, as in the paper. Returns the maps of every iteration, starting with the direct solution.
+function niu_two(im, V, a::Int, b::Int, beta::Float64, n_iter::Int)
+    C = image_noise(im; linked = false)
+    v = (C[1, 1], C[2, 2]) ./ 1.0e6
+    A = [1.0 + V[m][k] / 1000.0 for k in 1:2, m in (a, b)]
+    H = [sum(A[k, m] * A[k, n] / v[k] for k in 1:2) for m in 1:2, n in 1:2]
+    E = neighbor_weights(im, C)
+    function apply(X)
+        Y = similar(X)
+        for j in 1:N_G, i in 1:N_G, m in 1:2
+            Y[i, j, m] = H[m, 1] * X[i, j, 1] + H[m, 2] * X[i, j, 2]
+        end
+        for j in 1:N_G, i in 1:N_G, h in 1:2
+            w = beta * E[i, j, h]
+            w == 0.0 && continue
+            i2, j2 = i + (h == 1), j + (h == 2)
+            for m in 1:2
+                g = w * (X[i, j, m] - X[i2, j2, m])
+                Y[i, j, m] += g
+                Y[i2, j2, m] -= g
+            end
+        end
+        return Y
+    end
+    X = zeros(N_G, N_G, 2)
+    B = zeros(N_G, N_G, 2)
+    for j in 1:N_G, i in 1:N_G
+        p = (im[1][i, j], im[2][i, j])
+        X[i, j, :] .= solve_two(p, V, a, b)
+        for m in 1:2
+            B[i, j, m] = sum(A[k, m] * (1.0 + p[k] / 1000.0) / v[k] for k in 1:2)
+        end
+    end
+    maps = [copy(X)]
+    r = B .- apply(X)
+    q = copy(r)
+    rr = sum(r.^2)
+    for _ in 1:n_iter
+        Aq = apply(q)
+        s = rr / sum(q .* Aq)
+        X .+= s .* q
+        r .-= s .* Aq
+        r2 = sum(r.^2)
+        q .= r .+ (r2 / rr) .* q
+        rr = r2
+        push!(maps, copy(X))
+    end
+    return maps
+end
+
+# ╔═╡ a113bd27-71b7-4838-bba1-90e2d4120500
+# The same balance for the triplets of a list, in the spirit of Xue et al. (2017). In every round, each voxel takes the
+# triplet and the fractions (at least 0, sum 1) that agree best with its two CT numbers and with its four neighbors.
+# The noise of the two images is linked, so the misfit is measured with Eq. (17).
+function list_smooth(im, V, list, mu_w, beta::Float64, n_iter::Int; flat = FLAT)
+    C = image_noise(im; linked = true, flat)
+    n_x, n_y = size(im[1])
+    W = noise_weight(C)
+    E = neighbor_weights(im, C)
+    product(u, w) = u[1] * (W[1, 1] * w[1] + W[1, 2] * w[2]) +
+        u[2] * (W[2, 1] * w[1] + W[2, 2] * w[2])
+    F = list_maps(im, V, list, mu_w)
+    for j in 1:n_y, i in 1:n_x
+        # start with fractions that are allowed
+        f = clamp.(F[i, j, :], 0.0, 1.0)
+        F[i, j, :] .= f ./ sum(f)
+    end
+    # The lowest cost on the line from u to w, for the misfit and the pull `n` of the neighbors toward `g`.
+    function on_line(p, u, w, g, n)
+        e = V[w] .- V[u]
+        return clamp(
+            (product(e, p .- V[u]) + n * (g[w] - g[u] + 1.0)) / (product(e, e) + 2.0 * n),
+            0.0,
+            1.0,
+        )
+    end
+    function cost(p, f, g, n)
+        q = map(k -> sum(f[m] * V[m][k] for m in 1:5) - p[k], (1, 2))
+        return product(q, q) + n * sum((f .- g).^2)
+    end
+    rounds = [copy(F)]
+    for _ in 1:n_iter
+        for color in 0:1, j in 1:n_y, i in 1:n_x
+            (i + j) % 2 == color || continue
+            p = (im[1][i, j], im[2][i, j])
+            n, g = 0.0, zeros(5)
+            for (i2, j2, w) in (
+                    (i + 1, j, E[i, j, 1]),
+                    (i - 1, j, i > 1 ? E[i - 1, j, 1] : 0.0),
+                    (i, j + 1, E[i, j, 2]),
+                    (i, j - 1, j > 1 ? E[i, j - 1, 2] : 0.0),
+                )
+                w > 0.0 || continue
+                n += beta * w
+                g .+= beta * w .* F[i2, j2, :]
+            end
+            n > 0.0 && (g ./= n)
+            best, low = F[i, j, :], Inf
+            for (a, b, c) in list
+                # inside the triangle: two unknowns, x and y, along two sides
+                e1, e2, q = V[b] .- V[a], V[c] .- V[a], p .- V[a]
+                h11, h22 = product(e1, e1) + 2.0 * n, product(e2, e2) + 2.0 * n
+                h12 = product(e1, e2) + n
+                r1 = product(e1, q) + n * (g[b] - g[a] + 1.0)
+                r2 = product(e2, q) + n * (g[c] - g[a] + 1.0)
+                det = h11 * h22 - h12^2
+                x, y = (r1 * h22 - r2 * h12) / det, (h11 * r2 - h12 * r1) / det
+                tries = if x >= 0.0 && y >= 0.0 && x + y <= 1.0
+                    [((a, 1.0 - x - y), (b, x), (c, y))]
+                else
+                    # on a side of the triangle
+                    on_side(u, w, z, s) = ((u, 1.0 - s), (w, s), (z, 0.0))
+                    [
+                        on_side(u, w, z, on_line(p, u, w, g, n))
+                        for (u, w, z) in ((a, b, c), (b, c, a), (c, a, b))
+                    ]
+                end
+                for t in tries
+                    f = zeros(5)
+                    for (m, x_m) in t
+                        f[m] = x_m
+                    end
+                    z = cost(p, f, g, n)
+                    z < low && ((best, low) = (f, z))
+                end
+            end
+            F[i, j, :] .= best
+        end
+        push!(rounds, copy(F))
+    end
+    return rounds
+end
+
+# ╔═╡ 80ebdbc5-7506-4260-971d-6835fc9972e7
+# The chest: one slice of the XCAT phantom, scanned like the disk (scripts/generate_chest.jl). The blood holds 12 mg/mL of
+# iodine, and a calcified plaque lies on the wall of the aorta. The images are solved with the list of Section 5. The
+# water corner is replaced by soft tissue, because most of a chest is soft tissue and not water.
+CHEST = let
+    c = include(joinpath(@__DIR__, "data", "chest.jl"))
+    decode(t) = begin
+        s = codeunits(t.s)
+        [
+            t.vmin +
+                (t.vmax - t.vmin) *
+                    (
+                        64 * b64_val(s[2 * (i + t.nx * (j - 1)) - 1]) +
+                            b64_val(s[2 * (i + t.nx * (j - 1))])
+                    ) /
+                    4095.0
+            for i in 1:t.nx, j in 1:t.ny
+        ]
+    end
+    kvp, kev = map(decode, c.kvp), map(decode, c.kev)
+    n_x, n_y = size(kvp[1])
+    label = reshape([b64_val(b) for b in codeunits(c.label)], n_x, n_y)
+    x_cm(i) = c.h * (i - 0.5 - n_x / 2)
+    y_cm(j) = c.h * (j - 0.5 - n_y / 2)
+    # The voxels of one label whose neighbors, up to `m` voxels away, have the same label.
+    inside(l, m) = [
+        I
+        for I in findall(==(l), label)
+        if all(label[I + CartesianIndex(a, b)] == l for a in -m:m, b in -m:m)
+    ]
+    d, (V, mu_w) = SEC3B_DATA, kev_corners(SEC3B_DATA)
+    e = map(k -> argmin(abs.(decode_vec(d.E) .- k)), KEV)
+    f_i = 0.04 ./
+        map(k -> decode_vec(d.mu_water)[k], e) .*
+        map(k -> decode_vec(d.mu_i_mass)[k], e)
+    soft = c.soft
+    U = [V[1], V[2], soft, Tuple(soft .+ 1000.0 .* f_i), V[5]]
+    flat = inside(8, 2)
+    aorta = [
+        I
+        for I in inside(7, 2)
+        if hypot(x_cm(I[1]) - c.aorta[1], y_cm(I[2]) - c.aorta[2]) < c.aorta[3]
+    ]
+    (;
+        kvp,
+        kev,
+        label,
+        h = c.h,
+        x_cm,
+        y_cm,
+        place = c.aorta,
+        aorta,
+        plaque = inside(10, 2),
+        U,
+        list = list_maps(kev, U, LIST, mu_w),
+        smooth = last(list_smooth(kev, U, LIST, mu_w, 30.0, 12; flat)),
+    )
+end;
+
+# ╔═╡ 9c21a502-74c7-41f0-91c5-2c9b14693036
+# All results of Section 5, computed once. Patient 1 has the calcium rod, patient 2 also the iodine rod, and patient 3
+# also the fatty rod.
+SEC5 = let
+    V = mix_corners(SEC3B_DATA)       # corners in the kVp images
+    U, mu_w = kev_corners(SEC3B_DATA) # corners in the keV images
+    maps, kev = kev_images(SEC3B_DATA, 3)
+    im = [two_images(SEC3B_DATA, n) for n in 1:3]
+    direct = [zeros(N_G, N_G, 2) for _ in 1:2] # two materials, patients 1 and 2
+    three = zeros(N_G, N_G, 5)                 # three materials, patient 3
+    for j in 1:N_G, i in 1:N_G
+        for n in 1:2
+            direct[n][i, j, :] .= solve_two((im[n][1][i, j], im[n][2][i, j]), V, 3, 5)
+        end
+        three[i, j, 3:5] .= solve_three((im[3][1][i, j], im[3][2][i, j]), V, (3, 4, 5))
+    end
+    in_rod(q) = [
+        CartesianIndex(i, j)
+        for j in 1:N_G
+        for i in 1:N_G
+        if hypot(voxel_cm(i) - RODS[q].x, voxel_cm(j) - RODS[q].y) < 1.1
+    ]
+    in_water = [
+        CartesianIndex(i, j)
+        for j in 1:N_G
+        for i in 1:N_G
+        if hypot(voxel_cm(i), voxel_cm(j) + 2.8) < 1.1
+    ]
+    rods = [in_rod(q) for q in 1:3]
+    # The two CT numbers of rod q in patient n, averaged over the rod.
+    dot(n, q) = Tuple(sum(im[n][k][I] for I in rods[q]) / length(rods[q]) for k in 1:2)
+    kev_dot(q) = Tuple(sum(kev[k][I] for I in rods[q]) / length(rods[q]) for k in 1:2)
+    voxel(I) = (kev[1][I], kev[2][I])
+    # Voxels of the fatty rod that lie in the triangle with contrast and also in the triangle with calcium.
+    is_in(I, t) = all(x -> 0.0 <= x <= 1.0, solve_three(voxel(I), U, t))
+    both = [I for I in rods[3] if is_in(I, (2, 3, 4)) && is_in(I, (2, 3, 5))]
+    middle = Tuple(sum(kev[k][I] for I in both) / length(both) for k in 1:2)
+    (;
+        V,
+        im,
+        direct,
+        three,
+        rods,
+        in_water,
+        dot,
+        U,
+        mu_w,
+        maps,
+        kev,
+        kev_dot,
+        voxel,
+        typical = both[argmin([hypot((voxel(I) .- middle)...) for I in both])],
+        list = list_maps(kev, U, LIST, mu_w),
+        calcium_first = list_maps(kev, U, ((2, 3, 5), LIST...), mu_w),
+        smooth = last(list_smooth(kev, U, LIST, mu_w, 30.0, 25)),
+        niu = niu_two(im[1], V, 3, 5, 1.0e4, 24),
+        truth = true_maps(3),
+    )
+end;
+
+# ╔═╡ 1eff81fd-92f8-4102-b8a6-88d9b826c57a
+md"""
+### Section 5: Animations
+"""
+
+# ╔═╡ 93c80a94-fc84-4c18-b004-907b67e9a3af
+# Drawing for Section 5. The part of a polygon that lies inside a box (left, right, bottom, top).
+function clip_poly(pts, l::Float64, r::Float64, b::Float64, t::Float64)
+    for (k, lim, s) in ((1, l, 1.0), (1, r, -1.0), (2, b, 1.0), (2, t, -1.0))
+        out = Tuple{Float64, Float64}[]
+        for i in eachindex(pts)
+            p, q = pts[i], pts[mod1(i + 1, length(pts))]
+            dp, dq = s * (p[k] - lim), s * (q[k] - lim)
+            dp >= 0.0 && push!(out, p)
+            if dp * dq < 0.0
+                u = dp / (dp - dq)
+                push!(out, (p[1] + u * (q[1] - p[1]), p[2] + u * (q[2] - p[2])))
+            end
+        end
+        pts = out
+        isempty(pts) && break
+    end
+    return pts
+end
+
+# ╔═╡ 11682ef7-dc92-476a-9511-ef5b71008f5f
+# The plot with one CT number on each axis. `box` is its place in pixels (left, right, bottom, top). Returns the
+# functions from CT numbers to pixels.
+function put_plane!(
+    ax::Axis,
+    box,
+    x_lim,
+    y_lim,
+    x_ticks,
+    y_ticks,
+    draw::Bool;
+    scans = ("80 kVp", "140 kVp"),
+)
+    l, r, b, t = box
+    fx(v) = l + (r - l) * (v - x_lim[1]) / (x_lim[2] - x_lim[1])
+    fy(v) = b + (t - b) * (v - y_lim[1]) / (y_lim[2] - y_lim[1])
+    if draw
+        poly!(
+            ax,
+            box_pts(l, r, b, t);
+            color = "#f8fafc",
+            strokecolor = FIG_STYLE.gray_light,
+            strokewidth = 2,
+        )
+        for v in x_ticks
+            put_text!(
+                ax,
+                fx(v),
+                b - 22.0,
+                @sprintf("%d", v),
+                FIG_STYLE.text,
+                23;
+                bold = false,
+            )
+        end
+        for v in y_ticks
+            put_text!(
+                ax,
+                l - 36.0,
+                fy(v),
+                @sprintf("%d", v),
+                FIG_STYLE.text,
+                23;
+                bold = false,
+            )
+        end
+        put_text!(
+            ax,
+            0.5 * (l + r),
+            b - 58.0,
+            "CT Number at " * scans[1] * " (HU)",
+            FIG_STYLE.ray,
+            26,
+        )
+        text!(
+            ax,
+            l - 88.0,
+            0.5 * (b + t);
+            text = "CT Number at " * scans[2] * " (HU)",
+            align = (:center, :center),
+            rotation = 0.5 * pi,
+            fontsize = 26,
+            font = :bold,
+            color = FIG_STYLE.bin3,
+        )
+    end
+    return (fx, fy)
+end
+
+# ╔═╡ ea011b0a-e3a7-4d2f-809b-2df47a825fd5
+# A triangle of three materials, cut at the edges of the plot.
+function put_triangle!(ax::Axis, box, fx, fy, V, t, col::String, alpha::Float64, width::Int)
+    pts = clip_poly([(fx(V[m][1]), fy(V[m][2])) for m in t], box...)
+    length(pts) > 2 &&
+        poly!(ax, pts; color = (col, alpha), strokecolor = col, strokewidth = width)
+    return nothing
+end
+
+# ╔═╡ f94ff676-0cdf-4bdc-ae2c-a46896265513
+# Fractions as bars, one row each. Negative fractions go left from the zero line, in red. `full` is the length of 1.
+function put_bars!(
+    ax::Axis,
+    x::Float64,
+    y::Float64,
+    full::Float64,
+    rows;
+    gap::Float64 = 46.0,
+)
+    for (i, (name, f, col)) in enumerate(rows)
+        y0 = y - gap * (i - 1)
+        put_text!(ax, x, y0, name, col, 27; left = true)
+        x0 = x + 175.0
+        neg = f < -0.0051
+        abs(f) > 0.002 &&
+            poly!(
+                ax,
+                box_pts(
+                    min(x0, x0 + full * f),
+                    max(x0, x0 + full * f),
+                    y0 - 14.0,
+                    y0 + 14.0,
+                );
+                color = neg ? FIG_STYLE.danger : col,
+                strokewidth = 0,
+            )
+        lines!(ax, [x0, x0], [y0 - 20.0, y0 + 20.0]; color = FIG_STYLE.spine, linewidth = 2)
+        put_text!(
+            ax,
+            x0 + full + 22.0,
+            y0,
+            @sprintf("%.2f", abs(f) < 0.005 ? 0.0 : f),
+            neg ? FIG_STYLE.danger : FIG_STYLE.text,
+            28;
+            left = true,
+        )
+    end
+    return nothing
+end
+
+# ╔═╡ b2fa6fa0-377d-43a6-a424-9d6baefebc46
+# An image of the patient at a fixed place, with a frame.
+function put_image!(
+    fig::Figure,
+    ax::Axis,
+    l::Int,
+    b::Int,
+    size::Int,
+    M,
+    map_,
+    range,
+    col::String,
+)
+    im_ax = stage_axis(fig, l, l + size, b, b + size, (0.5, N_G + 0.5), (0.5, N_G + 0.5))
+    g = Float64[i for i in 1:N_G]
+    heatmap!(im_ax, g, g, M; colormap = map_, colorrange = range)
+    lines!(
+        ax,
+        Float64[l, l + size, l + size, l, l],
+        Float64[b, b, b + size, b + size, b];
+        color = col,
+        linewidth = 3,
+    )
+    return im_ax
+end
+
+# ╔═╡ 0de6379b-e5c4-4676-92d8-4c5b0c6bcdf9
+# From two CT images to dots. Step 1: a voxel moves through the patient, and its two CT numbers give one dot. Step 2: the
+# dots of all voxels.
+function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    box = (590.0, 1180.0, 110.0, 700.0)
+    fx, fy = put_plane!(
+        ax,
+        box,
+        (-1150.0, 550.0),
+        (-1150.0, 400.0),
+        (-1000, -500, 0, 500),
+        (-1000, -500, 0),
+        layer === :base,
+    )
+    im = s.im[1]
+    places = ((60, 410), (60, 45))
+    names = ("80 kVp Image", "140 kVp Image")
+    cols = (FIG_STYLE.ray, FIG_STYLE.bin3)
+    if layer === :base
+        for k in 1:2
+            put_image!(
+                fig,
+                ax,
+                places[k][1],
+                places[k][2],
+                290,
+                im[k],
+                :grays,
+                (-300.0, 450.0),
+                cols[k],
+            )
+            put_text!(ax, 205.0, places[k][2] + 312.0, names[k], cols[k], 27)
+        end
+        return fig
+    end
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            ("1. One Voxel, Two CT Numbers, One Dot", "2. Every Voxel Is a Dot")[step_no],
+            (
+                "The same voxel is found in both images. Its two CT numbers say where its dot goes.",
+                "Voxels with the same content land in the same place. Noise spreads them a little.",
+            )[step_no],
+            step_no,
+            2,
+        )
+        return fig
+    end
+    j = N_G ÷ 2
+    if step_no == 1
+        i = clamp(round(Int, 2 + (N_G - 14) * v), 1, N_G)
+        trail = [(-1.0e3, -1.0e3)] # one dot where several would lie on each other
+        for q in 2:i
+            p = (fx(im[1][q, j]), fy(im[2][q, j]))
+            all(o -> hypot((o .- p)...) > 5.0, trail) && push!(trail, p)
+        end
+        length(trail) > 1 &&
+            scatter!(
+                ax,
+                first.(trail[2:end]),
+                last.(trail[2:end]);
+                color = FIG_STYLE.muted,
+                markersize = 13,
+            )
+        for k in 1:2
+            x = places[k][1] + 290.0 * (i - 0.5) / N_G
+            y = places[k][2] + 290.0 * (j - 0.5) / N_G
+            lines!(
+                ax,
+                [x - 9, x + 9, x + 9, x - 9, x - 9],
+                [y - 9, y - 9, y + 9, y + 9, y - 9];
+                color = "#facc15",
+                linewidth = 5,
+            )
+            put_text!(
+                ax,
+                360.0,
+                places[k][2] + 165.0,
+                @sprintf("%d HU", round(Int, im[k][i, j])),
+                cols[k],
+                28;
+                left = true,
+            )
+        end
+        x, y = fx(im[1][i, j]), fy(im[2][i, j])
+        lines!(ax, [x, x], [box[3], y]; color = cols[1], linewidth = 3)
+        lines!(ax, [box[1], x], [y, y]; color = cols[2], linewidth = 3)
+        scatter!(
+            ax,
+            [x],
+            [y];
+            color = "#facc15",
+            strokecolor = FIG_STYLE.text,
+            strokewidth = 2,
+            markersize = 26,
+        )
+    else
+        n = round(Int, N_G * v)
+        xs, ys = Float64[], Float64[]
+        for q in (n - N_G ÷ 8 + 1):n, p in 1:N_G
+            # only the new voxels: the animation keeps the earlier ones
+            (p + (im[1][p, q] < -950.0 ? 3 * q : q)) % (im[1][p, q] < -950.0 ? 12 : 2) ==
+                0 || continue
+            push!(xs, fx(im[1][p, q]))
+            push!(ys, fy(im[2][p, q]))
+        end
+        scatter!(ax, xs, ys; color = (FIG_STYLE.gray_dark, 0.45), markersize = 9)
+        if v > 0.99
+            put_text!(
+                ax,
+                fx(-1000.0) + 25.0,
+                fy(-1000.0),
+                "Air",
+                FIG_STYLE.text,
+                28;
+                left = true,
+            )
+            put_text!(ax, fx(0.0) - 62.0, fy(45.0), "Water", FIG_STYLE.water, 28)
+            put_text!(ax, fx(290.0), fy(265.0), "Calcium Rod", FIG_STYLE.calcium, 28)
+            put_text!(
+                ax,
+                fx(-460.0),
+                fy(-640.0),
+                "Edge of the Body:",
+                FIG_STYLE.subtitle,
+                25;
+                left = true,
+            )
+            put_text!(
+                ax,
+                fx(-460.0),
+                fy(-730.0),
+                "Part Air, Part Water",
+                FIG_STYLE.subtitle,
+                25;
+                left = true,
+            )
+        end
+    end
+    return fig
+end
+
+# ╔═╡ a94362ef-dc71-4ac1-96dd-d636f9bdde84
+# Two materials (Eq. 12). Step 1: walk from air to the dot of the calcium rod, first toward water, then toward calcium.
+# Step 2: the maps of all voxels. Step 3: the same walk for the iodine rod, which the two materials cannot describe.
+function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    box = (130.0, 690.0, 110.0, 700.0)
+    fx, fy = put_plane!(
+        ax,
+        box,
+        (-1150.0, 850.0),
+        (-1150.0, 400.0),
+        (-1000, -500, 0, 500),
+        (-1000, -500, 0),
+        layer === :base,
+    )
+    if layer === :base
+        scatter!(
+            ax,
+            [fx(-1000.0), fx(0.0)],
+            [fy(-1000.0), fy(0.0)];
+            color = FIG_STYLE.muted,
+            markersize = 20,
+        )
+        put_text!(
+            ax,
+            fx(-1000.0) + 20.0,
+            fy(-1000.0) - 14.0,
+            "Air: No Attenuation",
+            FIG_STYLE.subtitle,
+            25;
+            left = true,
+        )
+        put_text!(ax, fx(0.0) - 80.0, fy(0.0) + 22.0, "Pure Water", FIG_STYLE.water, 25)
+        return fig
+    end
+    target = step_no == 3 ? s.dot(2, 2) : s.dot(1, 1)
+    f_w, f_c = solve_two(target, s.V, 3, 5)
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Walk Toward Water, Then Toward Calcium",
+                "2. Do It for Every Voxel",
+                "3. After the Contrast Injection, the Walk Goes Wrong",
+            )[step_no],
+            (
+                "Each fraction says how far to walk. Together the two walks must end on the dot.",
+                "Each voxel gets its own two fractions, and the two maps appear.",
+                "Iodine is not one of the two materials, so the walk uses calcium to reach its dot.",
+            )[step_no],
+            step_no,
+            3,
+        )
+        scatter!(
+            ax,
+            [fx(target[1])],
+            [fy(target[2])];
+            color = step_no == 3 ? FIG_STYLE.iodine : FIG_STYLE.calcium,
+            markersize = 30,
+        )
+        put_text!(
+            ax,
+            fx(target[1]) + (step_no == 3 ? -75.0 : -30.0),
+            fy(target[2]) + 38.0,
+            step_no == 3 ? "Dot of the Iodine Rod" : "Dot of the Calcium Rod",
+            step_no == 3 ? FIG_STYLE.iodine : FIG_STYLE.calcium,
+            26,
+        )
+        if step_no == 2
+            for (k, name, col) in (
+                    (1, "Water Map", FIG_STYLE.water),
+                    (2, "Calcium Map", FIG_STYLE.calcium),
+                )
+                put_text!(ax, k == 1 ? 830.0 : 1070.0, 640.0, name, col, 28)
+            end
+            put_text!(
+                ax,
+                730.0,
+                300.0,
+                "Inside the Rod (True Value)",
+                FIG_STYLE.text,
+                28;
+                left = true,
+            )
+            put_text!(
+                ax,
+                730.0,
+                250.0,
+                @sprintf("Water %.2f (0.95)", f_w),
+                FIG_STYLE.water,
+                28;
+                left = true,
+            )
+            put_text!(
+                ax,
+                730.0,
+                205.0,
+                @sprintf("Calcium %.3f (0.050)", f_c),
+                FIG_STYLE.calcium,
+                28;
+                left = true,
+            )
+        else
+            put_text!(
+                ax,
+                730.0,
+                640.0,
+                "Two Images, Two Fractions",
+                FIG_STYLE.text,
+                30;
+                left = true,
+            )
+            put_text!(
+                ax,
+                955.0,
+                580.0,
+                L"\mu_1 = f_w\,\mu_{w,1} + f_{Ca}\,\mu_{Ca,1}",
+                FIG_STYLE.ray,
+                36,
+            )
+            put_text!(
+                ax,
+                955.0,
+                520.0,
+                L"\mu_2 = f_w\,\mu_{w,2} + f_{Ca}\,\mu_{Ca,2}",
+                FIG_STYLE.bin3,
+                36,
+            )
+        end
+        return fig
+    end
+
+    # The two walks. In step 2 they are complete.
+    u = step_no == 2 ? 1.0 : v
+    a = f_w * clamp(u / 0.4, 0.0, 1.0)
+    c = f_c * clamp((u - 0.45) / 0.35, 0.0, 1.0)
+    p1 = (-1000.0 + 1000.0 * a, -1000.0 + 1000.0 * a)
+    p2 = (p1[1] + c * (1000.0 + s.V[5][1]), p1[2] + c * (1000.0 + s.V[5][2]))
+    a > 0.08 &&
+        put_arrow!(ax, fx(-1000.0), fy(-1000.0), fx(p1[1]), fy(p1[2]), FIG_STYLE.water)
+    hypot(fx(p2[1]) - fx(p1[1]), fy(p2[2]) - fy(p1[2])) > 24.0 &&
+        put_arrow!(ax, fx(p1[1]), fy(p1[2]), fx(p2[1]), fy(p2[2]), FIG_STYLE.calcium)
+    if step_no == 2
+        n = max(round(Int, N_G * v), 1)
+        for (k, l, col, top) in (
+                (1, 725, FIG_STYLE.water, 1.0),
+                (2, 965, FIG_STYLE.calcium, 0.055),
+            )
+            M = [q > N_G - n ? s.direct[1][p, q, k] : 0.0 for p in 1:N_G, q in 1:N_G]
+            put_image!(fig, ax, l, 400, 215, M, ["#ffffff", col], (0.0, top), col)
+        end
+    else
+        rows = Tuple{
+            String,
+            Float64,
+            String,
+        }[("Water", a, FIG_STYLE.water), ("Calcium", c, FIG_STYLE.calcium)]
+        u >= 0.85 && push!(rows, ("Sum", a + c, FIG_STYLE.gray_dark))
+        put_bars!(ax, 730.0, 430.0, 170.0, rows; gap = 52.0)
+        if u >= 0.85
+            if step_no == 1
+                put_text!(
+                    ax,
+                    730.0,
+                    250.0,
+                    "The Sum Is Close to 1.",
+                    FIG_STYLE.answer,
+                    30;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    730.0,
+                    205.0,
+                    "Nothing is missing.",
+                    FIG_STYLE.answer,
+                    27;
+                    left = true,
+                )
+            else
+                put_text!(
+                    ax,
+                    730.0,
+                    250.0,
+                    "This Calcium Does Not Exist.",
+                    FIG_STYLE.danger,
+                    30;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    730.0,
+                    205.0,
+                    "The sum gives it away: it is not 1.",
+                    FIG_STYLE.danger,
+                    27;
+                    left = true,
+                )
+            end
+        end
+    end
+    return fig
+end
+
+# ╔═╡ c2cf2a82-bfe7-4f56-8131-287c1d0eb832
+# Three materials (Eq. 13). Step 1: the triangle of water, contrast, and calcium, and the same triangle stretched. Step 2:
+# every fraction is a share of the area. Step 3: the iodine rod. Step 4: fatty tissue, which is not in the triangle.
+function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    layer === :base && return fig
+    box = (130.0, 690.0, 110.0, 700.0)
+    mats = (3, 4, 5)
+    cols = MIX.colors
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Three Materials Make a Triangle",
+                "2. Each Fraction Is a Share of the Area",
+                "3. The Iodine Rod, Solved",
+                "4. Fatty Tissue Does Not Fit",
+            )[step_no],
+            (
+                "The true triangle is thin. Stretching the picture does not change any share of its area.",
+                "The colored part opposite a corner is the fraction of that corner. All parts add up to 1.",
+                "The third rule removed the false calcium. The dot sits between water and contrast.",
+                "This dot falls outside, so one fraction becomes negative. That is the warning sign.",
+            )[step_no],
+            step_no,
+            4,
+        )
+        if step_no == 1
+            put_text!(
+                ax,
+                760.0,
+                620.0,
+                "Rule 1: The 80 kVp Image",
+                FIG_STYLE.ray,
+                29;
+                left = true,
+            )
+            put_text!(
+                ax,
+                760.0,
+                560.0,
+                "Rule 2: The 140 kVp Image",
+                FIG_STYLE.bin3,
+                29;
+                left = true,
+            )
+            put_text!(
+                ax,
+                760.0,
+                500.0,
+                "Rule 3: Fractions Add Up to 1",
+                FIG_STYLE.answer,
+                29;
+                left = true,
+            )
+            put_text!(ax, 965.0, 425.0, L"f_w + f_K + f_{Ca} = 1", FIG_STYLE.answer, 42)
+            put_text!(
+                ax,
+                760.0,
+                330.0,
+                "Three rules, three fractions.",
+                FIG_STYLE.text,
+                28;
+                left = true,
+            )
+            put_text!(
+                ax,
+                760.0,
+                285.0,
+                "Contrast (K) is water with",
+                FIG_STYLE.iodine,
+                27;
+                left = true,
+            )
+            put_text!(
+                ax,
+                760.0,
+                245.0,
+                "40 mg/mL of iodine.",
+                FIG_STYLE.iodine,
+                27;
+                left = true,
+            )
+        else
+            put_text!(
+                ax,
+                730.0,
+                620.0,
+                (
+                    "",
+                    "Move the Dot",
+                    "Dot of the Iodine Rod",
+                    "Dot of the Fatty Rod",
+                )[step_no],
+                (FIG_STYLE.text, FIG_STYLE.text, FIG_STYLE.iodine, cols[2])[step_no],
+                31;
+                left = true,
+            )
+        end
+        if step_no == 3
+            put_text!(ax, 730.0, 290.0, "False Calcium", FIG_STYLE.text, 28; left = true)
+            put_text!(
+                ax,
+                730.0,
+                245.0,
+                @sprintf("Two Materials: %.3f", solve_two(s.dot(2, 2), s.V, 3, 5)[2]),
+                FIG_STYLE.danger,
+                28;
+                left = true,
+            )
+            put_text!(
+                ax,
+                730.0,
+                200.0,
+                @sprintf("Three Materials: %.3f", solve_three(s.dot(2, 2), s.V, mats)[3]),
+                FIG_STYLE.answer,
+                28;
+                left = true,
+            )
+        elseif step_no == 4
+            put_text!(ax, 730.0, 290.0, "The Rod Is Half Fat.", cols[2], 30; left = true)
+            put_text!(
+                ax,
+                730.0,
+                245.0,
+                "Fat is not one of the three materials,",
+                FIG_STYLE.text,
+                26;
+                left = true,
+            )
+            put_text!(
+                ax,
+                730.0,
+                207.0,
+                "so this method cannot report it.",
+                FIG_STYLE.text,
+                26;
+                left = true,
+            )
+        end
+        return fig
+    end
+
+    # Corners: from their true places in the plot (u = 0) to an easy triangle (u = 1).
+    u = step_no == 1 ? clamp((v - 0.35) / 0.5, 0.0, 1.0) : 1.0
+    fx, fy = put_plane!(
+        ax,
+        box,
+        (-500.0, 8000.0),
+        (-400.0, 3600.0),
+        (0, 2000, 4000, 6000),
+        (0, 1000, 2000, 3000),
+        u == 0.0,
+    )
+    easy = ((150.0, 120.0), (670.0, 120.0), (410.0, 670.0))
+    q = [
+        (
+            (1.0 - u) * fx(s.V[mats[m]][1]) + u * easy[m][1],
+            (1.0 - u) * fy(s.V[mats[m]][2]) + u * easy[m][2],
+        )
+        for m in 1:3
+    ]
+    poly!(
+        ax,
+        q;
+        color = ("#e2e8f0", 0.7),
+        strokecolor = FIG_STYLE.gray_dark,
+        strokewidth = 3,
+    )
+    if step_no > 1
+        f = if step_no == 2
+            stops = (
+                (1 / 3, 1 / 3, 1 / 3),
+                (0.15, 0.7, 0.15),
+                (0.15, 0.15, 0.7),
+                (0.7, 0.2, 0.1),
+            )
+            k = min(floor(Int, 3.0 * v), 2) + 1
+            w = clamp(1.5 * (3.0 * v - (k - 1)), 0.0, 1.0)
+            Tuple((1.0 - w) * stops[k][m] + w * stops[k + 1][m] for m in 1:3)
+        else
+            solve_three(step_no == 3 ? s.dot(2, 2) : s.dot(3, 3), s.V, mats)
+        end
+        p = (sum(f[m] * q[m][1] for m in 1:3), sum(f[m] * q[m][2] for m in 1:3))
+        for m in 1:3
+            a, b = q[mod1(m + 1, 3)], q[mod1(m + 2, 3)]
+            f[m] > 0.004 &&
+                poly!(
+                    ax,
+                    [p, a, b];
+                    color = (cols[mats[m]], 0.45),
+                    strokecolor = :white,
+                    strokewidth = 2,
+                )
+        end
+        scatter!(
+            ax,
+            [p[1]],
+            [p[2]];
+            color = step_no == 4 ? cols[2] : "#facc15",
+            strokecolor = FIG_STYLE.text,
+            strokewidth = 3,
+            markersize = 28,
+        )
+        rows = [(MIX.names[mats[m]], f[m], cols[mats[m]]) for m in 1:3]
+        put_bars!(
+            ax,
+            730.0,
+            550.0,
+            170.0,
+            vcat(rows, [("Sum", sum(f), FIG_STYLE.gray_dark)]);
+            gap = 52.0,
+        )
+    end
+    put_text!(ax, q[1][1] + 10.0 - 40.0 * u, q[1][2] - 32.0, "Water", cols[3], 29)
+    put_text!(
+        ax,
+        q[2][1] - 20.0 * u + 30.0 * (1.0 - u),
+        q[2][2] - 32.0,
+        "Contrast",
+        cols[4],
+        29,
+    )
+    put_text!(ax, q[3][1] - 45.0 * (1.0 - u), q[3][2] + 30.0, "Calcium", cols[5], 29)
+    return fig
+end
+
+# ╔═╡ 8a1efb6d-7785-48a8-815b-e274f99f45b8
+# From kVp to keV (Eq. 14). Step 1: the CT number of the contrast drifts in a beam with many energies, and stays fixed at
+# one energy. Step 2: the water map and the iodine map of Section 4. Step 3: the maps give images at 70 and 140 keV.
+# Step 4: three materials, solved from the kVp images and from the keV images.
+function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    layer === :base && return fig
+    c_lo, c_one = FIG_STYLE.ray, FIG_STYLE.answer
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Many Energies: The Value Drifts",
+                "2. Solve Each Ray for Water and Iodine",
+                "3. The Two Maps Give an Image at Any Energy",
+                "4. Did It Help?",
+            )[step_no],
+            (
+                "Low energies fade first, so the same contrast looks weaker deeper in the patient.",
+                "This is Section 4. Every energy is part of its model, so the drift is taken into account.",
+                "Multiply each map by the attenuation of its material at that energy, and add (Eq. 14).",
+                "Three materials (Eq. 13), solved once from the kVp images and once from the keV images.",
+            )[step_no],
+            step_no,
+            4,
+        )
+    end
+
+    if step_no == 1
+        tb = scan_tables(d)
+        x0, px, cm = 190.0, 25.0, 20.0
+        fx(z) = x0 + px * z
+        fy(h) = 110.0 + 340.0 * h / 3000.0
+        E, mu = decode_vec(d.E), mix_tables(d)
+        S1 = decode_mat18(d.dect_S)[1, :]
+        value(z) = begin
+            # CT number of the contrast for the photons that are left behind z cm of water
+            q = S1 .* exp.(-z .* mu[3])
+            1000.0 * (sum(q .* mu[4]) / sum(q .* mu[3]) - 1.0)
+        end
+        one = s.U[4][1]
+        if layer === :still
+            put_tube!(ax, 20.0, 130.0, 530.0, 740.0, "Tube")
+            put_slabs!(ax, ((cm, :water),), x0, px, 530.0, 740.0)
+            put_text!(ax, 720.0, 687.0, "80 kVp: Many Energies", c_lo, 29; left = true)
+            put_text!(ax, 720.0, 582.0, "70 keV: One Energy", c_one, 29; left = true)
+            lines!(
+                ax,
+                [x0, x0, fx(cm)],
+                [450.0, 110.0, 110.0];
+                color = FIG_STYLE.spine,
+                linewidth = 3,
+            )
+            for z in (0, 5, 10, 15, 20)
+                put_text!(ax, fx(z), 84.0, string(z), FIG_STYLE.text, 24; bold = false)
+            end
+            for h in (0, 1000, 2000, 3000)
+                put_text!(ax, x0 - 45.0, fy(h), string(h), FIG_STYLE.text, 24; bold = false)
+            end
+            put_text!(
+                ax,
+                fx(0.5 * cm),
+                40.0,
+                "Water the Beam Has Crossed (cm)",
+                FIG_STYLE.water,
+                27,
+            )
+            text!(
+                ax,
+                78.0,
+                280.0;
+                text = "CT Number of Contrast (HU)",
+                align = (:center, :center),
+                rotation = 0.5 * pi,
+                fontsize = 26,
+                font = :bold,
+                color = FIG_STYLE.iodine,
+            )
+            return fig
+        end
+        z = cm * clamp(v / 0.85, 0.0, 1.0)
+        S_one = zeros(length(tb.S1))
+        e = argmin(abs.(tb.mw .- s.mu_w[1])) # 70 keV
+        S_one[e] = 1.0
+        put_beam!(ax, tb.S1, tb, ((cm, :water),), 130.0, x0, px, fx(z), 687.0, 45.0, c_lo)
+        put_beam!(ax, S_one, tb, ((cm, :water),), 130.0, x0, px, fx(z), 582.0, 45.0, c_one)
+        zs = [z * j / 40.0 for j in 0:40]
+        lines!(ax, fx.(zs), fy.(value.(zs)); color = c_lo, linewidth = 7)
+        lines!(ax, fx.(zs), fy.(fill(one, 41)); color = c_one, linewidth = 7)
+        scatter!(
+            ax,
+            [fx(z), fx(z)],
+            [fy(value(z)), fy(one)];
+            color = [c_lo, c_one],
+            markersize = 22,
+        )
+        put_text!(
+            ax,
+            760.0,
+            380.0,
+            @sprintf("80 kVp: %s HU", commas(value(z))),
+            c_lo,
+            34;
+            left = true,
+        )
+        put_text!(
+            ax,
+            760.0,
+            335.0,
+            "It changes with depth.",
+            FIG_STYLE.text,
+            26;
+            left = true,
+        )
+        put_text!(
+            ax,
+            760.0,
+            240.0,
+            @sprintf("70 keV: %s HU", commas(one)),
+            c_one,
+            34;
+            left = true,
+        )
+        put_text!(
+            ax,
+            760.0,
+            195.0,
+            "It is the same everywhere.",
+            FIG_STYLE.text,
+            26;
+            left = true,
+        )
+        return fig
+    end
+
+    if step_no == 2 || step_no == 3
+        iodine = "#9333ea"
+        tile, y_top, y_low = 270, 400, 60
+        if layer === :still
+            put_text!(ax, 165.0, y_top + tile + 28.0, "Water Map", FIG_STYLE.water, 30)
+            put_text!(ax, 165.0, y_low + tile + 28.0, "Iodine Map", iodine, 30)
+            if step_no == 2
+                put_text!(
+                    ax,
+                    400.0,
+                    610.0,
+                    "Both Readings Follow the Same Ray",
+                    FIG_STYLE.text,
+                    32;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    550.0,
+                    L"p_{i1},\; p_{i2} \;\longrightarrow\; A_{i,w},\; A_{i,I}",
+                    FIG_STYLE.text,
+                    46;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    480.0,
+                    "Two readings of ray i give its centimeters",
+                    FIG_STYLE.text,
+                    28;
+                    left = true,
+                    bold = false,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    443.0,
+                    "of water and of iodine (Eq. 7).",
+                    FIG_STYLE.text,
+                    28;
+                    left = true,
+                    bold = false,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    330.0,
+                    "Then Rebuild One Map per Material",
+                    FIG_STYLE.text,
+                    32;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    270.0,
+                    "The calcium rod appears in both maps,",
+                    FIG_STYLE.calcium,
+                    28;
+                    left = true,
+                )
+                put_text!(
+                    ax,
+                    400.0,
+                    233.0,
+                    "because only water and iodine are allowed.",
+                    FIG_STYLE.calcium,
+                    28;
+                    left = true,
+                )
+            else
+                put_text!(
+                    ax,
+                    1035.0,
+                    y_top + tile + 28.0,
+                    "70 keV Image",
+                    FIG_STYLE.ray,
+                    30,
+                )
+                put_text!(
+                    ax,
+                    1035.0,
+                    y_low + tile + 28.0,
+                    "140 keV Image",
+                    FIG_STYLE.bin3,
+                    30,
+                )
+                for (k, y, col) in ((1, 535.0, FIG_STYLE.ray), (2, 195.0, FIG_STYLE.bin3))
+                    E = decode_vec(d.E)
+                    m_i = 4.93 * decode_vec(d.mu_i_mass)[argmin(abs.(E .- KEV[k]))]
+                    put_text!(
+                        ax,
+                        600.0,
+                        y + 45.0,
+                        @sprintf("Water Map × %.2f", s.mu_w[k]),
+                        FIG_STYLE.water,
+                        30,
+                    )
+                    put_text!(
+                        ax,
+                        600.0,
+                        y,
+                        @sprintf("+ Iodine Map × %.1f", m_i),
+                        iodine,
+                        30,
+                    )
+                    put_arrow!(ax, 440.0, y - 42.0, 860.0, y - 42.0, col)
+                end
+            end
+            return fig
+        end
+        w = step_no == 2 ? v : 1.0
+        n = max(round(Int, N_G * w), 1)
+        for (m, y, top, col) in (
+                (1, y_top, 1.0, FIG_STYLE.water),
+                (2, y_low, 0.0032, iodine),
+            )
+            M = [p <= n ? s.maps[m][p, q] : 0.0 for p in 1:N_G, q in 1:N_G]
+            put_image!(fig, ax, 30, y, tile, M, ["#ffffff", col], (0.0, top), col)
+        end
+        if step_no == 3
+            n = max(round(Int, N_G * v), 1)
+            for (k, y, col) in ((1, y_top, FIG_STYLE.ray), (2, y_low, FIG_STYLE.bin3))
+                M = [p <= n ? s.kev[k][p, q] : -300.0 for p in 1:N_G, q in 1:N_G]
+                put_image!(fig, ax, 900, y, tile, M, :grays, (-300.0, 450.0), col)
+            end
+        end
+        return fig
+    end
+
+    # Step 4: true value, kVp, and keV for the two rods.
+    layer === :still && return fig
+    three(p, V) = solve_three(p, V, (3, 4, 5))
+    for (y, title, m, full, q) in (
+            (610.0, "Contrast in the Iodine Rod", 2, 0.3, 2),
+            (290.0, "Calcium in the Calcium Rod", 3, 0.05, 1),
+        )
+        col = m == 2 ? FIG_STYLE.iodine : FIG_STYLE.calcium
+        put_text!(ax, 60.0, y + 70.0, title, col, 32; left = true)
+        for (i, (name, f, c)) in enumerate((
+                ("True", full, FIG_STYLE.gray_dark),
+                ("kVp Images", three(s.dot(3, q), s.V)[m], c_lo),
+                ("keV Images", three(s.kev_dot(q), s.U)[m], c_one),
+            ))
+            y0 = y - 58.0 * (i - 1)
+            put_text!(ax, 60.0, y0, name, c, 29; left = true)
+            poly!(
+                ax,
+                box_pts(260.0, 260.0 + 640.0 * v * f / full, y0 - 19.0, y0 + 19.0);
+                color = c,
+                strokewidth = 0,
+            )
+            v > 0.99 &&
+                put_text!(
+                    ax,
+                    1010.0,
+                    y0,
+                    m == 2 ? @sprintf("%.2f", f) : @sprintf("%.3f", f),
+                    FIG_STYLE.text,
+                    32,
+                )
+        end
+    end
+    if v > 0.99
+        put_text!(
+            ax,
+            60.0,
+            90.0,
+            "The contrast is now right. The calcium is not,",
+            FIG_STYLE.text,
+            28;
+            left = true,
+        )
+        put_text!(
+            ax,
+            60.0,
+            50.0,
+            "because water and iodine maps cannot fully describe it.",
+            FIG_STYLE.text,
+            28;
+            left = true,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ abf99667-e59b-4864-b210-f41509c3e646
+# Average and standard deviation of a map over some voxels.
+function spread(M, voxels)
+    a = sum(M[I] for I in voxels) / length(voxels)
+    return (a, sqrt(sum((M[I] - a)^2 for I in voxels) / (length(voxels) - 1)))
+end
+
+# ╔═╡ d4755d51-3f70-4f8f-8fdc-e092c1023bbc
+# Niu et al. (Eq. 16) on the first patient. Left: the water map after `n` iterations. Right: one dot per voxel.
+function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    l, r, b, t = 690.0, 1160.0, 110.0, 640.0
+    fx(v) = l + (r - l) * (v - 0.9) / 0.15
+    fy(v) = b + (t - b) * (v + 0.01) / 0.07
+    if layer === :base
+        put_text!(ax, 265.0, 685.0, "Water Map", FIG_STYLE.water, 30)
+        put_text!(ax, 925.0, 685.0, "One Dot per Voxel", FIG_STYLE.text, 30)
+        poly!(
+            ax,
+            box_pts(l, r, b, t);
+            color = "#f8fafc",
+            strokecolor = FIG_STYLE.gray_light,
+            strokewidth = 2,
+        )
+        for v in (0.9, 0.95, 1.0, 1.05)
+            put_text!(
+                ax,
+                fx(v),
+                b - 22.0,
+                @sprintf("%.2f", v),
+                FIG_STYLE.text,
+                23;
+                bold = false,
+            )
+        end
+        for v in (0.0, 0.02, 0.04, 0.06)
+            put_text!(
+                ax,
+                l - 38.0,
+                fy(v),
+                @sprintf("%.2f", v),
+                FIG_STYLE.text,
+                23;
+                bold = false,
+            )
+        end
+        put_text!(ax, 925.0, 50.0, "Water Fraction", FIG_STYLE.water, 27)
+        text!(
+            ax,
+            l - 92.0,
+            0.5 * (b + t);
+            text = "Calcium Fraction",
+            align = (:center, :center),
+            rotation = 0.5 * pi,
+            fontsize = 27,
+            font = :bold,
+            color = FIG_STYLE.calcium,
+        )
+        return fig
+    end
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Solved Alone, Every Voxel Is Noisy",
+                "2. Now Every Voxel Listens to Its Neighbors",
+            )[step_no],
+            (
+                "All rod voxels hold the same mixture, but noise spreads them into a tilted cloud.",
+                "Each round moves a voxel toward its neighbors, but never far from its own two CT numbers.",
+            )[step_no],
+            step_no,
+            2,
+        )
+        return fig
+    end
+    M = s.niu[n + 1]
+    put_image!(
+        fig,
+        ax,
+        30,
+        180,
+        470,
+        M[:, :, 1],
+        ["#0f172a", "#2563eb", "#ffffff"],
+        (0.9, 1.05),
+        FIG_STYLE.water,
+    )
+    for (vox, col, name, dy) in (
+            (s.in_water, FIG_STYLE.water, "Water", 60.0),
+            (s.rods[1], FIG_STYLE.calcium, "Calcium Rod", 60.0),
+        )
+        scatter!(
+            ax,
+            [fx(M[I, 1]) for I in vox],
+            [fy(M[I, 2]) for I in vox];
+            color = (col, 0.45),
+            markersize = 13,
+        )
+        a, c = spread(M[:, :, 1], vox)[1], spread(M[:, :, 2], vox)[1]
+        put_text!(ax, fx(a), fy(c) + dy, name, col, 27)
+    end
+    put_text!(
+        ax,
+        30.0,
+        135.0,
+        n == 0 ? "Direct Solution" : @sprintf("Round %d", n),
+        FIG_STYLE.text,
+        30;
+        left = true,
+    )
+    put_text!(
+        ax,
+        30.0,
+        85.0,
+        @sprintf("Noise of the Water Fraction: %.3f", spread(M[:, :, 1], s.in_water)[2]),
+        FIG_STYLE.text,
+        28;
+        left = true,
+    )
+    return fig
+end
+
+# ╔═╡ 7ffe2554-6ea9-4c09-b984-756ee6668d03
+# All methods on the third patient, one row each. Row 1 is the truth.
+function final_scene(s, row::Int, layer::Symbol)
+    H = 1010
+    fig, ax = beam_figure(H, layer)
+    maps = (s.truth, s.three, s.list, s.smooth)
+    shown = (3, 2, 4, 5)
+    tile = 190
+    x_of(c) = 340 + 215 * (c - 1)
+    y_of(r) = 850 - 210 * r + 5
+    if layer === :base
+        for c in 1:4
+            put_text!(
+                ax,
+                x_of(c) + 0.5 * tile,
+                872.0,
+                MIX.names[shown[c]],
+                MIX.colors[shown[c]],
+                29,
+            )
+        end
+        return fig
+    end
+    put_headline!(
+        ax,
+        Float64(H),
+        (
+            "1. The True Patient",
+            "2. Three Materials: The Fat Is Missing",
+            "3. Mendonça's List: The Fat Appears, With Noise",
+            "4. List and Neighbors: Less Noise",
+        )[row],
+        (
+            "Three rods in water: fatty tissue at the top, iodine on the left, and calcium on the right.",
+            "Fat was not allowed, so its map is empty. Even the air around the body is called contrast.",
+            "From the keV images, each voxel uses its own triplet. Noise puts some false fat into the water.",
+            "Each voxel also has to agree with its neighbors. A little false contrast stays in the calcium rod.",
+        )[row],
+        row,
+        4,
+    )
+    for r in 1:row
+        put_text!(
+            ax,
+            20.0,
+            y_of(r) + 125.0,
+            ("True", "Three", "Mendonça's", "List and")[r],
+            FIG_STYLE.text,
+            28;
+            left = true,
+        )
+        put_text!(
+            ax,
+            20.0,
+            y_of(r) + 90.0,
+            ("Patient", "Materials (kVp)", "List (keV)", "Neighbors (keV)")[r],
+            FIG_STYLE.text,
+            28;
+            left = true,
+        )
+        a, sd = spread(maps[r][:, :, 2], s.rods[3])
+        put_text!(
+            ax,
+            20.0,
+            y_of(r) + 45.0,
+            r == 2 ?
+                "Fat: Not Allowed" :
+                r == 1 ? "Fat in Rod: 0.50" : @sprintf("Fat in Rod: %.2f ± %.2f", a, sd),
+            MIX.colors[2],
+            24;
+            left = true,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ be6a1031-cf3f-4190-84c5-ba5b7b2d07e0
+# The maps of one row, stored once and shown with every later row.
+function final_row(s, r::Int)
+    fig, ax = beam_figure(1010, :still)
+    for (c, m) in enumerate((3, 2, 4, 5))
+        put_image!(
+            fig,
+            ax,
+            340 + 215 * (c - 1),
+            855 - 210 * r,
+            190,
+            (s.truth, s.three, s.list, s.smooth)[r][:, :, m],
+            ["#ffffff", MIX.colors[m]],
+            (0.0, (1.0, 0.6, 0.35, 0.06)[c]),
+            MIX.colors[m],
+        )
+    end
+    return fig
+end
+
+# ╔═╡ 8707f327-2166-438e-bdc1-b5076454034f
+# The colors of the triplets of the list, and the four voxels of the tour below. All of them use the keV images.
+const LIST_COLORS = ("#ca8a04", "#9333ea", "#64748b", "#b45309")
+
+# ╔═╡ 35058539-432b-4cbb-8087-366adcc94902
+function list_cases(s)
+    edge = argmin(
+        I -> abs(s.kev[1][I] + 150.0) +
+            500.0 * abs(s.list[I, 2]) +
+            (s.list[I, 1] > 0.02 ? 0.0 : 1.0e4),
+        [I for I in CartesianIndices((N_G, N_G)) if voxel_cm(I[2]) < -3.0],
+    )
+    noisy = argmin(
+        I -> abs(hypot(s.voxel(I)...) - 14.0) +
+            (mendonca(s.voxel(I), s.U, LIST, s.mu_w)[3] ? 1.0e4 : 0.0),
+        s.in_water,
+    )
+    return (
+        ("Fatty Rod", s.kev_dot(3)),
+        ("Calcium Rod", s.kev_dot(1)),
+        ("Edge of the Body", s.voxel(edge)),
+        ("Noisy Water Voxel", s.voxel(noisy)),
+    )
+end
+
+# ╔═╡ 3294bd0a-be53-4132-abc6-236567b735cd
+function put_zoom!(ax::Axis, box, draw::Bool)
+    return put_plane!(
+        ax,
+        box,
+        (-230.0, 420.0),
+        (-200.0, 210.0),
+        (-200, 0, 200, 400),
+        (-200, -100, 0, 100, 200),
+        draw;
+        scans = ("70 keV", "140 keV"),
+    )
+end
+
+# ╔═╡ 48e4cc3c-30ae-4ba4-aa3c-b1cddb0a65a5
+# Mendonça's list (Eq. 15). `case` is the voxel, and `k` the row of the list that is tested (0: none yet, 4: result).
+function list_scene(s, case::Int, k::Int, layer::Symbol)
+    H = 850
+    fig, ax = beam_figure(H, layer)
+    box = (130.0, 690.0, 110.0, 700.0)
+    fx, fy = put_zoom!(ax, box, layer === :base)
+    row_y(r) = 640.0 - 62.0 * (r - 1)
+    if layer === :base
+        for r in (3, 1, 2)
+            put_triangle!(ax, box, fx, fy, s.U, LIST[r], LIST_COLORS[r], 0.13, 2)
+        end
+        for (m, dx, dy) in ((2, -42.0, 14.0), (3, -48.0, 24.0))
+            scatter!(
+                ax,
+                [fx(s.U[m][1])],
+                [fy(s.U[m][2])];
+                color = MIX.colors[m],
+                markersize = 18,
+            )
+            put_text!(
+                ax,
+                fx(s.U[m][1]) + dx,
+                fy(s.U[m][2]) + dy,
+                MIX.names[m],
+                MIX.colors[m],
+                26,
+            )
+        end
+        put_text!(ax, 540.0, 672.0, "To Calcium", MIX.colors[5], 24)
+        put_text!(ax, 600.0, 385.0, "To Contrast", MIX.colors[4], 24)
+        put_text!(ax, 245.0, 140.0, "To Air", MIX.colors[1], 24)
+        put_text!(ax, 730.0, 700.0, "The List", FIG_STYLE.text, 30; left = true)
+        return fig
+    end
+    name, p = list_cases(s)[case]
+    pick, F, inside = mendonca(p, s.U, LIST, s.mu_w)
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            string(case) * ". " * name * ": Which Triplet Fits?",
+            (
+                "Start at the top of the list. The first triangle that contains the dot is used.",
+                "The first triangle does not contain the dot, so go one row down.",
+                "Air is needed only at the edge, so its triplet comes last.",
+                "Noise pushed this dot out of all triangles. Then the nearest triangle is used.",
+            )[case],
+            case,
+            4,
+        )
+        return fig
+    end
+    for r in 1:3
+        f = solve_three(p, s.U, LIST[r])
+        hit = all(x -> 0.0 <= x <= 1.0, f)
+        tested = k >= r && (!inside || r <= pick)
+        won = k == 4 && r == pick
+        now = k == r && tested
+        poly!(
+            ax,
+            box_pts(725.0, 1185.0, row_y(r) - 27.0, row_y(r) + 27.0);
+            color = won ? "#dcfce7" : now ? "#fef3c7" : "#f8fafc",
+            strokecolor = won ? FIG_STYLE.answer : FIG_STYLE.gray_light,
+            strokewidth = won ? 4 : 2,
+        )
+        poly!(
+            ax,
+            box_pts(735.0, 753.0, row_y(r) - 14.0, row_y(r) + 14.0);
+            color = LIST_COLORS[r],
+            strokewidth = 0,
+        )
+        put_text!(
+            ax,
+            765.0,
+            row_y(r),
+            join((MIX.names[m] for m in LIST[r]), ", "),
+            FIG_STYLE.text,
+            25;
+            left = true,
+        )
+        tested &&
+            put_text!(
+                ax,
+                1140.0,
+                row_y(r),
+                hit ? "In" : won ? "Near" : "Out",
+                hit || won ? FIG_STYLE.answer : FIG_STYLE.danger,
+                25,
+            )
+        (now || won) && put_triangle!(ax, box, fx, fy, s.U, LIST[r], LIST_COLORS[r], 0.4, 4)
+    end
+    scatter!(
+        ax,
+        [fx(p[1])],
+        [fy(p[2])];
+        color = "#facc15",
+        strokecolor = FIG_STYLE.text,
+        strokewidth = 3,
+        markersize = 28,
+    )
+    if k == 4
+        put_text!(
+            ax,
+            730.0,
+            440.0,
+            "Fractions of This Voxel",
+            FIG_STYLE.text,
+            28;
+            left = true,
+        )
+        put_bars!(
+            ax,
+            730.0,
+            385.0,
+            170.0,
+            [(MIX.names[m], F[m], MIX.colors[m]) for m in 1:5];
+            gap = 50.0,
+        )
+    end
+    return fig
+end
+
+# ╔═╡ 8ffda6c0-7e61-4c95-a374-283a73ecf441
+# One voxel, two lists. Half of the voxels in the fatty rod lie in the contrast triangle and also in the calcium triangle.
+function order_scene(s, step_no::Int, layer::Symbol)
+    H = 820
+    fig, ax = beam_figure(H, layer)
+    boxes = ((125.0, 575.0, 370.0, 640.0), (735.0, 1185.0, 370.0, 640.0))
+    tri = ((2, 3, 4), (2, 3, 5))
+    layer === :base && return fig
+    p = s.voxel(s.typical)
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Two Triangles Contain the Same Dot",
+                "2. The Order of the List Decides",
+            )[step_no],
+            (
+                "This voxel of the fatty rod lies in both. Its two CT numbers alone cannot choose.",
+                "The bars show the average of the whole fatty rod, solved once with each list.",
+            )[step_no],
+            step_no,
+            2,
+        )
+    end
+    layer === :still && return fig
+    for n in 1:2
+        box = boxes[n]
+        fx, fy = put_plane!(
+            ax,
+            box,
+            (-150.0, 110.0),
+            (-100.0, 40.0),
+            (-100, 0, 100),
+            (-80, -40, 0, 40),
+            true;
+            scans = ("70 keV", "140 keV"),
+        )
+        col = n == 1 ? LIST_COLORS[2] : LIST_COLORS[4]
+        put_triangle!(ax, box, fx, fy, s.U, tri[n], col, 0.3, 4)
+        for m in (2, 3)
+            scatter!(
+                ax,
+                [fx(s.U[m][1])],
+                [fy(s.U[m][2])];
+                color = MIX.colors[m],
+                markersize = 18,
+            )
+        end
+        put_text!(
+            ax,
+            fx(-112.0) + 34.0,
+            fy(-82.0) - 14.0,
+            "Fat",
+            MIX.colors[2],
+            25;
+            left = true,
+        )
+        put_text!(ax, fx(0.0) - 10.0, fy(0.0) + 26.0, "Water", MIX.colors[3], 25)
+        put_text!(
+            ax,
+            box[2] - 85.0,
+            fy(-62.0),
+            n == 1 ? "To Contrast" : "To Calcium",
+            col,
+            24,
+        )
+        scatter!(
+            ax,
+            [fx(p[1])],
+            [fy(p[2])];
+            color = "#facc15",
+            strokecolor = FIG_STYLE.text,
+            strokewidth = 3,
+            markersize = 28,
+        )
+        put_text!(
+            ax,
+            0.5 * (box[1] + box[2]),
+            668.0,
+            n == 1 ? "Contrast Triplet First" : "Calcium Triplet First",
+            col,
+            28,
+        )
+        if step_no == 2
+            F = n == 1 ? s.list : s.calcium_first
+            put_bars!(
+                ax,
+                box[1] - 60.0,
+                256.0,
+                200.0,
+                [
+                    (MIX.names[m], spread(F[:, :, m], s.rods[3])[1], MIX.colors[m])
+                    for m in 2:5
+                ];
+                gap = 42.0,
+            )
+            put_text!(
+                ax,
+                box[1] - 60.0,
+                82.0,
+                n == 1 ? "Close to the True Value" : "Too Much Fat",
+                n == 1 ? FIG_STYLE.answer : FIG_STYLE.danger,
+                28;
+                left = true,
+            )
+        end
+    end
+    step_no == 1 &&
+        put_text!(ax, 600.0, 170.0, "Both Fit. Which One Is Right?", FIG_STYLE.text, 40)
+    step_no == 2 &&
+        put_text!(
+            ax,
+            600.0,
+            32.0,
+            "True Content of the Rod: 0.50 Fat, 0.46 Water, 0.04 Contrast",
+            FIG_STYLE.text,
+            28,
+        )
+    return fig
+end
+
+# ╔═╡ 58321a68-3f73-4688-8f87-128b60164728
+md"""
+### The Chest and the Literature Search
+"""
+
+# ╔═╡ c22efec4-87c7-4b83-b788-542b7879ed01
+# The chest slice, or a part of it (columns rx, rows ry), at a fixed place with a frame.
+function put_slice!(fig::Figure, ax::Axis, l, b, w, M, rx, ry, map_, range, col::String)
+    h = w * length(ry) / length(rx)
+    im_ax = stage_axis(
+        fig,
+        l,
+        l + w,
+        b,
+        round(Int, b + h),
+        (first(rx) - 0.5, last(rx) + 0.5),
+        (first(ry) - 0.5, last(ry) + 0.5),
+    )
+    heatmap!(
+        im_ax,
+        Float64.(rx),
+        Float64.(ry),
+        M[rx, ry];
+        colormap = map_,
+        colorrange = range,
+    )
+    lines!(
+        ax,
+        Float64[l, l + w, l + w, l, l],
+        Float64[b, b, b + h, b + h, b];
+        color = col,
+        linewidth = 3,
+    )
+    return nothing
+end
+
+# ╔═╡ 42f01af2-8589-4951-ba51-c0ce2e460cc6
+const GRAY = ["#000000", "#ffffff"]
+
+# ╔═╡ 24a12cd0-ad0f-4b08-9f74-9675f28a671b
+# Why one CT image is not enough. Step 1: in the 140 kVp image, plaque and contrast have nearly the same CT number.
+# Step 2: the 80 kVp image differs. Step 3: the two maps separate them.
+function why_scene(c, step_no::Int, layer::Symbol)
+    H = 745
+    fig, ax = beam_figure(H, layer)
+    rx, ry = axes(c.label, 1), axes(c.label, 2)
+    l, b, w = 15, 185, 600
+    px = w / length(rx)
+    i0 = round(Int, c.place[1] / c.h + 0.5 + length(rx) / 2)
+    j0 = round(Int, c.place[2] / c.h + 0.5 + length(ry) / 2)
+    n_z = round(Int, 2.0 / c.h) # the enlarged region is 4 cm wide
+    zx, zy = (i0 - n_z):(i0 + n_z - 1), (j0 - n_z):(j0 + n_z - 1)
+    tile = 240
+    spots = (
+        (935, 372),
+        (655, 372),
+        (655, 62),
+        (935, 62),
+    ) # 80 kVp, 140 kVp, and the two maps
+    if layer === :base
+        put_slice!(
+            fig,
+            ax,
+            l,
+            b,
+            w,
+            c.kvp[2],
+            rx,
+            ry,
+            GRAY,
+            (-400.0, 600.0),
+            FIG_STYLE.gray_dark,
+        )
+        put_text!(
+            ax,
+            l + 0.5 * w,
+            b + 422.0,
+            "Chest CT After Contrast Injection, 140 kVp",
+            FIG_STYLE.text,
+            27,
+        )
+        x0, y0 = l + px * (first(zx) - 1), b + px * (first(zy) - 1)
+        top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        s = 2 * n_z * px
+        lines!(
+            top,
+            [x0, x0 + s, x0 + s, x0, x0],
+            [y0, y0, y0 + s, y0 + s, y0];
+            color = "#facc15",
+            linewidth = 5,
+        )
+        lines!(top, [x0 + s, 655.0], [y0 + s, 612.0]; color = "#facc15", linewidth = 3)
+        lines!(top, [x0 + s, 655.0], [y0, 372.0]; color = "#facc15", linewidth = 3)
+        return fig
+    end
+    shown = step_no == 1 ? (2,) : step_no == 2 ? (1, 2) : (1, 2, 3, 4)
+    for q in shown
+        x, y = spots[q]
+        M, map_, range, name, col = (
+            (c.kvp[1], GRAY, (-400.0, 1000.0), "80 kVp", FIG_STYLE.ray),
+            (c.kvp[2], GRAY, (-400.0, 600.0), "140 kVp", FIG_STYLE.bin3),
+            (
+                c.smooth[:, :, 4],
+                ["#ffffff", MIX.colors[4]],
+                (0.0, 0.3),
+                "Contrast Map",
+                MIX.colors[4],
+            ),
+            (
+                c.smooth[:, :, 5],
+                ["#ffffff", MIX.colors[5]],
+                (0.0, 0.06),
+                "Calcium Map",
+                MIX.colors[5],
+            ),
+        )[q]
+        put_slice!(fig, ax, x, y, tile, M, zx, zy, map_, range, col)
+        put_text!(ax, x + 0.5 * tile, y + tile + 22.0, name, col, 28)
+    end
+    # the two places inside the vessel
+    top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+    z = tile / (2 * n_z)
+    center(v) = (sum(I[1] for I in v) / length(v), sum(I[2] for I in v) / length(v))
+    for q in shown
+        for (v, col) in ((c.aorta, MIX.colors[4]), (c.plaque, "#f97316"))
+            a = center(v)
+            lines!(
+                top,
+                circle_pts(
+                    spots[q][1] + z * (a[1] - first(zx) + 0.5),
+                    spots[q][2] + z * (a[2] - first(zy) + 0.5),
+                    v === c.aorta ? 24.0 : 17.0,
+                );
+                color = col,
+                linewidth = 5,
+            )
+        end
+    end
+    hu(n, v) = @sprintf("%d HU", round(Int, spread(c.kvp[n], v)[1]))
+    put_text!(ax, 385.0, 150.0, "140 kVp", FIG_STYLE.bin3, 26)
+    step_no > 1 && put_text!(ax, 530.0, 150.0, "80 kVp", FIG_STYLE.ray, 26)
+    for (n, v, name, col, y) in (
+            (1, c.aorta, "Contrast in Blood", MIX.colors[4], 105.0),
+            (2, c.plaque, "Calcified Plaque", MIX.colors[5], 60.0),
+        )
+        lines!(
+            ax,
+            circle_pts(32.0, y, 13.0);
+            color = n == 1 ? col : "#f97316",
+            linewidth = 5,
+        )
+        put_text!(ax, 58.0, y, name, col, 26; left = true)
+        put_text!(ax, 385.0, y, hu(2, v), FIG_STYLE.text, 27)
+        step_no > 1 && put_text!(ax, 530.0, y, hu(1, v), FIG_STYLE.text, 27)
+    end
+    put_headline!(
+        ax,
+        Float64(H),
+        (
+            "1. Which One Is the Plaque?",
+            "2. A Second Voltage Adds Information",
+            "3. Two Images Become Material Maps",
+        )[step_no],
+        (
+            "Inside the aorta, contrast agent and calcified plaque have nearly the same brightness.",
+            "At 80 kVp the two materials change by different amounts.",
+            "The contrast map shows the blood. The calcium map shows the plaque and the bone.",
+        )[step_no],
+        step_no,
+        3,
+    )
+    return fig
+end
+
+# ╔═╡ fe5a7757-5ee0-40c6-862c-61f417962cd6
+# Colors of what a ray crosses: 1 lung, 2 fat, 3 soft tissue, 4 blood with contrast, 5 bone and plaque.
+const CROSSED = (
+    names = ("Lung", "Fat", "Soft Tissue", "Blood With Contrast", "Bone and Plaque"),
+    colors = ("#d5dce5", "#f0cd72", "#93b4f5", "#9333ea", "#b45309"),
+)
+
+# ╔═╡ 78a10f9b-0f52-431f-ab9e-722bad2f8393
+crossed_kind(l::Int) = l == 0 ? 0 : (3, 3, 1, 5, 5, 2, 4, 3, 3, 5)[l]
+
+# ╔═╡ 4012d0c6-faff-424a-a052-b645e73e5fee
+# What the ray of a scene crosses, in order: (cm, kind). Case 1 is the chest, case 2 the disk.
+function ray_pieces(c, case::Int)
+    case == 2 && return (0, [(1.0375 + 5.075, 3), (3.0, 5), (5.075 - 4.0375, 3)])
+    # the row that crosses most of the plaque and also blood in the aorta
+    lane = round(Int, c.place[1] / c.h + size(c.label, 1) / 2) .+
+        (-round(Int, 0.9 / c.h):round(Int, 0.9 / c.h))
+    j = argmax([
+        min(count(==(10), c.label[lane, j]), count(==(7), c.label[lane, j]))
+        for j in axes(c.label, 2)
+    ])
+    kinds = crossed_kind.(c.label[:, j])
+    a, b = findfirst(>(0), kinds), findlast(>(0), kinds)
+    pieces = Tuple{Float64, Int}[]
+    for i in a:b
+        if !isempty(pieces) && pieces[end][2] == kinds[i]
+            pieces[end] = (pieces[end][1] + c.h, kinds[i])
+        else
+            push!(pieces, (c.h, kinds[i]))
+        end
+    end
+    return (j, pieces)
+end
+
+# ╔═╡ 039baad1-0523-467b-a1f2-efcbaeb252d1
+# From a ray to path lengths (Eq. 2). `case` 1: the chest, 2: the disk. Step 1: the ray crosses the patient, and what it
+# crosses is laid flat below. Step 2: the pieces are sorted by material. `v` runs from 0 to 1 in each step.
+function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
+    H = 900
+    fig, ax = beam_figure(H, layer)
+    j, pieces = ray_pieces(c, case)
+    n_x, n_y = size(c.label)
+    chest = case == 1
+    px = chest ? 22.0 : 52.0 # pixels per centimeter
+    b = 262.0
+    total = sum(first, pieces)
+    x0 = 0.5 * 1200.0 - 0.5 * px * total # where the ray enters
+    yc = chest ? b + px * c.h * (j - 0.5) : 508.0
+    kinds = chest ? CROSSED.colors : ("", "", "#bfdbfe", "", "#e3b98f")
+    if layer === :base
+        return fig
+    end
+    if layer === :still
+        if chest
+            a = findfirst(>(0), c.label[:, j])
+            xl = x0 - px * c.h * (a - 1)
+            put_slice!(
+                fig,
+                ax,
+                round(Int, xl),
+                round(Int, b),
+                round(Int, px * c.h * n_x),
+                Float64.(crossed_kind.(c.label)),
+                1:n_x,
+                1:n_y,
+                ["#ffffff", CROSSED.colors...],
+                (0.0, 5.0),
+                "#ffffff",
+            )
+        else
+            poly!(
+                ax,
+                circle_pts(600.0, yc, px * 5.075);
+                color = "#bfdbfe",
+                strokecolor = FIG_STYLE.water,
+                strokewidth = 3,
+            )
+            poly!(
+                ax,
+                circle_pts(600.0 + px * 2.5375, yc, px * 1.5);
+                color = "#e3b98f",
+                strokecolor = FIG_STYLE.calcium,
+                strokewidth = 3,
+            )
+            put_text!(ax, 600.0 - 110.0, yc + 120.0, "Water", FIG_STYLE.water, 30)
+            put_text!(
+                ax,
+                600.0 + px * 2.5375,
+                yc + 104.0,
+                "Rod: 5% Calcium",
+                FIG_STYLE.calcium,
+                26,
+            )
+        end
+        top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        put_tube!(top, 15.0, 115.0, yc - 45.0, yc + 45.0, "Tube")
+        put_detector!(top, 1110.0, 1140.0, yc - 45.0, yc + 45.0)
+        put_text!(top, 1125.0, yc + 70.0, "Detector", FIG_STYLE.text, 25)
+        put_text!(
+            ax,
+            15.0,
+            226.0,
+            "What the Ray Crosses, in Order",
+            FIG_STYLE.text,
+            26;
+            left = true,
+        )
+        step_no == 2 &&
+            put_text!(
+                ax,
+                15.0,
+                116.0,
+                chest ? "Sorted by Material" : "Sorted by Pure Material: the Path Lengths",
+                FIG_STYLE.text,
+                26;
+                left = true,
+            )
+        put_headline!(
+            ax,
+            Float64(H),
+            chest ?
+                ("1. One Ray Through a Chest", "2. Sort the Pieces")[step_no] :
+                ("3. The Simple Patient", "4. The Same Two Steps")[step_no],
+            chest ?
+                (
+                    "The ray passes fat, muscle, bone, lung, and the aorta. Only what it crosses matters.",
+                    "The order has no effect on the count, so one total per material is enough.",
+                )[step_no] :
+                (
+                    "A disk of water with one calcium rod keeps the idea and makes every number easy to check.",
+                    "The rod is a mixture. Its 3 cm count as 2.85 cm of water and 0.15 cm of calcium.",
+                )[step_no],
+            2 * (case - 1) + step_no,
+            4,
+        )
+        return fig
+    end
+    # the moving part: the ray and the flat pieces
+    front = step_no == 1 ? v * total : total
+    put_ray(xa, xb) = begin
+        lines!(ax, [xa, xb], [yc, yc]; color = "#ffffff", linewidth = 11)
+        lines!(ax, [xa, xb], [yc, yc]; color = FIG_STYLE.ray, linewidth = 6)
+    end
+    put_ray(115.0, front >= total ? 1110.0 : x0 + px * front)
+    x = 0.0
+    for (cm, kind) in pieces
+        s = clamp(front - x, 0.0, cm)
+        s > 0.0 &&
+            poly!(
+                ax,
+                box_pts(x0 + px * x, x0 + px * (x + s), 160.0, 205.0);
+                color = kinds[kind],
+                strokewidth = 0,
+            )
+        x += cm
+    end
+    step_no == 1 && return fig
+    # sorted: every piece slides to the block of its material
+    if chest
+        order = (2, 3, 1, 5, 4)
+        sums = [sum(p[1] for p in pieces if p[2] == q; init = 0.0) for q in 1:5]
+        starts = Dict(
+            q => sum(sums[r] for r in order[1:(findfirst(==(q), order) - 1)]; init = 0.0)
+            for q in order
+        )
+        used = zeros(5)
+        x = 0.0
+        for (cm, kind) in pieces
+            to = starts[kind] + used[kind]
+            at = x + (to - x) * v
+            y = 160.0 - 110.0 * min(1.0, 2.0 * v)
+            poly!(
+                ax,
+                box_pts(x0 + px * at, x0 + px * (at + cm), y, y + 45.0);
+                color = kinds[kind],
+                strokewidth = 0,
+            )
+            used[kind] += cm
+            x += cm
+        end
+        if v >= 1.0
+            for q in order
+                poly!(
+                    ax,
+                    box_pts(
+                        x0 + px * starts[q],
+                        x0 + px * (starts[q] + sums[q]),
+                        50.0,
+                        95.0,
+                    );
+                    color = kinds[q],
+                    strokewidth = 0,
+                )
+            end
+            for q in order
+                mid = x0 + px * (starts[q] + 0.5 * sums[q])
+                wide = px * sums[q] > 95.0
+                text_ = @sprintf("%.1f cm", sums[q])
+                wide && put_text!(ax, mid, 72.0, text_, FIG_STYLE.text, 25)
+                q in (4, 5) ||
+                    put_text!(
+                        ax,
+                        mid,
+                        25.0,
+                        CROSSED.names[q],
+                        q == 1 ? "#475569" : q == 2 ? "#a16207" : "#2563eb",
+                        25,
+                    )
+            end
+            put_text!(
+                ax,
+                x0 + px * starts[5] - 6.0,
+                25.0,
+                @sprintf("Bone, Plaque %.1f cm", sums[5]),
+                CROSSED.colors[5],
+                25,
+            )
+            put_text!(
+                ax,
+                x0 + px * starts[4] + 145.0,
+                72.0,
+                @sprintf("Blood %.1f cm", sums[4]),
+                CROSSED.colors[4],
+                25,
+            )
+        end
+    else
+        u = min(1.0, 2.0 * v)
+        y = 160.0 - 110.0 * u
+        poly!(
+            ax,
+            box_pts(x0, x0 + px * 10.0, y, y + 45.0);
+            color = "#93b4f5",
+            strokewidth = 0,
+        )
+        poly!(
+            ax,
+            box_pts(x0 + px * 10.0, x0 + px * 10.15, y, y + 45.0);
+            color = FIG_STYLE.calcium,
+            strokewidth = 0,
+        )
+        if v >= 1.0
+            put_text!(
+                ax,
+                x0 + px * 5.0,
+                72.0,
+                L"A_w = 10.0\ \mathrm{cm}",
+                FIG_STYLE.text,
+                32,
+            )
+            put_text!(ax, x0 + px * 5.0, 25.0, "Water", FIG_STYLE.water, 25)
+            put_text!(
+                ax,
+                x0 + px * 10.15 + 125.0,
+                72.0,
+                L"A_{Ca} = 0.15\ \mathrm{cm}",
+                FIG_STYLE.calcium,
+                32,
+            )
+            put_text!(ax, x0 + px * 10.15 + 70.0, 25.0, "Calcium", FIG_STYLE.calcium, 25)
+        end
+    end
+    return fig
+end
+
+# ╔═╡ 29432f63-e2a1-4f2a-983e-f7e080d1b25d
+# The list of Section 5 on the chest. Step 1: the two images. Step 2: the maps of the list. Step 3: with neighbors.
+function chest_scene(c, step_no::Int, layer::Symbol)
+    H = 800
+    fig, ax = beam_figure(H, layer)
+    rx, ry = axes(c.label, 1), axes(c.label, 2)
+    w = 376
+    at(q) = (15 + 397 * ((q - 1) % 3), q <= 3 ? 405 : 55)
+    name(q, s, col) = put_text!(ax, at(q)[1] + 0.5 * w, at(q)[2] + 272.0, s, col, 28)
+    if layer === :base
+        for (q, k) in ((1, 1), (4, 2))
+            put_slice!(
+                fig,
+                ax,
+                at(q)...,
+                w,
+                c.kev[k],
+                rx,
+                ry,
+                GRAY,
+                (-400.0, 600.0),
+                (FIG_STYLE.ray, FIG_STYLE.bin3)[k],
+            )
+            name(
+                q,
+                ("Input: 70 keV Image", "Input: 140 keV Image")[k],
+                (FIG_STYLE.ray, FIG_STYLE.bin3)[k],
+            )
+        end
+        return fig
+    end
+    if step_no > 1
+        F = step_no == 2 ? c.list : c.smooth
+        for (q, m, top) in ((2, 3, 1.0), (3, 2, 1.0), (5, 4, 0.3), (6, 5, 0.12))
+            put_slice!(
+                fig,
+                ax,
+                at(q)...,
+                w,
+                F[:, :, m],
+                rx,
+                ry,
+                ["#ffffff", MIX.colors[m]],
+                (0.0, top),
+                MIX.colors[m],
+            )
+            name(q, m == 3 ? "Soft Tissue" : MIX.names[m], MIX.colors[m])
+        end
+        a, p = spread(F[:, :, 4], c.aorta), spread(F[:, :, 5], c.plaque)
+        put_text!(
+            ax,
+            at(5)[1] + 0.5 * w,
+            28.0,
+            @sprintf("Aorta: %.2f ± %.2f (True 0.30)", a...),
+            MIX.colors[4],
+            25,
+        )
+        put_text!(
+            ax,
+            at(6)[1] + 0.5 * w,
+            28.0,
+            @sprintf("Plaque: %.3f ± %.3f (True 0.05)", p...),
+            MIX.colors[5],
+            25,
+        )
+    end
+    put_headline!(
+        ax,
+        Float64(H),
+        (
+            "1. Two Images of a Chest",
+            "2. The List Gives Every Voxel Its Materials",
+            "3. The Neighbors Reduce the Noise",
+        )[step_no],
+        (
+            "Each ray was solved first, as in Section 4, and combined into images at 70 and 140 keV.",
+            "Fat, soft tissue, contrast, and calcium come from only two images. The maps are noisy.",
+            "The plaque in the aorta appears in the calcium map and not in the contrast map.",
+        )[step_no],
+        step_no,
+        3,
+    )
+    return fig
+end
+
+# ╔═╡ 45003344-0169-4506-98a4-94b359f0908c
+# The literature search in three charts, with the papers up to `last_year`: material decomposition papers per year, the
+# approaches that they name, and the materials that they name. The bars on the right have one scale.
+function literature_scene(lit, last_year::Int, layer::Symbol)
+    H = 760
+    fig, ax = beam_figure(H, layer)
+    l, r, b, t = 110.0, 590.0, 95.0, 575.0
+    first_year, end_year, y_max = 1976, 2026, 120.0
+    step_ = (r - l) / (end_year - first_year + 1)
+    fx(y) = l + step_ * (y - first_year + 0.5)
+    fy(n) = b + (t - b) * n / y_max
+    x0, x1, n_max = 880.0, 1115.0, 370.0 # the bars on the right
+    gray = "#7b8794"
+    approaches = (
+        ("Image Domain", gray, x -> x.is_image),
+        ("Learning-Based", gray, x -> x.is_learning),
+        ("Projection Domain", gray, x -> x.is_projection),
+        ("One Step", gray, x -> x.is_joint),
+        ("Single-Energy", gray, x -> x.is_single_energy),
+    )
+    color = Dict(
+        "Iodine" => FIG_STYLE.iodine,
+        "Calcium or Bone" => FIG_STYLE.calcium,
+        "Water" => FIG_STYLE.water,
+        "Fat" => "#ca8a04",
+    )
+    materials = [
+        (m, get(color, m, gray), x -> m in x.materials)
+        for m in lit.material_names
+    ]
+    label(x, y, s, align) = text!(
+        ax,
+        x,
+        y;
+        text = s,
+        align = (align, :center),
+        fontsize = 25,
+        color = FIG_STYLE.text,
+    )
+    if layer === :base
+        lines!(ax, [l, l, r], [t, b, b]; color = FIG_STYLE.spine, linewidth = 2.5)
+        for y in 1976:10:2026
+            lines!(
+                ax,
+                [fx(y), fx(y)],
+                [b, b - 8.0];
+                color = FIG_STYLE.spine,
+                linewidth = 2.5,
+            )
+            label(fx(y), b - 26.0, string(y), :center)
+        end
+        for n in 0:40:120
+            lines!(
+                ax,
+                [l - 8.0, l],
+                [fy(n), fy(n)];
+                color = FIG_STYLE.spine,
+                linewidth = 2.5,
+            )
+            label(l - 16.0, fy(n), string(n), :right)
+        end
+        label(0.5 * (l + r), 28.0, "Year of Publication", :center)
+        text!(
+            ax,
+            28.0,
+            0.5 * (b + t);
+            text = "Papers per Year",
+            align = (:center, :center),
+            rotation = 0.5 * pi,
+            fontsize = 25,
+            color = FIG_STYLE.text,
+        )
+        put_text!(
+            ax,
+            0.5 * (l + r),
+            605.0,
+            "Papers on Material Decomposition",
+            FIG_STYLE.text,
+            28,
+        )
+        put_text!(ax, 905.0, 605.0, "Which Approach Do They Name?", FIG_STYLE.text, 28)
+        put_text!(ax, 905.0, 335.0, "Which Materials Do They Name?", FIG_STYLE.text, 28)
+        return fig
+    end
+    shown = [x for x in lit.rows if x.year <= last_year]
+    for y in first_year:last_year
+        n = count(x -> x.year == y, shown)
+        n > 0 &&
+            poly!(
+                ax,
+                box_pts(fx(y) - 0.4 * step_, fx(y) + 0.4 * step_, fy(0), fy(n));
+                color = FIG_STYLE.water,
+                strokewidth = 0,
+            )
+    end
+    for (top, rows) in ((605.0, approaches), (335.0, materials)), (
+            k,
+            (name, col, test),
+        ) in enumerate(rows)
+        n = count(test, shown)
+        y = top - 5.0 - 39.0 * k
+        x = x0 + (x1 - x0) * n / n_max
+        label(x0 - 12.0, y, name, :right)
+        poly!(
+            ax,
+            box_pts(x0, max(x, x0 + 1.0), y - 13.0, y + 13.0);
+            color = col,
+            strokewidth = 0,
+        )
+        label(x + 10.0, y, string(n), :left)
+    end
+    put_headline!(
+        ax,
+        Float64(H),
+        string(last_year, ": ", length(shown), " Papers on Material Decomposition"),
+        "The search counts the approach and the materials that a title or abstract names.",
+        1,
+        1,
+    )
+    return fig
 end
 
 # ╔═╡ d2d3eabc-131a-4dc8-9f88-36a4bd622729
@@ -813,30 +5663,50 @@ md"""
 
 Conventional single-energy computed tomography (CT) reconstructs a single polychromatic linear attenuation map scaled in Hounsfield units (HU).
 Because X-ray attenuation depends on both mass density and effective atomic number, chemically distinct materials such as iodinated contrast agent, calcified plaque, and hemorrhage can produce identical CT numbers at a single tube potential.
-Material decomposition resolves this ambiguity by separating energy-dependent attenuation into basis material maps, enabling quantitative derived outputs including virtual monoenergetic images (VMI), virtual non-contrast (VNC) images, contrast-agent concentration maps, effective atomic number ($Z_{\mathrm{eff}}$), and relative electron density ($\rho_e$).
+Material decomposition reduces this ambiguity by separating energy-dependent attenuation into basis material maps.
+The maps themselves can help to detect disease, characterize lesions, and measure tissue composition or contrast-agent concentration.
+They can also be combined into other outputs, including virtual monoenergetic images (VMI), virtual non-contrast (VNC) images, effective atomic number ($Z_{\mathrm{eff}}$), and relative electron density ($\rho_e$).
+How much each use adds to conventional CT depends on the clinical task, the scanner, and the noise of the maps.
+
+### Animation 1.1: Why One CT Image Is Not Enough
+
+The slice shows a realistic chest (the XCAT phantom) after a contrast injection. A calcified plaque lies on the wall of the aorta. The yellow box is enlarged on the right.
+"""
+
+# ╔═╡ 63d6b75e-f2c2-4757-b756-37929678f272
+let
+    frames = [why_scene(CHEST, k, :still) for k in 1:3]
+    LoopingFigure(why_scene(CHEST, 1, :base), frames, 1.0, [[k] for k in 1:3 for _ in 1:5])
+end
+
+# ╔═╡ 9efc28ac-a120-49f4-b6f7-1b0d0e266b5c
+md"""
+In a single image, the reader can only guess where the plaque ends and the contrast agent begins. The two maps answer this question directly. This is the reason for material decomposition, and the rest of the review explains how the maps are made.
 
 Modern CT material decomposition spans five decades of linked hardware and algorithmic advances.
-Alvarez and Macovski (1976) introduced material decomposition in the projection domain (before tomographic reconstruction into CT images) to separate dual-energy line integrals and eliminate beam hardening, followed by linear decomposition in the image domain (after tomographic reconstruction into CT images) (Brooks, 1977) and anti-correlated noise suppression across decomposed density maps (Kalender, Klotz, and Kostaridou, 1988).
+Alvarez and Macovski (1976) introduced material decomposition in the projection domain (before tomographic reconstruction into CT images) to separate dual-energy line integrals and account for beam hardening, followed by linear decomposition in the image domain (after tomographic reconstruction into CT images) (Brooks, 1977) and anti-correlated noise suppression across decomposed density maps (Kalender, Klotz, and Kostaridou, 1988).
 Scanner capabilities have since broadened from dual-energy CT (DECT, $K = 2$ spectra acquired through dual-source, rapid tube-voltage switching, dual-layer, or split-filter designs) to photon-counting CT (PCCT, $K \ge 2$ energy bins), supporting multi-material and K-edge separation of high-atomic-number contrast agents (Roessl and Proksa, 2007, Schlomka et al., 2008).
 Over the same period, decomposition estimators expanded from two-material calibration to constrained multi-material decomposition ($M > K$) using mass or volume conservation (Liu et al., 2009, Mendonça, Lamb, and Sahani, 2014), joint (one-step) statistical reconstruction combining decomposition and tomographic reconstruction directly from polychromatic projection data (Sukovic and Clinthorne, 2000, Long and Fessler, 2014, Mechlem et al., 2018), multi-energy neural networks across projection-domain, image-domain, and physics-coupled formulations (Zhang et al., 2019, Zimmerman et al., 2020, Fang et al., 2021), and prior-driven single-energy CT (SECT, $K = 1$) estimation (Xue et al., 2021, Koike et al., 2024).
 
 Existing consensus reports and surveys cover essential parts of this landscape.
 The American Association of Physicists in Medicine (AAPM) Task Group 291 report (McCollough et al., 2020) summarizes clinical multi-energy CT principles and quality-assurance practice, and recent reviews catalog learning-based spectral reconstruction (Bousse et al., 2024).
-Across the broader methodological literature, however, papers adopt incompatible material parameterizations — including basis line-integral thicknesses, mass densities, mass fractions, and volume fractions — and evaluate estimators on different phantoms, noise levels, and scanner geometries.
+Across the broader methodological literature, however, papers adopt different material parameterizations — including basis line-integral thicknesses, mass densities, mass fractions, and volume fractions — and evaluate estimators on different phantoms, noise levels, and scanner geometries.
 Directly comparing bias, noise amplification, beam-hardening behavior, and failure modes across projection-domain, image-domain, joint (one-step), learning-based, and single-energy families therefore remains difficult.
 
 This companion notebook pairs a reproducible scoping review of the CT material decomposition literature (Section 2) with one unified physical formulation (Section 3) and executable worked demonstrations across all five decomposition families (Sections 4 through 8).
-Using material volume fractions as the shared core links naturally to projection-domain path lengths, basis mass densities, and the volume-conservation constraints required whenever the number of target materials $M$ exceeds the number of spectral measurements $K$.
-Every simulation, table, and figure is produced from open Julia code on two shared reference phantoms — a quantitative rod phantom and an anatomical chest phantom — so readers can inspect assumptions directly, compare trade-offs under matched physics, and reproduce every result.
+Using material volume fractions as the shared core links naturally to projection-domain path lengths, basis mass densities, and the volume-conservation constraints that are often used when the number of target materials $M$ exceeds the number of spectral measurements $K$.
+Every simulation, table, and animation is produced from open Julia code.
+
+One small patient, a water disk with a calcium rod, runs through Sections 3 to 8, so that each section continues the example of the section before. Where a third material is needed, the same patient receives an iodine contrast agent. Where more than three are needed, a rod of fatty tissue is added.
 
 ### Structure of This Review
 
 | Section | Topic | Role in This Companion |
 | :--- | :--- | :--- |
-| **Section 2** | Literature Search and Scope | Reproducible scoping corpus (1976–2026) and bibliometric breakdown by year, venue, spectral regime, and approach |
-| **Section 3** | Physical Model, Derived Outputs, and Reference Phantoms | Unified polychromatic forward model, volume-fraction formulation, universal derived spectral outputs, and the two shared reference phantoms |
-| **Section 4** | Projection-Domain Material Decomposition | Projection-domain calibration and maximum-likelihood estimators, including multi-bin K-edge separation |
-| **Section 5** | Image-Domain Material Decomposition | Classical two-material inversion, volume-conserving multi-material decomposition, regularized image-domain inversion, and noise suppression |
+| **Section 2** | Literature Search and Scope | Reproducible scoping corpus (1976–2026) and counts by scanner type and approach |
+| **Section 3** | The Physical Model: One Patient, One Ray | From the patient to the photon counts, the shared symbols, the focus paper of each section, and the shared settings |
+| **Section 4** | Projection-Domain Decomposition: Solve Each Ray First | From the photon counts of each ray to its water and calcium, including noise, calibration, and K-edge separation |
+| **Section 5** | Image-Domain Decomposition: Rebuild First, Then Solve Each Voxel | From two CT images to two, three, and many materials per voxel, and an iterative solution that reduces the noise |
 | **Section 6** | Joint (One-Step) Material Decomposition | Joint statistical reconstruction directly from polychromatic projection data with image-domain regularization and unmatched-ray support |
 | **Section 7** | Learning-Based Multi-Energy Material Decomposition | Multi-energy ($K \ge 2$) neural-network methods across projection-domain, image-domain, and physics-coupled formulations with out-of-distribution checks |
 | **Section 8** | Single-Energy Material Decomposition | Prior-driven model-based and learned decomposition in the zero-spectral-diversity ($K = 1$) limit |
@@ -881,6 +5751,16 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
         return fields
     end
 
+    # Materials that the title or the abstract names.
+    material_terms = [
+        "Iodine" => r"\b(iodine|iodinated)\b",
+        "Calcium or Bone" => r"\b(calcium|calcif\w*|hydroxyapatite|bones?)\b",
+        "Water" => r"\bwater\b",
+        "Fat" => r"\b(fat|fatty|adipose|lipids?|steatosis)\b",
+        "Gadolinium" => r"\bgadolinium\b",
+        "Uric Acid" => r"\b(uric acid|urate)\b",
+        "Gold" => r"\bgold\b(?![- ]standard)",
+    ]
     lines = readlines(csv_path)
     header = parse_csv_row(lines[1])
     col = Dict(name => idx for (idx, name) in enumerate(header))
@@ -889,6 +5769,7 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
         isempty(strip(line)) && continue
         f = parse_csv_row(line)
         length(f) < length(header) && continue
+        words = lowercase(f[col["title"]] * " " * f[col["abstract"]])
         push!(
             rows,
             (
@@ -913,11 +5794,16 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
                 is_clinical_eval = f[col["is_clinical_eval"]] == "true",
                 is_review = f[col["is_review"]] == "true",
                 review_status = f[col["review_status"]],
+                materials = [
+                    name
+                    for (name, term) in material_terms
+                    if occursin(term, words)
+                ],
             ),
         )
     end
     meta = parsefile(meta_path)
-    return (rows = rows, meta = meta)
+    return (rows = rows, meta = meta, material_names = first.(material_terms))
 end
 
 # ╔═╡ da4d5236-74ca-4d01-acb1-5e5e46088da7
@@ -935,6 +5821,18 @@ let
     search_date_label = meta["search_date_label"]
     search_date_utc = meta["search_date_utc"]
     clinical_pct = round(100 * themes["clinical_eval"] / counts["final_corpus"]; digits = 1)
+    n_clinical_only = count(
+        x -> x.is_clinical_eval &&
+            !(
+                x.is_projection ||
+                    x.is_image ||
+                    x.is_joint ||
+                    x.is_learning ||
+                    x.is_single_energy
+            ),
+        LITERATURE.rows,
+    )
+    clinical_only_pct = round(100 * n_clinical_only / counts["final_corpus"]; digits = 1)
     date_window = "January 1, $(year_start) through $(search_date_label) (all four sources searched on $(search_date_utc))"
     n_pubmed = counts["pubmed_raw"]
     n_europepmc = counts["europepmc_raw"]
@@ -948,6 +5846,16 @@ let
     n_final = counts["final_corpus"]
     corpus_breakdown = "$(counts["journal_articles"]) journal articles, $(counts["preprints"]) preprints"
     n_single_any = themes["single_energy_any"]
+    mod = meta["modality_counts"]
+    alg = meta["algorithm_tag_counts"]
+    names_approach(x) = x.is_projection ||
+        x.is_image ||
+        x.is_joint ||
+        x.is_learning ||
+        x.is_single_energy
+    n_no_approach = count(!names_approach, LITERATURE.rows)
+    recent_pct = round(Int, 100 * count(x -> x.year >= 2016, LITERATURE.rows) / n_final)
+    n_material(m) = count(x -> m in x.materials, LITERATURE.rows)
 
     md"""
     # 2. Literature Search and Scope
@@ -956,8 +5864,11 @@ let
     All bibliographic queries, deduplication rules, and screening filters are implemented in `scripts/fetch_literature.jl`, which queries four open, key-free sources spanning **January 1, $(year_start)** (Alvarez and Macovski) through **$(search_date_label)** (all four databases last searched on $(search_date_utc)).
 
     This review adopts an explicit **methods-first scope**.
-    Approximately **$(clinical_pct)%** of the screened corpus consists of clinical or vendor evaluation studies that apply established commercial pipelines rather than introduce new estimators.
-    This section maps the complete bibliometric landscape using reproducible rule-based title and abstract screening, Sections 4 through 8 examine the core decomposition families in detail through manually curated technical synthesis and controlled two-phantom demonstrations, and Section 9 synthesizes clinical translation and quality assurance.
+    Clinical or evaluation terms appear in the title or abstract of **$(clinical_pct)%** of the screened corpus, and **$(clinical_only_pct)%** contain such terms without naming any of the five decomposition approaches, which indicates that much of the literature applies decomposition rather than introducing new estimators.
+    This section maps the complete bibliometric landscape using reproducible rule-based title and abstract screening, Sections 4 through 8 examine the core decomposition families in detail through manually curated technical synthesis and one worked example on the same simulated patient, and Section 9 synthesizes clinical translation and quality assurance.
+    Screening and tagging are automated, and no record has yet been reviewed by hand. The search requires a decomposition term in the title or abstract, so it misses some foundational papers that use other wording (for example, Roessl and Proksa, 2007, on K-edge imaging). Such papers are cited in Sections 4 through 8 from manual curation and are not counted in the corpus.
+
+    The animation at the end of this section shows the growth of the field and the result of the selection.
 
     ### Search Parameters and Inclusion Criteria
 
@@ -990,2650 +5901,1022 @@ let
     Every screened record is saved in `results/literature_corpus.csv` with its bibliographic fields, normalized venue, citation count, direct URL, full abstract, and editable review columns (`review_status`, `method_family`, and `notes`) that persist across future script refreshes.
     Exact verbatim query strings, database search timestamps, and stage-by-stage audit counts are stored in `results/literature_search_meta.json` (last searched $(search_date_utc)).
 
-    The figure below summarizes all **$(n_final)** screened records across four panels:
+    ### What the Corpus Contains
 
-    - **Panel A** tracks annual CT material decomposition publications from $(year_start) through $(search_date_label), stacking preprints from arXiv and medRxiv in gray above peer-reviewed journal articles in blue.
-    - **Panel B** shows the top 10 publication venues together with all remaining venues in gray under `Other` across a broken horizontal axis, preserving scale readability across the leading journals while accounting for all $(n_final) records.
-    - **Panel C** partitions the corpus into mutually exclusive acquisition regimes: dual-energy CT (DECT, $K = 2$), photon-counting CT (PCCT, $K \ge 2$ energy bins, commonly two to four or more thresholds), comparative studies covering two or more regimes, single-energy CT only (SECT, $K = 1$, with $(n_single_any) total records including single-energy studies compared with dual-energy CT), and unspecified spectral CT.
-    - **Panel D** reports title and abstract keyword matches across the five decomposition approaches examined in Sections 4 through 8 (projection-domain, image-domain, joint one-step, learning-based, and single-energy), with articles whose abstracts do not state a specific decomposition domain shown in gray across the same broken horizontal axis. Method tags in Panel D are non-exclusive because a single article can combine, for example, neural networks with projection-domain or joint decomposition.
+    Of the **$(n_final)** screened records, **$(recent_pct)%** were published in 2016 or later.
+
+    | Decomposition Approach | Section | Records |
+    | :--- | :---: | ---: |
+    | Projection domain | 4 | $(alg["projection"]) |
+    | Image domain | 5 | $(alg["image"]) |
+    | One step (joint) | 6 | $(alg["joint"]) |
+    | Learning-based | 7 | $(alg["learning"]) |
+    | Single-energy | 8 | $(n_single_any) |
+    | Not stated | | $(n_no_approach) |
+
+    | Material Named | Records |
+    | :--- | ---: |
+    | Iodine | $(n_material("Iodine")) |
+    | Calcium or Bone | $(n_material("Calcium or Bone")) |
+    | Water | $(n_material("Water")) |
+    | Fat | $(n_material("Fat")) |
+    | Gadolinium | $(n_material("Gadolinium")) |
+    | Uric Acid | $(n_material("Uric Acid")) |
+    | Gold | $(n_material("Gold")) |
+
+    | Scanner Type | Records |
+    | :--- | ---: |
+    | Dual-energy CT ($K = 2$) | $(mod["DECT"]) |
+    | Photon-counting CT ($K ≥ 2$ energy bins) | $(mod["PCCT"]) |
+    | Two or more scanner types compared | $(mod["Multi-Modality"]) |
+    | Single-energy CT only ($K = 1$) | $(mod["SECT"]) |
+    | Not stated | $(mod["Unspecified"]) |
+
+    A record can name several approaches and several materials, for example a neural network that works in the projection domain, so the first two tables do not add up to $(n_final). Each record has one scanner type.
+
+    ### Animation 2.1: Five Decades of Material Decomposition
+
+    How fast has the field grown, how are the materials separated, and which materials are they? The year 2026 ends with the search date. A paper can name several approaches and materials, or none.
     """
 end
 
-# ╔═╡ 23f40677-ade5-41f7-8fe1-73419a259638
+# ╔═╡ d71c5e10-33b9-4b23-951c-298061fc31ee
 let
-    years = collect(1976:2026)
-    n_years = length(years)
-
-    # Panel A: annual peer-reviewed journal articles and preprints (arXiv + medRxiv).
-    journal_counts = zeros(Float64, n_years)
-    preprint_counts = zeros(Float64, n_years)
-    venue_tally = Dict{String, Int}()
-    n_unspecified_domain = 0
-
-    for r in LITERATURE.rows
-        idx = r.year - 1976 + 1
-        if 1 <= idx <= n_years
-            if r.doc_type == "journal-article"
-                journal_counts[idx] += 1.0
-            else
-                preprint_counts[idx] += 1.0
-            end
-        end
-        v = isempty(r.venue) ? "Unknown Venue" : r.venue
-        venue_tally[v] = get(venue_tally, v, 0) + 1
-        if !(
-                r.is_projection ||
-                    r.is_image ||
-                    r.is_joint ||
-                    r.is_learning ||
-                    r.is_single_energy
-            )
-            n_unspecified_domain += 1
-        end
-    end
-    annual_totals = journal_counts .+ preprint_counts
-
-    # Panel B: top 10 venues plus Other (gray) across a broken x-axis.
-    ranked_venues = sort(collect(venue_tally); by = last, rev = true)
-    n_top = min(10, length(ranked_venues))
-    top_venues = ranked_venues[1:n_top]
-    other_venues = ranked_venues[(n_top + 1):end]
-    n_other_articles = sum(last, other_venues; init = 0)
-    n_other_titles = length(other_venues)
-
-    venue_short(v) = v == "Physics in Medicine and Biology" ?
-        "Phys. Med. Biol." :
-        v == "IEEE Transactions on Medical Imaging" ?
-            "IEEE TMI" :
-            v == "Investigative Radiology" ?
-                "Invest. Radiol." :
-                v == "European Radiology" ?
-                    "Eur. Radiol." :
-                    v == "European Journal of Radiology" ?
-                        "Eur. J. Radiol." :
-                        v == "Journal of Medical Imaging" ?
-                            "J. Med. Imaging" :
-                            v == "Journal of Computer Assisted Tomography" ?
-                                "JCAT" :
-                                v == "Proceedings of SPIE" ? "Proc. SPIE" : v
-
-    venue_entries = vcat(
-        [("Other ($(n_other_titles))", n_other_articles)],
-        [(venue_short(v), c) for (v, c) in reverse(top_venues)],
+    years = [1976; 1986; 1996; 2006:2026]
+    LoopingFigure(
+        literature_scene(LITERATURE, 1976, :base),
+        [literature_scene(LITERATURE, y, :moving) for y in years],
+        3.0,
+        vcat([[i] for i in eachindex(years)], fill([length(years)], 15)),
     )
-    venue_labels = [lbl for (lbl, _) in venue_entries]
-    venue_counts = Float64[c for (_, c) in venue_entries]
-    venue_colors = [
-        startswith(lbl, "Other") ? FIG_STYLE.muted : FIG_STYLE.primary
-        for lbl in venue_labels
-    ]
-
-    # Panel C: mutually exclusive spectral acquisition regimes (compact two-line labels).
-    mod = LITERATURE.meta["modality_counts"]
-    regime_labels = [
-        "Unspecified\nSpectral CT",
-        "Single-Energy\nCT (K = 1)",
-        "Comparative\n(≥2 Regimes)",
-        "Photon-Counting\nCT (K ≥ 2)",
-        "Dual-Energy\nCT (K = 2)",
-    ]
-    regime_counts = Float64[
-        mod["Unspecified"],
-        mod["SECT"],
-        mod["Multi-Modality"],
-        mod["PCCT"],
-        mod["DECT"],
-    ]
-    regime_colors = [
-        FIG_STYLE.muted,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-    ]
-
-    # Panel D: decomposition approaches (compact two-line labels; section refs in subtitle).
-    alg = LITERATURE.meta["algorithm_tag_counts"]
-    n_single_any = LITERATURE.meta["enabling_theme_counts"]["single_energy_any"]
-    approach_labels = [
-        "Clinical / Domain\nUnspecified",
-        "Single-\nEnergy",
-        "Joint\n(One-Step)",
-        "Projection-\nDomain",
-        "Learning-\nBased",
-        "Image-\nDomain",
-    ]
-    approach_counts = Float64[
-        n_unspecified_domain,
-        n_single_any,
-        alg["joint"],
-        alg["projection"],
-        alg["learning"],
-        alg["image"],
-    ]
-    approach_colors = [
-        FIG_STYLE.muted,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-        FIG_STYLE.primary,
-    ]
-
-    n_corpus = LITERATURE.meta["counts"]["final_corpus"]
-    col1_shift = -168.0
-    col2_shift = -168.0
-
-    fig = Figure(
-        size = (1500, 1020),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(
-        fig,
-        1,
-        1,
-        "A. Publications per Year",
-        "Screened Articles, 1976–2026 (n = $(n_corpus))";
-        left_shift = col1_shift,
-    )
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. Publications by Venue",
-        "Top 10 and $(n_other_titles) Other Venues (n = $(n_corpus))";
-        left_shift = col2_shift,
-    )
-
-    # Panel A: Annual CT material decomposition publications (journal + stacked preprints).
-    a_xticks = [1980.0, 1990.0, 2000.0, 2010.0, 2020.0]
-    a_ytop = ceil(maximum(annual_totals) * 1.08 / 20.0) * 20.0
-    ax1 = review_axis(
-        fig[4, 1];
-        xlabel = "Publication Year",
-        ylabel = "Number of Articles",
-        xticks = a_xticks,
-        yticks = collect(0.0:20.0:a_ytop),
-    )
-    barplot!(ax1, Float64.(years), annual_totals; color = FIG_STYLE.muted, width = 0.82)
-    barplot!(ax1, Float64.(years), journal_counts; color = FIG_STYLE.primary, width = 0.82)
-    draw_axis_frame!(ax1, 1974.0, 2028.0, 0.0, a_ytop, a_xticks)
-
-    # Clean minimal inline legend in upper-left whitespace of Panel A.
-    leg_x0 = 1977.5
-    leg_w = 2.6
-    leg_h = 0.055 * a_ytop
-    y_leg1 = 0.89 * a_ytop
-    y_leg2 = 0.77 * a_ytop
-    poly!(
-        ax1,
-        [
-            (leg_x0, y_leg1 - 0.5 * leg_h),
-            (leg_x0 + leg_w, y_leg1 - 0.5 * leg_h),
-            (leg_x0 + leg_w, y_leg1 + 0.5 * leg_h),
-            (leg_x0, y_leg1 + 0.5 * leg_h),
-        ];
-        color = FIG_STYLE.primary,
-        strokewidth = 0,
-    )
-    text!(
-        ax1,
-        leg_x0 + leg_w + 1.3,
-        y_leg1;
-        text = "Journal Articles",
-        align = (:left, :center),
-        fontsize = FIG_STYLE.legend_fs,
-        color = FIG_STYLE.text,
-    )
-    poly!(
-        ax1,
-        [
-            (leg_x0, y_leg2 - 0.5 * leg_h),
-            (leg_x0 + leg_w, y_leg2 - 0.5 * leg_h),
-            (leg_x0 + leg_w, y_leg2 + 0.5 * leg_h),
-            (leg_x0, y_leg2 + 0.5 * leg_h),
-        ];
-        color = FIG_STYLE.muted,
-        strokewidth = 0,
-    )
-    text!(
-        ax1,
-        leg_x0 + leg_w + 1.3,
-        y_leg2;
-        text = "Preprints (arXiv, medRxiv)",
-        align = (:left, :center),
-        fontsize = FIG_STYLE.legend_fs,
-        color = FIG_STYLE.text,
-    )
-
-    # Panel B: Single-axis Top 10 venues + Other (gray) with broken bottom spine & twin S-wave.
-    n_v = length(venue_labels)
-    ys_v = collect(1.0:Float64(n_v))
-    b_break_x = 146.0
-    other_display_x = 170.0 + (Float64(n_other_articles) - 450.0) * (36.0 / 50.0)
-    display_counts = copy(venue_counts)
-    display_counts[1] = other_display_x
-    b_xtick_pos = [0.0, 50.0, 100.0, 170.0, 206.0]
-
-    ax2 = review_axis(
-        fig[4, 2];
-        xlabel = "Number of Articles",
-        yticks = (ys_v, venue_labels),
-        xticks = (b_xtick_pos, ["0", "50", "100", "450", "500"]),
-    )
-    barplot!(ax2, ys_v, display_counts; direction = :x, color = venue_colors, width = 0.64)
-    draw_axis_frame!(
-        ax2,
-        0.0,
-        232.0,
-        0.0,
-        Float64(n_v) + 0.65,
-        b_xtick_pos;
-        break_x = b_break_x,
-        bar_y = 1.0,
-        bar_h = 0.64,
-        dx_gap = 3.2,
-        amp = 1.8,
-    )
-    for idx in 1:n_v
-        text!(
-            ax2,
-            display_counts[idx] + 4.0,
-            ys_v[idx];
-            text = string(Int(venue_counts[idx])),
-            align = (:left, :center),
-            fontsize = FIG_STYLE.count_fs,
-            color = FIG_STYLE.text,
-        )
-    end
-
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. Spectral Measurement Regime",
-        "Mutually Exclusive Regimes (n = $(n_corpus))";
-        left_shift = col1_shift,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        "D. Decomposition Approach",
-        "Non-Exclusive Tags (Sec. 4–8) and Unspecified";
-        left_shift = col2_shift,
-    )
-
-    # Panel C: Spectral measurement regimes with exact counts.
-    ys_c = collect(1.0:Float64(length(regime_labels)))
-    c_xmax = 620.0
-    c_xtick_pos = [0.0, 200.0, 400.0, 600.0]
-    ax3 = review_axis(
-        fig[9, 1];
-        xlabel = "Number of Articles",
-        yticks = (ys_c, regime_labels),
-        xticks = c_xtick_pos,
-    )
-    barplot!(ax3, ys_c, regime_counts; direction = :x, color = regime_colors, width = 0.56)
-    draw_axis_frame!(
-        ax3,
-        0.0,
-        c_xmax,
-        0.2,
-        Float64(length(regime_labels)) + 0.55,
-        c_xtick_pos,
-    )
-    for i in eachindex(regime_counts)
-        text!(
-            ax3,
-            regime_counts[i] + 12.0,
-            ys_c[i];
-            text = string(Int(regime_counts[i])),
-            align = (:left, :center),
-            fontsize = FIG_STYLE.count_fs,
-            color = FIG_STYLE.text,
-        )
-    end
-
-    # Panel D: Decomposition approaches + Unspecified across broken bottom spine & twin S-wave.
-    ys_d = collect(1.0:Float64(length(approach_labels)))
-    d_break_x = 240.0
-    unspec_display_x = 278.0 + (Float64(n_unspecified_domain) - 550.0) * (54.0 / 50.0)
-    display_approach = copy(approach_counts)
-    display_approach[1] = unspec_display_x
-    d_xtick_pos = [0.0, 100.0, 200.0, 278.0, 332.0]
-
-    ax4 = review_axis(
-        fig[9, 2];
-        xlabel = "Number of Articles",
-        yticks = (ys_d, approach_labels),
-        xticks = (d_xtick_pos, ["0", "100", "200", "550", "600"]),
-    )
-    barplot!(
-        ax4,
-        ys_d,
-        display_approach;
-        direction = :x,
-        color = approach_colors,
-        width = 0.58,
-    )
-    draw_axis_frame!(
-        ax4,
-        0.0,
-        378.0,
-        0.2,
-        Float64(length(approach_labels)) + 0.55,
-        d_xtick_pos;
-        break_x = d_break_x,
-        bar_y = 1.0,
-        bar_h = 0.58,
-        dx_gap = 5.2,
-        amp = 3.0,
-    )
-    for i in eachindex(approach_counts)
-        text!(
-            ax4,
-            display_approach[i] + 6.5,
-            ys_d[i];
-            text = string(Int(approach_counts[i])),
-            align = (:left, :center),
-            fontsize = FIG_STYLE.count_fs,
-            color = FIG_STYLE.text,
-        )
-    end
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-
-    fig
 end
 
-# ╔═╡ 0e9e3de3-c467-41ab-b66b-9a8c28880e50
+# ╔═╡ b26e4797-6c1b-4a8d-9f89-31d0735ad23a
 md"""
-# 3. Physical Model, Derived Outputs, and Reference Phantoms
+# 3. The Physical Model: One Patient, One Ray
 
-Every material decomposition estimator in Sections 4 through 8 inverts the same underlying X-ray attenuation physics.
-To compare projection-domain, image-domain, joint (one-step), learning-based, and single-energy methods on identical ground, this section establishes one unified **volume-fraction** formulation, relates it to the alternative parameterizations used across the literature, introduces the two shared reference phantoms, and defines the universal derived spectral outputs.
+This section answers one question: **if we know what is inside a patient, how many photons does the scanner count?**
+The answer is one equation. The methods in this review work backward from counts to materials, some with this equation itself and others with a simpler or learned version of it.
 
-### First: How to Read the Symbols in This Section
+One small patient appears in every section. The patient is a disk of water with one calcium rod. Each section starts from the numbers of the section before, so the example grows step by step.
 
-| Symbol | Plain-English Meaning | Where You See It in Figures 3A–3C |
-| :--- | :--- | :--- |
-| ``f_m(\mathbf{r})`` | Local **volume fraction** of pure reference material ``m`` at position ``\mathbf{r}`` (Eq. 1) | Ground-truth material maps of both phantoms (Fig. 3A) |
-| ``\mu_m(E)`` | Linear attenuation coefficient of pure material ``m`` at X-ray energy ``E`` (in ``\mathrm{cm}^{-1}``) | Material curves and K-edges in Fig. 3B Panel B |
-| ``A_{im}`` | Integrated **path length** of material ``m`` along X-ray beam ``i`` (Eq. 2, in ``\mathrm{cm}``) | Subtitle of Fig. 3B Panel A as you move the ray |
-| ``S_{ke}`` | Effective air-ray photon weight of spectral channel ``k`` at energy bin ``E_e`` | Dashed air beam and colored channel bands in Fig. 3B Panels B and C |
-| ``\lambda_{ik}, Y_{ik}`` | **Expected** and **noisy measured** photon counts in ray ``i``, channel ``k`` (Eqs. 3–4) | Channel counts and domain verdict in Fig. 3B Panel D |
-| ``\mathrm{VMI}(E_0), \mathrm{VNC}, Z_{\mathrm{eff}}`` | Secondary **derived outputs** computed from basis maps ``\hat{f}_m(\mathbf{r})`` (Eqs. 5–8) | Switchable basis and derived maps in Fig. 3C Panel A |
-| ``\boldsymbol{\Sigma}_f, \mathbf{F}^{-1}`` | **Anti-correlated basis noise covariance** and Cramér-Rao material precision (Eq. 9) | Basis error cloud and scanner precision in Fig. 3C Panels C–D |
+| Section | What Is Known | Question | Answer for Our Patient |
+| :--- | :--- | :--- | :--- |
+| **3** | The patient | How many photons are counted? | `107,826` at 80 kVp and `230,969` at 140 kVp |
+| **4** | The two counts of each ray | How much water and calcium did the ray cross? | `10.0 cm` and `0.15 cm` |
+| **5** | Two CT images | What is inside each voxel? | 0.95 water and 0.05 calcium in the rod, then contrast and fat |
+| **6** | All counts of the scan | Can the maps be found in one step? | Planned, same patient |
+| **7** | The same data and many examples | Can a network learn the solving step? | Planned, same patient |
+| **8** | Only one count per ray | What can still be found? | Planned, same patient |
+"""
 
-## 3.1 Unified Volume-Fraction Model and Polychromatic Forward Physics (Eqs. 1–4)
+# ╔═╡ 5ec39947-5012-4750-beb3-5fa7ecf283fc
+md"""
+### Three Routes From Counts to Maps
 
-In diagnostic CT (20 to 140 keV), X-ray attenuation arises primarily from photoelectric absorption and Compton scattering, plus abrupt K-edge absorption jumps when high-atomic-number contrast agents such as iodine (33.2 keV) or gadolinium (50.2 keV) are present.
-Expressing each voxel as a mixture of ``M`` reference materials with local volume fractions ``f_m(\mathbf{r}) \ge 0`` gives a linear attenuation model that remains linear in energy ``E``:
+The scanner measures photon counts ``Y_{ik}``, and we want material maps ``f_m``. Two steps are needed: **solve** separates the materials, and **rebuild** turns rays into an image. The main difference between the routes is the order of these two steps.
+
+| Route | First | Then | Section |
+| :--- | :--- | :--- | :---: |
+| **Projection domain** | Solve each ray | Rebuild one map per material | 4 |
+| **Image domain** | Rebuild one CT image per reading | Solve each voxel | 5 |
+| **One step** | Solve and rebuild together | No separate second step | 6 |
+
+### The Paper Behind Each Section
+
+Many papers exist for each route. Each section works through one focus paper (Section 5 uses two, and Section 7 uses one per route), rewritten in the symbols of this section. The other papers are cited where they add something.
+
+| Section | Focus Paper | What We Take, in Our Symbols | Why This Paper |
+| :--- | :--- | :--- | :--- |
+| **4** | [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) | Find the path lengths ``A_{im}`` of each ray from its counts ``Y_{ik}`` | The same step works whenever there are at least as many readings as materials, and it allows a contrast agent as a third material |
+| **5** | [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) | Find ``f_m`` in each voxel from two images ``\mu_k`` at single photon energies, with ``\sum_m f_m = 1`` | The paper already uses volume fractions, and handles more materials than spectra |
+| **5** | [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) | Solve all voxels together from two kVp images, with the noise of ``\mu_k`` and the neighbors | The paper shows how to reduce the noise that every direct solution has |
+| **6** | [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) | Find all maps ``f_m`` directly from all counts ``Y_{ik}``, with at most three materials per voxel | The paper uses volume fractions and the curved model of Eqs. (1) to (4), and compares its result with Mendonça's method |
+| **7** | [Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946), [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489), [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) | Learn part of the solution from data | One paper for each of the three routes |
+| **8** | [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | Find ``f_m`` from one kVp image, with ``\sum_m f_m = 1`` and at most two materials per voxel | The paper uses volume fractions with a single spectrum |
+"""
+
+# ╔═╡ d0c1e1d2-8d26-4540-98d2-9129a66d5d9d
+md"""
+## 3.1 The Patient and the Symbols (Eqs. 1–2)
+
+An X-ray passes through many tissues on its way to the detector. The detector cannot tell in which order they came. It only responds to the total amount of each material. This total is the **path length**, and it is the most important quantity of the next two sections.
+
+### Animation 3.1: What One Ray Crosses
+
+The first two steps follow one ray through a chest. The last two steps do the same with the simple patient that is used from here on. The rod with calcium stands for the plaque, and later rods stand for a vessel with contrast agent and for a fatty liver.
+"""
+
+# ╔═╡ 4644771b-9347-4517-96f6-a5dbef64156d
+let
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for case in 1:2, step_no in 1:2
+        push!(frames, path_scene(CHEST, case, step_no, 1.0, :still))
+        still = length(frames)
+        for i in 1:24
+            push!(frames, path_scene(CHEST, case, step_no, i / 24, :moving))
+            push!(ticks, [still, length(frames)])
+        end
+        append!(ticks, fill([still, length(frames)], 40))
+    end
+    LoopingFigure(path_scene(CHEST, 1, 1, 0.0, :base), frames, 12.0, ticks)
+end
+
+# ╔═╡ fa9f42ab-fc51-4ee3-bc15-943380437e68
+md"""
+### The Symbols of the Simple Patient
+
+Our patient is `10.15 cm` wide. The rod is `3 cm` wide, and calcium fills 5% of the rod by volume. Water fills the rest. "Calcium" means calcium mineral (hydroxyapatite) in every section, because this is the form of calcium in bone and in plaque.
+
+**What is at each point?** The **volume fraction** ``f_m`` is the share of a tiny piece of tissue that material ``m`` fills. Inside the rod, ``f_{\mathrm{Ca}} = 0.05`` and ``f_{\mathrm{w}} = 0.95``. Outside the rod, ``f_{\mathrm{w}} = 1``.
+If the volumes of the materials simply add up when they mix, the attenuation of the mixture is the average of the pure materials, weighted by these shares. This is a good approximation for many tissues, but not an exact law:
 
 ```math
-\mu(\mathbf{r}, E) = \sum_{m=1}^{M} f_m(\mathbf{r})\,\mu_m(E), \qquad \mu_m(E) = \rho_m^{\mathrm{pure}}\left(\frac{\mu}{\rho}\right)_m(E) \qquad \text{(Eq. 1)}
+\mu(\mathbf{r}, E) = \sum_{m=1}^{M} f_m(\mathbf{r})\,\mu_m(E) \qquad \text{(Eq. 1)}
 ```
 
-Published papers across Sections 4 through 8 adopt four closely related parameterizations.
-Using volume fractions ``f_m(\mathbf{r})`` as the shared core connects directly to every one of them:
-
-| Literature Parameterization | Relation to Volume Fraction ``f_m(\mathbf{r})`` | Where Commonly Used |
-| :--- | :--- | :--- |
-| **Volume fraction** ``f_m(\mathbf{r})`` | Primary variable (``f_m \ge 0``, optional ``\sum_{m=1}^{M} f_m = 1``) | Image-domain MMD (Mendonça et al., 2014), joint reconstruction (Long and Fessler, 2014), single-energy CT (Xue et al., 2021) |
-| **Basis mass density** ``\rho_m(\mathbf{r})`` (``\mathrm{g/cm}^3``) | ``\rho_m(\mathbf{r}) = f_m(\mathbf{r})\,\rho_m^{\mathrm{pure}}`` | Dilute contrast quantification (iodine, gadolinium in ``\mathrm{mg/mL}``), joint benchmarks (Mory et al., 2018), neural networks (Gong et al., 2020) |
-| **Mass fraction** ``w_m(\mathbf{r})`` | ``w_m(\mathbf{r}) = \rho_m(\mathbf{r}) / \sum_{j=1}^{M} \rho_j(\mathbf{r})`` with ``\sum_{m=1}^{M} w_m = 1`` | Mass-conserving three-material decomposition without volume conservation (Liu et al., 2009) |
-| **Projection-domain path length** ``A_{im}`` (``\mathrm{cm}``) | ``A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell`` (or areal density ``\rho_m^{\mathrm{pure}} A_{im}`` in ``\mathrm{g/cm}^2``) | Projection-domain calibration and maximum likelihood (Alvarez and Macovski, 1976, Roessl and Proksa, 2007) |
-
-Integrating Eq. (1) along X-ray line ``\mathcal{L}_i`` defines the vector of basis material path lengths ``\mathbf{A}_i = (A_{i1}, \dots, A_{iM})^\top`` (**Eq. 2**).
-Passing a polychromatic spectrum through the object attenuates each energy ``E_e`` exponentially, producing the expected count ``\lambda_{ik}`` in spectral channel ``k \in \{1, \dots, K\}`` (**Eq. 3**) and random measured count ``Y_{ik}`` (**Eq. 4**):
+**What does one ray cross?** The **path length** ``A_m`` is how many centimeters of pure material ``m`` the ray crosses in total. The ray through the middle of our patient crosses `3 cm` of rod at 5% calcium, which gives ``A_{\mathrm{Ca}} = 0.05 \times 3 = 0.15`` cm. The rest of the `10.15 cm` is water, so ``A_{\mathrm{w}} = 10.0`` cm:
 
 ```math
 A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 2)}
 ```
 
+!!! info "Math Reminder: Sums and Integrals"
+    ``\sum_m`` means "add this up for every material". The integral ``\int_{\mathcal{L}_i} f\,\mathrm{d}\ell`` does the same along a line: cut ray ``i`` into tiny pieces, multiply the length of each piece by the fraction ``f`` found there, and add all pieces.
+
+| Symbol | Meaning | In Our Example |
+| :---: | :--- | :--- |
+| ``m`` | Which **material** (``M`` materials in total) | Water or calcium |
+| ``i`` | Which **ray** (one tube position and one detector cell) | The ray through the middle |
+| ``k`` | Which **reading** (``K`` readings in total) | 80 kVp or 140 kVp |
+| ``E`` | **Energy** of a photon | 20 to 140 keV |
+| ``f_m`` | **Volume fraction**, from 0 to 1 | 0.05 calcium in the rod |
+| ``A_{im}`` | **Path length** in cm of pure material | 10.0 cm and 0.15 cm |
+| ``\mu_m(E)`` | **Attenuation**: how fast material ``m`` removes photons, per cm | 0.21 per cm for water at 60 keV |
+| ``S_k(E)`` | Photons **sent** at each energy | 1.5 million per reading |
+| ``\lambda_{ik}`` | Photons **expected** at the detector | 107,826 at 80 kVp |
+| ``Y_{ik}`` | Photons **counted** in one real scan | Close to 107,826, different every time |
+
+## 3.2 Building the Equation, One Piece at a Time (Eq. 3)
+
+### Animation 3.2: From One Centimeter of Water to the Full Equation
+
+The height of the beam is the share of photons that is left. Each step adds one piece to the equation, marked in yellow. Step 4 draws three energies as layers, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray, as in the spectrum of step 5. Every animation can be paused, and its timeline can be dragged to any moment.
+"""
+
+# ╔═╡ 8ce719ad-89d2-4f4f-8061-d02b40e30a43
+let
+    d = SEC3B_DATA
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    n_frame = 16
+    for stage in 1:5
+        push!(frames, build_scene(d, stage, 1.0, 10, 0.15, 60, :still))
+        still = length(frames)
+        for i in 1:n_frame
+            push!(frames, build_scene(d, stage, i / n_frame, 10, 0.15, 60, :live))
+            push!(ticks, [still, length(frames)])
+        end
+        append!(ticks, fill([still, length(frames)], 44))
+    end
+    LoopingFigure(build_scene(d, 1, 0.0, 10, 0.15, 60, :base), frames, 12.0, ticks)
+end
+
+# ╔═╡ 6de69738-ef22-4764-b78e-1d595827b598
+md"""
+!!! info "Math Reminder: Why an Exponential"
+    A thin slice of thickness ``\mathrm{d}x`` removes a share ``\mu\,\mathrm{d}x`` of the photons that reach it. The number of photons ``N`` therefore changes as ``\frac{\mathrm{d}N}{\mathrm{d}x} = -\mu N``. The function whose slope is proportional to itself is the exponential, so ``N(x) = N_0\,e^{-\mu x}``. Here ``\exp[x]`` is another way to write ``e^x``.
+
+!!! info "Math Reminder: Why the Exponents Add"
+    Water lets the share ``e^{-A_{\mathrm{w}}\mu_{\mathrm{w}}}`` through, and calcium lets the share ``e^{-A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}}`` of the remaining photons through. The two shares multiply, and ``e^{-a}\,e^{-b} = e^{-(a+b)}``.
+
+The five steps together give the equation that this review builds on:
+
 ```math
-\lambda_{ik}(\mathbf{A}_i) = \sum_{e=1}^{N_E} S_{ke}\,\exp\!\left[-\sum_{m=1}^{M} A_{im}\,\mu_m(E_e)\right] \qquad \text{(Eq. 3)}
+\underbrace{\lambda_{ik}}_{\text{expected count}} = \underbrace{\sum_{E}}_{\text{all energies}}\; \underbrace{S_k(E)}_{\text{photons sent}}\; \underbrace{\exp\!\left[-\sum_{m=1}^{M} A_{im}\,\mu_m(E)\right]}_{\text{share that gets through}} \qquad \text{(Eq. 3)}
 ```
+
+Read from left to right: the expected count is what the tube sends, times the share that gets through, added up over all energies.
+The tube and the detector are combined in ``S_k(E)``, which therefore means photons that would be counted if no patient were there.
+
+## 3.3 The Full Scan (Eqs. 3–4)
+
+### Animation 3.3: Equation (3) on the Scanner
+
+Each symbol has the color of the scanner part it describes. Every orange dot is one simulated photon. A photon that is absorbed flashes in the color of the material that took it.
+"""
+
+# ╔═╡ 41a9dd65-4fa7-4cbf-a6b9-4e34b466f9f7
+let
+    d = SEC3B_DATA
+    LoopingFigure(
+        photon_scene(d, 8, "low", 0.0, :base),
+        [photon_scene(d, 8, "low", (f - 1) / 64, :moving) for f in 1:64],
+        16.0,
+    )
+end
+
+# ╔═╡ 521629c4-fbd6-436f-bccf-dc06f8c40f3a
+md"""
+- **A ray that misses the patient:** both path lengths are 0 and ``e^0 = 1``, so every photon arrives.
+- **A second tube setting:** at 140 kVp the path lengths stay the same, but the count changes from `107,826` to `230,969`. The patient did not change, so this second reading is new information. Section 4 uses both.
+- **Low energies fade first:** step 4 of Animation 3.2 shows that 1% of the photons at 30 keV are left, compared with 11% at 60 keV. The beam behind the patient therefore has a higher average energy, which is called **beam hardening**.
+
+**Counting is random.** Equation (3) gives the average count. One real scan gives a count ``Y_{ik}`` that scatters around this average:
 
 ```math
 Y_{ik} \sim \operatorname{Poisson}(\lambda_{ik}) \qquad \text{(Eq. 4)}
 ```
 
-Here ``S_{ke}`` bundles the incident tube spectrum, beam filtration, and detector spectral sensitivity for channel ``k`` (weighted by detected energy ``E_e`` on energy-integrating detectors, or integrated across pulse-height thresholds on photon-counting detectors). Real scanners also add electronic noise at low counts and finite detector dispersion ``D_k``.
-When ``M \le K`` and the channel spectra span ``M`` independent attenuation directions (for example, two materials under DECT, or two background materials plus a K-edge contrast agent under multi-bin PCCT), the inverse problem is **determined**.
-When ``M > K`` (such as three-material decomposition under DECT or multi-material decomposition under SECT with ``K = 1``), Eq. (3) is **underdetermined** and requires explicit closure such as volume conservation (``\sum_{m=1}^M f_m(\mathbf{r}) = 1``), per-voxel material sparsity, or learned anatomical priors.
-All reference phantoms, polychromatic spectra, fan-beam projections, and maximum-likelihood decompositions in Sections 3 and 4 are generated reproducibly with `BasisSimulator.jl` and `XrayAttenuation.jl` via `scripts/generate_data.jl` and stored as compact pure-Julia datasets in `data/`.
+!!! info "Math Reminder: Random Counts"
+    The symbol ``\sim`` means "is drawn at random from". A Poisson count with average ``\lambda`` typically differs from the average by about ``\sqrt{\lambda}``. For our ray, ``\sqrt{107{,}826} \approx 330`` photons, or 0.3%. More photons make the relative error smaller.
+
+The drawing leaves out scatter and places the tube and the detector closer to the patient than in a real scanner.
+
+## 3.4 Why We Want Material Maps (Eq. 5)
+
+A CT number mixes everything in a voxel into one value. A material map ``\hat{f}_m`` shows how much of one material is there. The hat on a symbol means "estimated from the scan". The map is often the result itself, because many diseases change what tissue is made of or how much contrast agent it takes up.
+
+| Use | Example |
+| :--- | :--- |
+| **Detect disease** | Urate deposits in [gout](https://doi.org/10.1093/rheumatology/kez180), or [bone marrow edema](https://doi.org/10.1016/j.ejrad.2017.08.005) that becomes visible after calcium is removed |
+| **Characterize a finding** | Iodine in a [renal mass](https://doi.org/10.2214/AJR.10.5541), which helps to separate an enhancing mass from a cyst |
+| **Measure composition** | Water, lipid, protein, and calcium in [coronary plaque](https://doi.org/10.1007/s10554-020-01961-y), so far in a simulation study |
+| **Plan treatment** | Tissue properties that set the range of [proton and ion beams](https://doi.org/10.1088/1361-6560/acabfa) |
+| **Make other images** | Virtual monoenergetic and virtual non-contrast images (Eq. 5) |
+
+**The benefit depends on the disease and the scan.** Dual-energy CT detects established gout well, but its sensitivity is lower in the first weeks of the disease ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)). For acute pulmonary embolism, a meta-analysis found no substantial advantage over single-energy CT ([Monti et al., 2021](https://doi.org/10.1007/s00330-020-07633-8)). For liver fat, material decomposition did not improve on the ordinary CT number ([Kramer et al., 2017](https://doi.org/10.2214/AJR.16.16565)). Each use therefore needs its own evidence, which Section 9 will discuss.
+
+**From a map to an amount.** The concentration of a material is ``\hat{f}_m`` times the density of the pure material, so ``\hat{f}_{\mathrm{Ca}} = 0.05`` means `159 mg/mL` of calcium mineral.
+
+**From maps to other images.** Equation (1) also combines the maps into an image at a chosen energy ``E_0``:
+
+```math
+\hat{\mu}(\mathbf{r}, E_0) = \sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\mu_m(E_0) \qquad \text{(Eq. 5)}
+```
+
+This image is called a **virtual monoenergetic image (VMI)**. If iodine is left out of the sum, the result is a **virtual non-contrast image (VNC)**. Errors in the maps carry over into both images.
+
+### Animation 3.4: One CT Number, Two Materials
+
+Our patient now receives an iodine contrast agent. A second `3 cm` rod, which stands for a blood vessel, holds `12 mg/mL` of iodine. The calcium rod is the same as before, and its 5% calcium by volume is `159 mg/mL`. At `100 keV` both rods have nearly the same CT number, so this image alone does not tell them apart. In this ideal simulation, the material maps do.
 """
 
-# ╔═╡ 3a010003-3000-4000-8000-000000000001
-let
-    d = SEC3A_DATA
-    g_hu70 = decode_mat12(d.g_hu70)
-    x_hu70 = decode_mat12(d.x_hu70)
-    xs = collect(range(-0.5 * d.fov_cm, 0.5 * d.fov_cm; length = d.n_xy))
-
-    fig = Figure(
-        size = (1500, 560),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(
-        fig,
-        1,
-        1,
-        "A. Gammex 472 Rod Phantom",
-        "70 keV Reference (Ca 50–600, I 2–20 mg/mL)",
-    )
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. XCAT 1.0 Chest Phantom",
-        "70 keV Arterial-Phase Adult Male Chest",
-    )
-    add_panel_header!(
-        fig,
-        1,
-        3,
-        "C. Single-Energy HU Ambiguity",
-        "Ca 100 and I 15 mg/mL Overlap at 80 keV";
-        left_shift = -78.0,
-    )
-
-    ax1 = Axis(
-        fig[4, 1];
-        aspect = DataAspect(),
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
-    )
-    heatmap!(ax1, xs, xs, g_hu70; colormap = :grays, colorrange = (-300.0, 600.0))
-    # Circle the HU-matched pair: Ca 100 mg/mL (amber) and I 15 mg/mL (purple).
-    ang = collect(range(0.0, 2.0 * pi; length = 60))
-    r_ring = 1.65
-    lines!(
-        ax1,
-        d.ca100_xy[1] .+ r_ring .* cos.(ang),
-        d.ca100_xy[2] .+ r_ring .* sin.(ang);
-        color = FIG_STYLE.calcium,
-        linewidth = 3.2,
-    )
-    lines!(
-        ax1,
-        d.i15_xy[1] .+ r_ring .* cos.(ang),
-        d.i15_xy[2] .+ r_ring .* sin.(ang);
-        color = FIG_STYLE.iodine,
-        linewidth = 3.2,
-    )
-    lines!(
-        ax1,
-        [d.ca100_xy[1] + 1.15, 8.8],
-        [d.ca100_xy[2] + 1.15, 12.6];
-        color = FIG_STYLE.calcium,
-        linewidth = 2.4,
-    )
-    lines!(
-        ax1,
-        [d.i15_xy[1] + 1.35, 8.8],
-        [d.i15_xy[2] - 0.95, -12.6];
-        color = FIG_STYLE.iodine,
-        linewidth = 2.4,
-    )
-    draw_pill_box!(ax1, 3.2, 16.9, 12.6, 16.8)
-    text!(
-        ax1,
-        10.05,
-        14.7;
-        text = "Ca 100 mg/mL",
-        align = (:center, :center),
-        fontsize = 17,
-        font = :bold,
-        color = FIG_STYLE.calcium,
-    )
-    draw_pill_box!(ax1, 4.4, 16.9, -16.8, -12.6)
-    text!(
-        ax1,
-        10.65,
-        -14.7;
-        text = "I 15 mg/mL",
-        align = (:center, :center),
-        fontsize = 17,
-        font = :bold,
-        color = FIG_STYLE.iodine,
-    )
-    hidedecorations!(ax1)
-
-    ax2 = Axis(
-        fig[4, 2];
-        aspect = DataAspect(),
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
-    )
-    heatmap!(ax2, xs, xs, x_hu70; colormap = :grays, colorrange = (-1000.0, 600.0))
-    hidedecorations!(ax2)
-
-    ax3 = standard_axis(
-        fig[4, 3];
-        xlabel = "X-Ray Energy (keV)",
-        ylabel = "CT Number (HU)",
-        xticks = [40.0, 60.0, 80.0, 100.0, 120.0, 140.0],
-        yticks = [-200.0, 0.0, 400.0, 800.0, 1200.0],
-    )
-    Ee = decode_vec(d.Ee)
-    hu_ca100 = decode_vec(d.hu_ca100)
-    hu_i15 = decode_vec(d.hu_i15)
-    hu_i10 = decode_vec(d.hu_i10)
-    hu_adip = decode_vec(d.hu_adip)
-
-    hlines!(ax3, 0.0; color = FIG_STYLE.water, linestyle = :dash, linewidth = 2.0)
-    lines!(ax3, Ee, hu_adip; color = FIG_STYLE.adipose, linewidth = 2.8)
-    lines!(ax3, Ee, hu_ca100; color = FIG_STYLE.calcium, linewidth = 3.4)
-    lines!(ax3, Ee, hu_i15; color = FIG_STYLE.iodine, linewidth = 3.4)
-    lines!(
-        ax3,
-        Ee,
-        hu_i10;
-        color = (FIG_STYLE.iodine, 0.55),
-        linestyle = :dash,
-        linewidth = 2.4,
-    )
-
-    # Mark exact crossover at 80 keV (~275 vs 276 HU).
-    idx80 = argmin(abs.(Ee .- 80.0))
-    vlines!(ax3, 80.0; color = FIG_STYLE.ray, linestyle = :dot, linewidth = 2.2)
-    scatter!(ax3, [80.0], [hu_ca100[idx80]]; color = FIG_STYLE.ray, markersize = 14)
-    draw_pill_box!(ax3, 85.0, 138.0, 360.0, 560.0)
-    text!(
-        ax3,
-        111.5,
-        495.0;
-        text = "Overlap at 80 keV",
-        align = (:center, :center),
-        fontsize = 16,
-        font = :bold,
-        color = FIG_STYLE.ray,
-    )
-    text!(
-        ax3,
-        111.5,
-        415.0;
-        text = "275 vs. 276 HU",
-        align = (:center, :center),
-        fontsize = 16,
-        color = FIG_STYLE.text,
-    )
-
-    draw_legend_pill!(
-        ax3,
-        85.0,
-        138.0,
-        750.0,
-        1310.0,
-        LegendEntry[
-            le_line("Iodine 15 mg/mL", FIG_STYLE.iodine; lw = 3.4),
-            le_line("Calcium 100 mg/mL", FIG_STYLE.calcium; lw = 3.4),
-            le_line("Iodine 10 mg/mL", FIG_STYLE.iodine; alpha = 0.55, style = 1, lw = 2.4),
-            le_line("Water (0 HU)", FIG_STYLE.water; style = 1, lw = 2.0),
-            le_line("Adipose Tissue", FIG_STYLE.adipose; lw = 2.8),
-        ];
-        ncols = 1,
-        fontsize = 16,
-    )
-    xlims!(ax3, 40.0, 140.0)
-    ylims!(ax3, -220.0, 1360.0)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
-end
-
-# ╔═╡ 3b010001-3000-4000-8000-000000000001
-md"""
-## 3.2 Polychromatic Beam Hardening and Hardware Constraints
-
-Two physical realities shape the choice of decomposition domain across clinical CT scanners.
-First, because low-energy photons attenuate far more strongly than high-energy photons, the exiting polychromatic spectrum in Eq. (3) shifts upward in mean energy along thick or dense paths (**beam hardening**), creating a nonlinear mapping between path lengths ``\mathbf{A}_i`` and measured log-attenuations.
-Second, scanner hardware dictates whether all ``K`` spectral channels sample geometrically identical X-ray rays, which determines whether projection-domain decomposition can be applied directly:
-
-| Scanner Architecture | Spectral Channels (``K``) | Matched Rays? | Key Hardware Constraint | Primary Decomposition Domains |
-| :--- | :---: | :---: | :--- | :--- |
-| **Dual-Source DECT** | 2 (80 / 140Sn kVp) | No (orthogonal tubes, ~90–95° offset) | Cross-scatter, smaller secondary FOV, unmatched projection rays | Image-domain, joint (one-step) |
-| **Rapid kVp-Switching DECT** | 2 (80 / 140 kVp) | Nearly (adjacent view interpolation) | Limited tube-current modulation, residual view mismatch | Projection-domain, joint (one-step) |
-| **Dual-Layer DECT** | 2 (top / bottom scintillator) | Yes (exact ray coincidence) | Broader spectral overlap between layers | Projection-domain, image-domain, joint |
-| **Split-Filter DECT** | 2 (Au / Sn split beam) | No (helical axial offset) | Longitudinal interpolation and motion sensitivity | Image-domain |
-| **Photon-Counting CT (PCCT)** | ``K \ge 2`` (typically 2–4+ bins) | Yes (exact ray coincidence) | Charge sharing, pulse pile-up, fluorescence escape | Projection-domain, image-domain, joint |
-| **Single-Energy CT (SECT)** | 1 | Not applicable | Zero spectral diversity (``M > K`` for all multi-material tasks) | Prior-driven model-based and learned (Section 8) |
-
-Use the controls below to switch among four 3D CT scanner architectures (**Dual-Source DECT**, **Dual-Layer DECT**, **4-Bin PCCT**, and **Single-Energy CT**), drag the 3D scanner view to inspect ray coincidence around the Gammex 472 phantom, and sweep the active X-ray beam to watch Eqs. (1)–(4) respond live.
-"""
-
-# ╔═╡ 3b010002-3000-4000-8000-000000000001
-md"""
-**Scanner Architecture (3D Geometry and Spectral Channels):** $(@bind sec3_scanner Select(["dualsource" => "Dual-Source DECT (80 / 140Sn kVp, 90° Offset Tubes, Unmatched Rays)", "duallayer" => "Dual-Layer DECT (120 kVp, Stacked Detector, Exact Matched Rays)", "pcct" => "4-Bin Photon-Counting CT (140 kVp, Multi-Bin Detector, Exact Matched Rays)", "sect" => "Single-Energy CT (120 kVp, K = 1, Zero Spectral Diversity)"]; default = "dualsource"))
-
-**Aim X-Ray Beam Across Phantom (Detector Channel):** $(@bind sec3_ray_col Slider(36:2:220, default = 144, show_value = true))
-"""
-
-# ╔═╡ 3b010003-3000-4000-8000-000000000001
+# ╔═╡ c79431bf-64e2-4a10-95a6-14a813b04c40
 let
     d = SEC3B_DATA
-    E_vec = decode_vec(d.E)
-    mu_water_v = decode_vec(d.mu_water)
-    mu_bone_v = decode_vec(d.mu_bone)
-    mu_i_10mg_v = decode_vec(d.mu_i_10mg)
-    mu_gd_10mg_v = decode_vec(d.mu_gd_10mg)
-    mu_ca_mass_v = decode_vec(d.mu_ca_mass)
-    mu_i_mass_v = decode_vec(d.mu_i_mass)
-    ray_angles_v = decode_vec(d.ray_angles)
-    A_water_v = decode_vec(d.A_water)
-    A_ca_g_v = decode_vec(d.A_ca_g)
-    A_i_g_v = decode_vec(d.A_i_g)
-    col = clamp(Int(sec3_ray_col), 1, length(ray_angles_v))
-    arch = String(sec3_scanner)
-    is_ds = (arch == "dualsource")
-    is_dl = (arch == "duallayer")
-    is_pcct = (arch == "pcct")
-    is_sect = (arch == "sect")
-
-    Aw = A_water_v[col]
-    Aca = A_ca_g_v[col]
-    Ai = A_i_g_v[col]
-
-    E = E_vec
-    nE = length(E)
-    trans = Vector{Float64}(undef, nE)
-    for e in 1:nE
-        trans[e] = exp(-(Aw * mu_water_v[e] + Aca * mu_ca_mass_v[e] + Ai * mu_i_mass_v[e]))
-    end
-
-    S_mat = is_pcct ?
-        decode_mat18(d.pcct_S) :
-        (
-            is_dl ?
-                decode_mat18(d.dl_S) :
-                (is_sect ? decode_mat18(d.sect_S) : decode_mat18(d.dect_S))
-        )
-    K = is_pcct ? 4 : (is_sect ? 1 : 2)
-    exiting = Vector{Vector{Float64}}(undef, K)
-    lambdas = Vector{Float64}(undef, K)
-    entering_sum = zeros(Float64, nE)
-    for k in 1:K
-        exk = Vector{Float64}(undef, nE)
-        sk = 0.0
-        for e in 1:nE
-            s_val = S_mat[k, e]
-            entering_sum[e] += s_val
-            v = s_val * trans[e]
-            exk[e] = v
-            sk += v
-        end
-        exiting[k] = exk
-        lambdas[k] = sk
-    end
-
-    ch_colors = is_pcct ?
-        String[FIG_STYLE.bin1, FIG_STYLE.bin2, FIG_STYLE.bin3, FIG_STYLE.bin4] :
-        (is_sect ? String[FIG_STYLE.gray_dark] : String[FIG_STYLE.water, FIG_STYLE.bin3])
-    ch_names = is_pcct ?
-        String["B1 (20–35)", "B2 (35–55)", "B3 (55–70)", "B4 (70+)"] :
-        (
-            is_dl ?
-                String["Top Layer (Low)", "Bottom Layer (High)"] :
-                (
-                    is_sect ?
-                        String["120 kVp EID (K = 1)"] :
-                        String["Tube A (80 kVp)", "Tube B (140Sn)"]
-                )
-        )
-
-    gamma_ray = ray_angles_v[col]
-
-    fig = Figure(
-        size = (1500, 1200),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
+    frames = [mix_scene(d, 100, s, :moving) for s in 1:2]
+    append!(frames, [mix_scene(d, e, 3, :moving) for e in 100:-5:40])
+    push!(frames, mix_scene(d, 100, 4, :moving))
+    ticks = vcat(
+        fill([1], 26),
+        fill([2], 28),
+        [[i] for i in 3:15 for _ in 1:2],
+        fill([15], 10),
+        [[i] for i in 14:-1:3],
+        fill([16], 28),
     )
-
-    # Panel A: Real 3D Rotatable CT Scanner Architecture + 3D Gammex 472 Phantom!
-    panelA_sub = is_ds ?
-        "Drag to Rotate | Two 90°-Offset Tubes → Unmatched Rays" :
-        (
-            is_dl ?
-                "Drag to Rotate | Stacked Scintillators → Exact Matched Rays" :
-                (
-                    is_pcct ?
-                        "Drag to Rotate | 4-Bin CdTe Detector → Exact Matched Rays" :
-                        "Drag to Rotate | Single 120 kVp Beam → Zero Spectral Diversity"
-                )
-        )
-    add_panel_header!(fig, 1, 1, "A. 3D CT Scanner & Ray Geometry (Eq. 2)", panelA_sub)
-    axA = Axis3(
-        fig[4, 1];
-        xlabel = "X (cm)",
-        ylabel = "Y (cm)",
-        zlabel = "Z (cm)",
-        zticks = ([-15.0, 0.0, 15.0], ["-15", "0", "+15"]),
-        limits = ((-68.0, 68.0), (-68.0, 68.0), (-22.0, 22.0)),
-        xlabelsize = 19,
-        ylabelsize = 19,
-        zlabelsize = 19,
-        xticklabelsize = 15,
-        yticklabelsize = 15,
-        zticklabelsize = 15,
-        azimuth = -0.82,
-        elevation = 0.56,
-    )
-    # 3D Gantry bore ring at z = 0.
-    n_g = 96
-    gx = Vector{Float64}(undef, n_g)
-    gy = Vector{Float64}(undef, n_g)
-    gz = zeros(Float64, n_g)
-    for k in 1:n_g
-        th = 2.0 * pi * Float64(k - 1) / Float64(n_g - 1)
-        gx[k] = 63.0 * cos(th)
-        gy[k] = 63.0 * sin(th)
-    end
-    lines!(axA, gx, gy, gz; color = (FIG_STYLE.gray_light, 0.95), linewidth = 3.0)
-    draw_gammex_3d!(axA; outer_is_gd = false)
-
-    if is_ds
-        # Dual-Source DECT: Tube A (80 kVp, blue) at 0° + Tube B (140Sn kVp, teal) at 90°!
-        draw_scanner_arm_3d!(
-            axA,
-            0.0,
-            61.0,
-            111.3,
-            FIG_STYLE.water,
-            FIG_STYLE.water,
-            FIG_STYLE.water,
-            gamma_ray;
-            fan_half = 0.34,
-        )
-        draw_scanner_arm_3d!(
-            axA,
-            0.5 * pi,
-            61.0,
-            111.3,
-            FIG_STYLE.bin3,
-            FIG_STYLE.bin3,
-            FIG_STYLE.ray,
-            -0.5 * gamma_ray;
-            fan_half = 0.28,
-        )
-    elseif is_dl
-        # Dual-Layer DECT: Single tube + 2 stacked scintillator arcs capturing exact same ray!
-        draw_scanner_arm_3d!(
-            axA,
-            0.0,
-            61.0,
-            108.0,
-            "#334155",
-            FIG_STYLE.water,
-            FIG_STYLE.ray,
-            gamma_ray;
-            fan_half = 0.34,
-            dual_layer = true,
-        )
-    elseif is_pcct
-        # 4-Bin PCCT: Single tube + multi-bin CdTe detector arc!
-        draw_scanner_arm_3d!(
-            axA,
-            0.0,
-            61.0,
-            111.3,
-            "#334155",
-            FIG_STYLE.bin2,
-            FIG_STYLE.ray,
-            gamma_ray;
-            fan_half = 0.34,
-        )
-    else
-        # Single-Energy CT: Single tube + conventional EID arc!
-        draw_scanner_arm_3d!(
-            axA,
-            0.0,
-            61.0,
-            111.3,
-            "#334155",
-            FIG_STYLE.muted,
-            FIG_STYLE.ray,
-            gamma_ray;
-            fan_half = 0.34,
-        )
-    end
-
-    # Panel B: Basis linear attenuation curves + active scanner spectral channels.
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. Material Attenuation & Channels (Eq. 1)",
-        @sprintf(
-            "Ray Path: %.1f cm Water, %.0f mg/cm² Ca, %.0f mg/cm² I",
-            Aw,
-            1000.0 * Aca,
-            1000.0 * Ai,
-        );
-        left_shift = -78.0,
-    )
-    axB = Axis(
-        fig[4, 2];
-        xlabel = "X-Ray Energy (keV)",
-        ylabel = "Attenuation Coefficient (cm⁻¹)",
-        yscale = log10,
-        xticks = [20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0],
-        yticks = ([0.01, 0.1, 1.0, 10.0], ["0.01", "0.1", "1", "10"]),
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    if is_pcct
-        be = [20.0, 35.0, 55.0, 70.0, 140.0]
-        ba = [0.16, 0.12, 0.1, 0.08]
-        bl = ["B1", "B2", "B3", "B4"]
-        for k in 1:4
-            vspan!(axB, be[k], be[k + 1]; color = (ch_colors[k], ba[k]))
-            text!(
-                axB,
-                0.5 * (be[k] + be[k + 1]),
-                0.0056;
-                text = bl[k],
-                align = (:center, :center),
-                fontsize = 16,
-                font = :bold,
-                color = FIG_STYLE.gray_dark,
-            )
-        end
-        vlines!(axB, 35.0; color = FIG_STYLE.muted, linestyle = :dash, linewidth = 1.6)
-        vlines!(axB, 55.0; color = FIG_STYLE.muted, linestyle = :dash, linewidth = 1.6)
-        vlines!(axB, 70.0; color = FIG_STYLE.muted, linestyle = :dash, linewidth = 1.6)
-    elseif is_sect
-        vspan!(axB, 25.0, 120.0; color = (FIG_STYLE.muted, 0.14))
-        text!(
-            axB,
-            72.0,
-            0.0056;
-            text = "Single 120 kVp Channel (K = 1)",
-            align = (:center, :center),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.gray_dark,
-        )
-    elseif is_dl
-        vspan!(axB, 25.0, 120.0; color = (FIG_STYLE.water, 0.08))
-        vspan!(axB, 55.0, 120.0; color = (FIG_STYLE.bin3, 0.08))
-        text!(
-            axB,
-            42.0,
-            0.0056;
-            text = "Top Layer",
-            align = (:center, :center),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.water,
-        )
-        text!(
-            axB,
-            92.0,
-            0.0056;
-            text = "Overlapping Bottom Layer",
-            align = (:center, :center),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.bin3,
-        )
-    else
-        vspan!(axB, 25.0, 80.0; color = (FIG_STYLE.water, 0.09))
-        vspan!(axB, 80.0, 140.0; color = (FIG_STYLE.bin3, 0.09))
-        text!(
-            axB,
-            52.0,
-            0.0056;
-            text = "Tube A (80 kVp)",
-            align = (:center, :center),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.water,
-        )
-        text!(
-            axB,
-            110.0,
-            0.0056;
-            text = "Tube B (140Sn kVp)",
-            align = (:center, :center),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.bin3,
-        )
-    end
-    lines!(axB, E, mu_water_v; color = FIG_STYLE.water, linewidth = 3.2)
-    lines!(axB, E, mu_bone_v; color = FIG_STYLE.calcium, linewidth = 3.2)
-    lines!(axB, E, mu_i_10mg_v; color = FIG_STYLE.iodine, linewidth = 3.2)
-    lines!(axB, E, mu_gd_10mg_v; color = FIG_STYLE.gadolinium, linewidth = 3.2)
-    draw_legend_pill!(
-        axB,
-        74.0,
-        138.0,
-        1.15,
-        11.8,
-        LegendEntry[
-            le_line("Cortical Bone", FIG_STYLE.calcium; lw = 3.2),
-            le_line("Water", FIG_STYLE.water; lw = 3.2),
-            le_line("Iodine (33.2 keV Edge)", FIG_STYLE.iodine; lw = 3.2),
-            le_line("Gadolinium (50.2 keV Edge)", FIG_STYLE.gadolinium; lw = 3.2),
-        ];
-        ncols = 1,
-        ylog = true,
-        fontsize = 15,
-    )
-    xlims!(axB, 20.0, 140.0)
-    ylims!(axB, 0.0038, 15.0)
-
-    # Panel C: Exiting polychromatic photon spectra vs. entering air beam (Eq. 3).
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. Exiting Polychromatic Spectra (Eq. 3)",
-        "Low-Energy Depletion Shifts Surviving Spectrum Rightward";
-        left_shift = -62.0,
-    )
-    axC = Axis(
-        fig[9, 1];
-        xlabel = "X-Ray Energy (keV)",
-        ylabel = "Exiting Photons per 0.5 keV",
-        xticks = [20.0, 40.0, 60.0, 80.0, 100.0, 120.0, 140.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    ymax_c = 1.0e-6
-    for k in 1:K
-        for e in 1:nE
-            if exiting[k][e] > ymax_c
-                ymax_c = exiting[k][e]
-            end
-        end
-    end
-    ent_max = 1.0e-6
-    for e in 1:nE
-        if entering_sum[e] > ent_max
-            ent_max = entering_sum[e]
-        end
-    end
-    ent_scaled = Vector{Float64}(undef, nE)
-    for e in 1:nE
-        ent_scaled[e] = 0.62 * ymax_c * (entering_sum[e] / ent_max)
-    end
-    zeros_e = zeros(Float64, nE)
-    lines!(axC, E, ent_scaled; color = FIG_STYLE.muted, linestyle = :dash, linewidth = 2.6)
-    vlines!(axC, 50.2; color = FIG_STYLE.gadolinium, linestyle = :dot, linewidth = 2.2)
-    for k in 1:K
-        band!(axC, E, zeros_e, exiting[k]; color = (ch_colors[k], 0.36))
-        lines!(axC, E, exiting[k]; color = ch_colors[k], linewidth = 2.4)
-    end
-    yC_top = 1.68 * ymax_c
-    leg_c_entries = is_pcct ?
-        LegendEntry[
-            le_line("Entering Beam (Air)", FIG_STYLE.muted; style = 1, lw = 2.6),
-            le_line("Gd K-Edge (50.2)", FIG_STYLE.gadolinium; style = 2, lw = 2.2),
-            le_box("Bin 1 (20–35 keV)", FIG_STYLE.bin1),
-            le_box("Bin 2 (35–55 keV)", FIG_STYLE.bin2),
-            le_box("Bin 3 (55–70 keV)", FIG_STYLE.bin3),
-            le_box("Bin 4 (70+ keV)", FIG_STYLE.bin4),
-        ] :
-        (
-            is_sect ?
-                LegendEntry[
-                    le_line("Entering Beam (Air)", FIG_STYLE.muted; style = 1, lw = 2.6),
-                    le_box("Surviving 120 kVp", FIG_STYLE.gray_dark),
-                ] :
-                LegendEntry[
-                    le_line("Entering Beam (Air)", FIG_STYLE.muted; style = 1, lw = 2.6),
-                    le_line("Gd K-Edge (50.2)", FIG_STYLE.gadolinium; style = 2, lw = 2.2),
-                    le_box(is_dl ? "Top Layer (Low)" : "Tube A (80 kVp)", FIG_STYLE.water),
-                    le_box(
-                        is_dl ? "Bottom Layer (High)" : "Tube B (140Sn)",
-                        FIG_STYLE.bin3,
-                    ),
-                ]
-        )
-    draw_legend_pill!(
-        axC,
-        24.0,
-        138.0,
-        1.12 * ymax_c,
-        1.62 * ymax_c,
-        leg_c_entries;
-        ncols = 2,
-        fontsize = 15,
-    )
-    xlims!(axC, 20.0, 140.0)
-    ylims!(axC, 0.0, yC_top)
-
-    # Panel D: Expected counts + clear Review-Paper Decomposition-Domain Verdict!
-    verdict_sub = is_ds ?
-        "Unmatched Rays → Image-Domain (Sec. 5) or Joint (Sec. 6)" :
-        (
-            is_dl ?
-                "Matched Rays (K = 2) → Projection-Domain (Sec. 4) Capable" :
-                (
-                    is_pcct ?
-                        "Matched Rays (K = 4) → Projection-Domain K-Edge (Sec. 4.3)" :
-                        "K = 1 Underdetermined → Prior / Learned SECT Only (Sec. 8)"
-                )
-        )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        "D. Channel Counts & Decomposition Domain",
-        verdict_sub;
-        left_shift = -78.0,
-    )
-    xt_d = is_pcct ?
-        Float64[1.0, 2.0, 3.0, 4.0] :
-        (is_sect ? Float64[1.0] : Float64[1.0, 2.0])
-    axD = Axis(
-        fig[9, 2];
-        xlabel = is_pcct ?
-            "Photon-Counting Energy Bin (keV)" :
-            "Spectral Measurement Channel",
-        ylabel = "Expected Photons per Ray (Eqs. 3–4)",
-        xticks = (xt_d, ch_names),
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    bar_hw = is_pcct ? 0.3 : 0.24
-    yD_max = 10.0
-    for k in 1:K
-        xk = Float64(k)
-        lam = lambdas[k]
-        poly!(
-            axD,
-            [
-                (xk - bar_hw, 0.0),
-                (xk + bar_hw, 0.0),
-                (xk + bar_hw, lam),
-                (xk - bar_hw, lam),
-            ];
-            color = ch_colors[k],
-            strokewidth = 0,
-        )
-        sd = sqrt(max(lam, 0.0))
-        lo = max(lam - sd, 0.0)
-        hi = lam + sd
-        if hi > yD_max
-            yD_max = hi
-        end
-        lines!(axD, [xk, xk], [lo, hi]; color = FIG_STYLE.text, linewidth = 2.6)
-        lines!(
-            axD,
-            [xk - 0.09, xk + 0.09],
-            [lo, lo];
-            color = FIG_STYLE.text,
-            linewidth = 2.6,
-        )
-        lines!(
-            axD,
-            [xk - 0.09, xk + 0.09],
-            [hi, hi];
-            color = FIG_STYLE.text,
-            linewidth = 2.6,
-        )
-    end
-    for k in 1:K
-        xk = Float64(k)
-        top_k = lambdas[k] + sqrt(max(lambdas[k], 0.0))
-        text!(
-            axD,
-            xk,
-            top_k + 0.04 * yD_max;
-            text = @sprintf("%.0f", lambdas[k]),
-            align = (:center, :bottom),
-            fontsize = 19,
-            font = :bold,
-            color = FIG_STYLE.text,
-        )
-    end
-    xlims!(axD, 0.35, Float64(K) + 0.65)
-    ylims!(axD, 0.0, 1.24 * yD_max)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
+    LoopingFigure(mix_scene(d, 100, 1, :base), frames, 6.0, ticks)
 end
 
-# ╔═╡ 3b010004-3000-4000-8000-000000000001
+# ╔═╡ 104f7520-2406-4a13-8dd7-c870dd917961
 md"""
-### Step-by-Step Guide to Figure 3B (Connecting Hardware Geometry to Sections 4–8)
+## 3.5 Shared Settings
 
-1. **Panel A (3D Scanner & Ray Coincidence, Eq. 2):** Drag the 3D view to rotate the gantry around the Gammex 472 phantom (amber inner calcium rods, purple outer iodine rods). Under **Dual-Source DECT**, Tube A (`80 kVp`, blue) and Tube B (`140Sn kVp`, teal) sit `90°` apart so their beams intersect different material paths at every view angle, blocking direct projection-domain decomposition. Switch to **Dual-Layer DECT** or **4-Bin PCCT** to see exact ray coincidence along a single beam.
-2. **Panel B (Spectral Separation vs. Overlap, Eq. 1):** Compare the tin-filtered separation of Dual-Source DECT (`80 / 140Sn kVp`) with the broader overlapping top/bottom scintillator responses of Dual-Layer DECT and the sharp threshold bins of 4-Bin PCCT around the iodine (`33.2 keV`) and gadolinium (`50.2 keV`) K-edges.
-3. **Panel C (Polychromatic Beam Hardening, Eq. 3):** Sweep the detector channel slider from air (`36`) through the dense center rods (`144`). Low-energy photons deplete rapidly, shifting every surviving curve rightward toward higher mean energy and bending Eq. (3) away from linearity.
-4. **Panel D (Channel Counts & Review-Paper Roadmap, Eqs. 3–4):** The subtitle links each hardware configuration directly to the decomposition families reviewed in Sections 4 through 8.
+| Setting | Value in Every Section |
+| :--- | :--- |
+| **Patient** | `10.15 cm` water disk with a `3 cm` calcium rod (5% mineral by volume, `159 mg/mL`) |
+| **After contrast injection** | The same patient with a second `3 cm` rod that holds `12 mg/mL` of iodine |
+| **More than three materials** | The same patient with a third `3 cm` rod of fatty tissue: 50% fat and `1.6 mg/mL` of iodine (from Section 5.3) |
+| **Photons per ray** | 3 million without a patient, summed over all readings |
+| **Two spectra** | 80 kVp and 140 kVp with 0.6 mm tin, 1.5 million photons each |
+| **Photon counting** | 140 kVp, four energy bins, ideal detector |
 
-## 3.3 Basis Material Space, Noise Covariance, and Derived Outputs (Eqs. 5–9)
+Every rod is an ideal mixture of pure materials. `scripts/generate_data.jl` creates the data of the disk, and `scripts/generate_chest.jl` creates the chest (6 million photons per ray and spectrum).
 
-The **primary outputs** of material decomposition are the spatial basis volume-fraction maps ``\hat{f}_m(\mathbf{r})`` (or equivalently basis mass densities ``\hat{\rho}_m(\mathbf{r}) = \hat{f}_m(\mathbf{r})\,\rho_m^{\mathrm{pure}}``).
-Two geometric principles govern what basis maps can be separated and how noisy they become:
+### How Other Papers Write the Same Quantities
 
-- **Attenuation-space rank and K-edge dimensionality:** Without a K-edge inside the diagnostic beam, all biological tissues (adipose, water, muscle, calcium) lie almost flat on a **two-dimensional photoelectric–Compton sheet** in multi-energy attenuation space. A two-channel DECT scan spans any two basis materials on that sheet, whereas separating three non-K-edge materials requires an extra physical closure such as volume conservation (Section 5). Introducing a high-``Z`` K-edge agent such as gadolinium (`50.2 keV`) lifts its attenuation vector perpendicularly **out of the 2D sheet into a third dimension**, enabling unconstrained three-material separation under ``K \ge 3`` PCCT (Section 4.3).
-- **Anti-correlated basis noise and Cramér-Rao precision (Eq. 9):** Spectral overlap makes the forward Jacobian ``\mathbf{J}`` (``J_{km} = \partial \lambda_k / \partial A_m``) ill-conditioned, yielding strongly **negatively correlated** basis errors (``\Sigma_{12} < 0``) governed by the Fisher inverse:
+Papers use different variables for the same patient. Under the assumption of Eq. (1), the quantities below convert to ``f_m`` and ``A_{im}``, where ``\rho_m`` is the density of pure material ``m``.
 
-```math
-\boldsymbol{\Sigma}_A = \left(\mathbf{J}^\top \boldsymbol{\Lambda}^{-1} \mathbf{J}\right)^{-1}, \qquad \rho_{12} = \frac{\Sigma_{12}}{\sqrt{\Sigma_{11}\Sigma_{22}}} < 0 \qquad \text{(Eq. 9)}
-```
-
-Once basis maps ``\hat{f}_m(\mathbf{r})`` are estimated by any method in Sections 4 through 8, secondary clinical outputs follow linearly or algebraically from them:
-
-1. **Virtual Monoenergetic Image (VMI, Eq. 5):** ``\hat{\mu}(\mathbf{r}, E_0) = \sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\mu_m(E_0)`` scaled to HU relative to water ``\mu_{\mathrm{w}}(E_0)`` (whose variance minimizes near `70 keV` where anti-correlated basis noise cancels).
-2. **Virtual Non-Contrast Image (VNC, Eq. 6):** ``\hat{\mu}_{\mathrm{VNC}}(\mathbf{r}, E_{\mathrm{ref}}) = \sum_{m \neq \mathrm{I}} \hat{f}_m(\mathbf{r})\,\mu_m(E_{\mathrm{ref}})`` removing contrast while retaining soft tissue and calcium.
-3. **Relative Electron Density (``\rho_e``, Eq. 7) and Effective Atomic Number (``Z_{\mathrm{eff}}``, Eq. 8):**
-
-```math
-\hat{\rho}_e(\mathbf{r}) = \sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\rho_{e,m} \quad \text{(Eq. 7)}, \qquad \hat{Z}_{\mathrm{eff}}(\mathbf{r}) = \left(\frac{\sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\rho_{e,m}\,Z_m^{\beta}}{\hat{\rho}_e(\mathbf{r})}\right)^{1/\beta} \quad \text{(Eq. 8)}
-```
-
-Use the selector below to inspect the **primary basis material maps** alongside the **derived spectral outputs** on Gammex 472, rotate the 3D attenuation-space material manifold, and compare Cramér-Rao material-decomposition noise across scanner architectures.
-"""
-
-# ╔═╡ 3c010001-3000-4000-8000-000000000001
-md"""
-**Inspect Ground-Truth Material Basis or Derived Output (Panel A):** $(@bind sec3_map_mode Select(["ca" => "Primary Basis: Calcium Concentration (mg/mL)", "iodine" => "Primary Basis: Iodine Concentration (mg/mL)", "water" => "Primary Basis: Water Volume Fraction f_w", "vmi70" => "Derived Output: VMI at 70 keV (Eq. 5)", "vnc" => "Derived Output: VNC Image (Eq. 6)", "zeff" => "Derived Output: Effective Atomic Number Z_eff (Eq. 8)"]; default = "ca"))
-"""
-
-# ╔═╡ 3c010002-3000-4000-8000-000000000001
-let
-    d = SEC3C_DATA
-    w3_v = decode_vec(d.w3)
-    ad3_v = decode_vec(d.ad3)
-    ca_x_v = decode_vec(d.ca_x)
-    ca_y_v = decode_vec(d.ca_y)
-    ca_z_v = decode_vec(d.ca_z)
-    io_x_v = decode_vec(d.io_x)
-    io_y_v = decode_vec(d.io_y)
-    io_z_v = decode_vec(d.io_z)
-    gd_x_v = decode_vec(d.gd_x)
-    gd_y_v = decode_vec(d.gd_y)
-    gd_z_v = decode_vec(d.gd_z)
-    dw_dl_v = decode_vec(d.dw_dl)
-    di_dl_v = decode_vec(d.di_dl)
-    dw_ds_v = decode_vec(d.dw_ds)
-    di_ds_v = decode_vec(d.di_ds)
-    dw_pcct_v = decode_vec(d.dw_pcct)
-    di_pcct_v = decode_vec(d.di_pcct)
-    sig_w_pct_v = decode_vec(d.sig_w_pct)
-    sig_i_v = decode_vec(d.sig_i)
-    mode = String(sec3_map_mode)
-
-    img_mat = mode == "ca" ?
-        decode_mat12(d.ca_mat) :
-        (
-            mode == "iodine" ?
-                decode_mat12(d.io_mat) :
-                (
-                    mode == "water" ?
-                        decode_mat12(d.w_mat) :
-                        (
-                            mode == "vmi70" ?
-                                decode_mat12(d.vmi70_mat) :
-                                (
-                                    mode == "vnc" ?
-                                        decode_mat12(d.vnc_mat) :
-                                        decode_mat12(d.zeff_mat)
-                                )
-                        )
-                )
-        )
-    crange = mode == "ca" ?
-        (0.0, 600.0) :
-        (
-            mode == "iodine" ?
-                (0.0, 20.0) :
-                (
-                    mode == "water" ?
-                        (0.0, 1.15) :
-                        (mode == "zeff" ? (5.0, 14.0) : (-300.0, 800.0))
-                )
-        )
-    panelA_title = mode == "ca" ?
-        "A. Primary Basis: Calcium Map" :
-        (
-            mode == "iodine" ?
-                "A. Primary Basis: Iodine Map" :
-                (
-                    mode == "water" ?
-                        "A. Primary Basis: Water Fraction" :
-                        (
-                            mode == "vmi70" ?
-                                "A. Derived Output: 70 keV VMI" :
-                                (
-                                    mode == "vnc" ?
-                                        "A. Derived Output: VNC Image" :
-                                        "A. Derived Output: Effective Z"
-                                )
-                        )
-                )
-        )
-    panelA_sub = mode == "ca" ?
-        "Inner Ring Only (50–600 mg/mL), Iodine = 0" :
-        (
-            mode == "iodine" ?
-                "Outer Ring Only (2–20 mg/mL), Calcium = 0" :
-                (
-                    mode == "water" ?
-                        "Uniform Solid Water Disk (f = 1.0 Inside Phantom)" :
-                        (
-                            mode == "vmi70" ?
-                                "Eq. (5): Linear Combination of Basis Maps" :
-                                (
-                                    mode == "vnc" ?
-                                        "Eq. (6): Iodine Zeroed, Calcium Preserved" :
-                                        "Eq. (8): Atomic Number Map Computed From f_m"
-                                )
-                        )
-                )
-        )
-
-    nx_p = size(img_mat, 1)
-    xs = Vector{Float64}(undef, nx_p)
-    for i in 1:nx_p
-        xs[i] = -0.5 * d.fov_cm + d.fov_cm * Float64(i - 1) / Float64(nx_p - 1)
-    end
-
-    fig = Figure(
-        size = (1500, 1140),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(fig, 1, 1, panelA_title, panelA_sub)
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. 3D Attenuation-Space Geometry",
-        "Drag to Rotate | Non-K-Edge Lies on 2D Sheet, Gd Lifts Into 3D",
-    )
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. Anti-Correlated Basis Noise (Eq. 9)",
-        @sprintf(
-            "Dual-Layer ρ = %.2f | Dual-Source ρ = %.2f | PCCT ρ = %.2f",
-            d.rho_dl,
-            d.rho_ds,
-            d.rho_pcct,
-        );
-        left_shift = -62.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        "D. Cramér-Rao Material Precision (Eq. 9)",
-        "Matched Clinical Dose: Spectral Separation Shrinks Basis Noise";
-        left_shift = -78.0,
-    )
-
-    ax1 = Axis(
-        fig[4, 1];
-        aspect = DataAspect(),
-        topspinevisible = false,
-        rightspinevisible = false,
-        bottomspinevisible = false,
-        leftspinevisible = false,
-    )
-    heatmap!(ax1, xs, xs, img_mat; colormap = :grays, colorrange = crange)
-    hidedecorations!(ax1)
-
-    # Panel B: Real 3D Rotatable Attenuation-Space Material Manifold!
-    ax2 = Axis3(
-        fig[4, 2];
-        xlabel = "μ at 42 keV (cm⁻¹)",
-        ylabel = "μ at 56 keV (cm⁻¹)",
-        zlabel = "μ at 95 keV (cm⁻¹)",
-        limits = ((0.12, 1.4), (0.12, 0.72), (0.1, 0.36)),
-        xlabelsize = 18,
-        ylabelsize = 18,
-        zlabelsize = 18,
-        xticklabelsize = 14,
-        yticklabelsize = 14,
-        zticklabelsize = 14,
-        azimuth = -0.62,
-        elevation = 0.42,
-    )
-    # 2D Photoelectric-Compton sheet spanned by Water and Calcium (all non-K-edge tissues lie flat on this sheet!).
-    v1x = w3_v[1]
-    v1y = w3_v[2]
-    v1z = w3_v[3]
-    v2x = ca_x_v[end] - v1x
-    v2y = ca_y_v[end] - v1y
-    v2z = ca_z_v[end] - v1z
-    Xs = Matrix{Float64}(undef, 2, 2)
-    Ys = Matrix{Float64}(undef, 2, 2)
-    Zs = Matrix{Float64}(undef, 2, 2)
-    s_u = (0.55, 1.35)
-    s_v = (-0.05, 1.05)
-    for j in 1:2, i in 1:2
-        Xs[i, j] = s_u[i] * v1x + s_v[j] * v2x
-        Ys[i, j] = s_u[i] * v1y + s_v[j] * v2y
-        Zs[i, j] = s_u[i] * v1z + s_v[j] * v2z
-    end
-    surface!(ax2, Xs, Ys, Zs; color = (FIG_STYLE.gray_light, 0.28))
-
-    # Plot Calcium ladder (amber, lies flat on sheet), Iodine ladder (purple), and Gadolinium ladder (green, LIFTS OFF sheet!).
-    lines!(ax2, ca_x_v, ca_y_v, ca_z_v; color = FIG_STYLE.calcium, linewidth = 4.0)
-    scatter!(ax2, ca_x_v, ca_y_v, ca_z_v; color = FIG_STYLE.calcium, markersize = 11)
-    lines!(ax2, io_x_v, io_y_v, io_z_v; color = FIG_STYLE.iodine, linewidth = 3.2)
-    scatter!(ax2, io_x_v, io_y_v, io_z_v; color = FIG_STYLE.iodine, markersize = 9)
-    lines!(ax2, gd_x_v, gd_y_v, gd_z_v; color = FIG_STYLE.gadolinium, linewidth = 4.6)
-    scatter!(ax2, gd_x_v, gd_y_v, gd_z_v; color = FIG_STYLE.gadolinium, markersize = 12)
-    # Mark Adipose and Water on the 2D sheet.
-    scatter!(
-        ax2,
-        [ad3_v[1]],
-        [ad3_v[2]],
-        [ad3_v[3]];
-        color = FIG_STYLE.adipose,
-        markersize = 13,
-    )
-    scatter!(ax2, [w3_v[1]], [w3_v[2]], [w3_v[3]]; color = FIG_STYLE.water, markersize = 15)
-
-    # Panel C: Anti-correlated basis material noise clouds (Dual-Layer vs Dual-Source vs 4-Bin PCCT).
-    ax3 = Axis(
-        fig[9, 1];
-        xlabel = "Water Volume-Fraction Error (Δf)",
-        ylabel = "Iodine Error (mg/mL)",
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    hlines!(ax3, 0.0; color = FIG_STYLE.gray_light, linewidth = 1.6)
-    vlines!(ax3, 0.0; color = FIG_STYLE.gray_light, linewidth = 1.6)
-    scatter!(ax3, dw_dl_v, di_dl_v; color = (FIG_STYLE.muted, 0.45), markersize = 9)
-    scatter!(ax3, dw_ds_v, di_ds_v; color = (FIG_STYLE.water, 0.42), markersize = 9)
-    scatter!(ax3, dw_pcct_v, di_pcct_v; color = (FIG_STYLE.bin3, 0.48), markersize = 9)
-    draw_legend_pill!(
-        ax3,
-        0.004,
-        0.086,
-        1.25,
-        3.25,
-        LegendEntry[
-            le_dot("Dual-Layer DECT (Broad Overlap)", FIG_STYLE.muted),
-            le_dot("Dual-Source DECT (80 / 140Sn)", FIG_STYLE.water),
-            le_dot("4-Bin PCCT (140 kVp)", FIG_STYLE.bin3),
-        ];
-        ncols = 1,
-        fontsize = 15,
-    )
-    xlims!(ax3, -0.09, 0.09)
-    ylims!(ax3, -3.5, 3.5)
-
-    # Panel D: Cramér-Rao material precision across scanner architectures (Iodine mg/mL and Water %).
-    ax4 = Axis(
-        fig[9, 2];
-        xlabel = "Spectral CT Scanner Architecture",
-        ylabel = "Cramér-Rao Basis Noise (1σ)",
-        xticks = (
-            Float64[1.0, 2.0, 3.0],
-            String["Dual-Layer", "Dual-Source", "4-Bin PCCT"],
-        ),
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    y4_max = max(maximum(sig_i_v), maximum(sig_w_pct_v)) * 1.38
-    for k in 1:3
-        xk = Float64(k)
-        # Left bar: Water volume-fraction noise (%).
-        vw = sig_w_pct_v[k]
-        poly!(
-            ax4,
-            [(xk - 0.32, 0.0), (xk - 0.03, 0.0), (xk - 0.03, vw), (xk - 0.32, vw)];
-            color = FIG_STYLE.water,
-            strokewidth = 0,
-        )
-        text!(
-            ax4,
-            xk - 0.175,
-            vw + 0.025 * y4_max;
-            text = @sprintf("%.1f%%", vw),
-            align = (:center, :bottom),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.water,
-        )
-        # Right bar: Iodine concentration noise (mg/mL).
-        vi = sig_i_v[k]
-        poly!(
-            ax4,
-            [(xk + 0.03, 0.0), (xk + 0.32, 0.0), (xk + 0.32, vi), (xk + 0.03, vi)];
-            color = FIG_STYLE.iodine,
-            strokewidth = 0,
-        )
-        text!(
-            ax4,
-            xk + 0.175,
-            vi + 0.025 * y4_max;
-            text = @sprintf("%.2f", vi),
-            align = (:center, :bottom),
-            fontsize = 16,
-            font = :bold,
-            color = FIG_STYLE.iodine,
-        )
-    end
-    draw_legend_pill!(
-        ax4,
-        1.52,
-        3.48,
-        0.74 * y4_max,
-        0.96 * y4_max,
-        LegendEntry[
-            le_box("Water Fraction σ (%)", FIG_STYLE.water),
-            le_box("Iodine σ (mg/mL)", FIG_STYLE.iodine),
-        ];
-        ncols = 1,
-        fontsize = 15,
-    )
-    xlims!(ax4, 0.4, 3.6)
-    ylims!(ax4, 0.0, y4_max)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
-end
-
-# ╔═╡ 3c010003-3000-4000-8000-000000000001
-md"""
-### Step-by-Step Guide to Figure 3C (Material-Decomposition Geometry and Noise Limits)
-
-1. **Panel A (Primary basis maps vs. derived outputs):** Switch the dropdown between the three primary basis maps (**Calcium**, **Iodine**, **Water**) and the secondary derived outputs (**VMI**, **VNC**, **Effective Z**). Every derived spectral image is computed directly from the underlying basis volume fractions ``\hat{f}_m(\mathbf{r})`` (Eqs. 5–8).
-2. **Panel B (Why non-K-edge materials live on a 2D sheet, while K-edge lifts into 3D):** Drag the 3D attenuation plot edge-on to the gray sheet. Water (blue), adipose (teal), and all seven calcium rods (amber) lie nearly flat on one 2D photoelectric–Compton plane, which is why separating three non-K-edge materials under DECT requires an extra closure such as volume conservation (Section 5). Gadolinium (green, `50.2 keV` K-edge) lifts perpendicularly **off the sheet** into the third dimension, unlocking unconstrained 3-material separation under multi-bin PCCT (Section 4.3).
-3. **Panel C and Panel D (Hardware trade-off in basis noise, Eq. 9):** Notice the fundamental trade-off between geometry and spectral conditioning. Dual-Layer DECT provides exact ray coincidence (Fig. 3B) but suffers broader spectral overlap between its top and bottom scintillators, widening the anti-correlated basis error cloud compared with tin-filtered Dual-Source DECT (`80 / 140Sn kVp`) and 4-Bin PCCT.
-
-!!! tip "Section 3 Checkpoint: What We Built and Why It Matters"
-    - **One shared mathematical language:** Every estimator in Sections 4 through 8 maps onto volume fractions ``f_m(\mathbf{r})`` (Eq. 1), polychromatic transmission physics (Eqs. 2–4), Cramér-Rao basis noise covariance (Eq. 9), and secondary derived outputs (Eqs. 5–8).
-    - **Hardware dictates the domain:** Matched-ray architectures (Dual-Layer DECT, Rapid kVp-Switching DECT, and Multi-Bin PCCT) unlock **projection-domain** decomposition (Section 4), whereas unmatched-ray Dual-Source DECT requires **image-domain** (Section 5) or **joint one-step** (Section 6) methods.
-    - **Where we go next (Section 4):** We stay squarely inside the **projection domain** (before tomographic reconstruction) to compare empirical polynomial calibration, fast lookup-table estimators, statistical Poisson maximum likelihood, and multi-bin PCCT K-edge separation.
-"""
-
-# ╔═╡ c0b889f8-f3c7-403d-a546-ef10309e4b64
-md"""
-# 4. Projection-Domain Material Decomposition
-
-Projection-domain material decomposition inverts the nonlinear polychromatic forward model (Eq. 3) ray by ray **before** tomographic reconstruction.
-Rather than reconstructing raw polychromatic log-attenuations into CT images first, every measured X-ray beam ``(s, \theta)`` is mapped directly into linear basis material path lengths ``\hat{A}_{im}`` (Eq. 2).
-Because those decomposed basis projections obey the exact linear Radon transform, subsequent filtered backprojection (FBP) or Feldkamp-Davis-Kress (FDK) reconstruction yields basis volume-fraction maps ``\hat{f}_m(\mathbf{r})`` that are theoretically free of beam-hardening cupping and inter-rod dark streaks.
-The strict prerequisite is **geometric ray coincidence**: every spectral channel ``k \in \{1, \dots, K\}`` must sample the same X-ray line ``\mathcal{L}_i`` (as shown in 3D in Figure 3B), which holds on dual-layer DECT, rapid kVp-switching DECT (after view interpolation), and multi-bin PCCT, but not on dual-source or split-filter DECT.
-
-### First: How to Read the Symbols in This Section
-
-| Symbol | Plain-English Meaning | Where You See It in Figures 4A–4C |
+| In the Literature | In Our Symbols | Example |
 | :--- | :--- | :--- |
-| ``(s, \theta)`` | **Detector channel** ``s`` and **gantry view angle** ``\theta`` indexing one X-ray beam | 3D rotating gantry and projection maps in Fig. 4A |
-| ``p_{ik}`` | Measured polychromatic **log-attenuation** of ray ``i`` in channel ``k`` (Eq. 10) | Raw projection inputs in Fig. 4A Panel B and curved grid in Fig. 4B Panel A |
-| ``\hat{\mathbf{A}}_i`` | Estimated basis **path-length vector** ``(\hat{A}_{i1}, \dots, \hat{A}_{iM})^\top`` along ray ``i`` | Decomposed projection maps and profiles in Fig. 4A Panels C–D |
-| ``c_{m,ab}`` | Empirical **polynomial calibration** coefficients fitted on step-wedge thicknesses (Eq. 11) | Calibration bounds and extrapolation breakdown in Fig. 4B Panels A and C |
-| ``\mathcal{L}(\mathbf{A}_i)`` | Negative **Poisson log-likelihood** minimized per ray by maximum likelihood (Eq. 12) | 2D likelihood bowl and Newton-Raphson path in Fig. 4B Panel B |
-| ``\mathbf{g}_i, \mathbf{H}_i, \mathbf{F}_i^{-1}`` | Analytical **gradient**, **Fisher scoring Hessian**, and **Cramér-Rao lower bound** (Eqs. 13–14) | Convergence steps, 2σ ellipse, and estimator benchmark in Figs. 4B–4C |
+| **Concentration or mass density** | ``\rho_m f_m`` | [Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2) |
+| **Mass fraction** | ``\rho_m f_m / \sum_j \rho_j f_j`` | [Liu et al. (2009)](https://doi.org/10.1118/1.3097632) |
+| **Area density of a ray** | ``\rho_m A_{im}`` | Calibration in g/cm² |
+| **Photoelectric and Compton parts** | An approximate change of basis: two parts of attenuation in place of two materials | [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002) |
 
-## 4.1 Polychromatic Log-Attenuation and Projection-Domain Inversion (Eqs. 10–14)
-
-Normalizing measured counts ``Y_{ik}`` by the unattenuated air-ray flux ``\lambda_{0k} = \sum_{e} S_{ke}`` defines the measured polychromatic log-attenuation (**Eq. 10**):
-
-```math
-p_{ik} = -\ln\!\left(\frac{\max(Y_{ik}, 1)}{\lambda_{0k}}\right) \approx -\ln\!\left(\frac{\sum_{e=1}^{N_E} S_{ke}\exp\!\left[-\sum_{m=1}^{M} A_{im}\,\mu_m(E_e)\right]}{\sum_{e=1}^{N_E} S_{ke}}\right) \qquad \text{(Eq. 10)}
-```
-
-Because low-energy photons attenuate much faster than high-energy photons, ``p_{ik}`` bends downward relative to a straight line as material path lengths ``\mathbf{A}_i`` grow.
-Reconstructing ``p_{ik}`` directly with linear FBP mistakes that downward bend for lower attenuation in the object center, producing **cupping artifacts** and dark bone streaks.
-Two main estimator families invert Eq. (10) directly in the projection domain:
-
-1. **Empirical Polynomial, Rational, and Lookup-Table Calibration (Alvarez and Macovski, 1976, Cardinal and Fenster, 1990, Alvarez, 2011, Wu et al., 2016):** Map measured log-attenuations ``\mathbf{p}_i`` directly to basis path lengths through a calibrated degree-``d`` polynomial (**Eq. 11**), conic rational surface, or locally linear lookup table (A-table) fitted to reference step-wedge measurements:
-
-```math
-\hat{A}_{im}^{\mathrm{poly}} = \sum_{a + b \le d} c_{m,ab}\,p_{i1}^{a}\,p_{i2}^{b} \qquad \text{(Eq. 11)}
-```
-
-   Empirical calibration requires no explicit tube spectrum and runs in a single non-iterative pass. Its weaknesses appear when patient rays exceed the calibrated step-wedge thickness range (extrapolation error) or when ``K > M`` photon-counting bins are inverted without optimal variance weighting.
-
-2. **Statistical Poisson Maximum Likelihood (Roessl and Proksa, 2007, Schlomka et al., 2008):** Given calibrated channel spectra ``S_{ke}``, minimize the negative Poisson log-likelihood (**Eq. 12**) independently on each ray:
-
-```math
-\hat{\mathbf{A}}_i^{\mathrm{ML}} = \arg\min_{\mathbf{A}_i}\; \sum_{k=1}^{K}\Big[\lambda_{ik}(\mathbf{A}_i) - Y_{ik}\ln \lambda_{ik}(\mathbf{A}_i)\Big] \qquad \text{(Eq. 12)}
-```
-
-   Because each ray is an independent low-dimensional optimization (``M = 2`` or ``3``), damped Fisher-scoring Newton-Raphson updates (**Eq. 13**) using the analytical Jacobian ``J_{km} = \partial \lambda_{ik}/\partial A_{im}`` converge cleanly in 4 to 8 steps:
-
-```math
-g_m = \sum_{k=1}^{K}\left(1 - \frac{Y_{ik}}{\lambda_{ik}}\right) J_{km}, \qquad H_{mn} = \sum_{k=1}^{K}\frac{J_{km}\,J_{kn}}{\lambda_{ik}}, \qquad \mathbf{A}_i^{(t+1)} = \mathbf{A}_i^{(t)} - \mathbf{H}_i^{-1}\mathbf{g}_i \qquad \text{(Eq. 13)}
-```
-
-   Statistical ML handles arbitrary thickness without calibration-domain boundaries, weights every energy bin by its true Poisson variance when ``K > M``, generalizes directly to K-edge contrast agents, and asymptotically attains the **Cramér-Rao lower bound** (**Eq. 14**):
-
-```math
-\operatorname{Cov}\!\left(\hat{\mathbf{A}}_i^{\mathrm{ML}}\right) \succeq \mathbf{F}(\mathbf{A}_i)^{-1} = \left(\mathbf{J}_i^\top \operatorname{diag}(\boldsymbol{\lambda}_i)^{-1} \mathbf{J}_i\right)^{-1} \qquad \text{(Eq. 14)}
-```
-
-### Key Reference Papers and Formulations
-
-| Reference | Core Contribution | Parameterization and Estimator |
-| :--- | :--- | :--- |
-| **Alvarez and Macovski (1976)**, *Phys. Med. Biol.* ([doi:10.1088/0031-9155/21/5/002](https://doi.org/10.1088/0031-9155/21/5/002)) | Foundational projection-domain decomposition eliminating beam hardening before FBP | Photoelectric and Compton line integrals ``(A_1, A_2)`` solved via polynomial approximation and Newton-Raphson |
-| **Cardinal and Fenster (1990)**, *Med. Phys.* ([doi:10.1118/1.596512](https://doi.org/10.1118/1.596512)) | Canonical empirical calibration using conic and rational surface fits without spectrum modeling | Basis thicknesses ``(t_1, t_2)`` mapped non-iteratively from dual-energy log-attenuations ``(p_1, p_2)`` |
-| **Roessl and Proksa (2007)**, *Phys. Med. Biol.* ([doi:10.1088/0031-9155/52/15/020](https://doi.org/10.1088/0031-9155/52/15/020)) | Statistical multi-bin Poisson ML formulation extending Alvarez-Macovski to ``M \ge 3`` K-edge bases | Ray-by-ray basis weights ``(A_{\mathrm{PE}}, A_{\mathrm{CS}}, A_K)`` maximizing multi-bin Poisson log-likelihood |
-| **Schlomka et al. (2008)**, *Phys. Med. Biol.* ([doi:10.1088/0031-9155/53/15/002](https://doi.org/10.1088/0031-9155/53/15/002)) | Landmark experimental PCCT K-edge demonstration separating iodine and gadolinium simultaneously | Line-integral photoelectric, Compton, iodine, and gadolinium weights via Poisson ML before FBP |
-| **Alvarez (2011)**, *Med. Phys.* ([doi:10.1118/1.3574861](https://doi.org/10.1118/1.3574861)) and **Wu et al. (2016)**, *Phys. Med. Biol.* ([doi:10.1088/0031-9155/61/10/3749](https://doi.org/10.1088/0031-9155/61/10/3749)) | Fast non-iterative A-table and weighted polynomial estimators approaching Cramér-Rao variance on multi-bin PCCT | Basis line-integral vector ``\mathbf{A}_i`` via locally linear and weighted polynomial lookup corrections |
+!!! tip "Section 3 Checkpoint"
+    - **The patient is described by ``f_m``**, the share of each material at each point.
+    - **A ray sees only the totals ``A_{im}``**, the centimeters of each material along its line.
+    - **Equation (3) turns these totals into a count.** For our ray, 10.0 cm of water and 0.15 cm of calcium give 107,826 photons at 80 kVp and 230,969 at 140 kVp.
+    - **Next:** Section 4 receives only these two counts and has to find the 10.0 cm and the 0.15 cm.
 """
 
-# ╔═╡ 4a010002-4000-4000-8000-000000000001
+# ╔═╡ c84255be-08c3-400e-9013-b49dab048a8d
 md"""
-**Rotate 3D CT Gantry Angle θ (Degrees):** $(@bind sec4_view_deg Slider(0:15:345, default = 45, show_value = true))
+# 4. Projection-Domain Decomposition: Solve Each Ray First
 
-**Sweep X-Ray Beam Across Detector Channel s:** $(@bind sec4_det_ch Slider(80:4:304, default = 212, show_value = true))
+Section 3 went from the patient to the counts. This section goes back: **from the two counts of one ray to the water and calcium that the ray crossed.** Every ray is solved in this way, and the images are rebuilt afterward.
+
+**Focus paper.** [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) find the amounts ``A_{im}`` along one ray that best explain its photon counts ``Y_{ik}``. They simulate a photon-counting scanner with eight energy bins and separate a contrast agent from calcified plaque in a coronary artery, which look alike in their conventional CT image. We take their solving step (Eq. 9) and begin with the simplest case, two readings and two materials. The idea to solve rays before the image is rebuilt comes from [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002), who also described the most likely answer and its noise limit for two readings.
+
+The animations of this section use the shrinking beam of Animation 3.2. The height of the beam is the share of photons that is left. This is the whole path from the photons to the image:
+
+| | What Happens | Our Ray |
+| :---: | :--- | :--- |
+| **1** | The tube sends photons | 1,500,000 at each voltage |
+| **2** | The patient removes most of them | 10.0 cm of water and 0.15 cm of calcium, which we pretend not to know |
+| **3** | The detector counts what is left | 107,826 (7.2%) at 80 kVp and 230,969 (15.4%) at 140 kVp |
+| **4** | We search for the patient that leaves these two shares | Many mixtures of water and calcium fit one share, and only one fits both |
+| **5** | We repeat this for every ray and rebuild the images | One water image and one calcium image |
+
+## 4.1 The Example: One Ray, Solved (Eqs. 6–7)
+
+### Animation 4.1: Which Patient Leaves These Two Shares?
+
+The patient is the one from before the contrast injection. The lower plot is not a picture of the patient. **Each dot in the plot is one guess**: its position says how much water and how much calcium that guess contains. The guesses that leave the right share form a line.
 """
 
-# ╔═╡ 4a010003-4000-4000-8000-000000000001
+# ╔═╡ b466045e-a107-4ccb-8538-61acb04d2127
 let
-    d = SEC4A_DATA
-    ch_axis_v = decode_vec(d.ch_axis)
-    aw_true_v_m = decode_mat18(d.aw_true_v)
-    aca_true_v_m = decode_mat18(d.aca_true_v)
-    aw_ml_v_m = decode_mat18(d.aw_ml_v)
-    aca_ml_v_m = decode_mat18(d.aca_ml_v)
-    deg = clamp(Int(sec4_view_deg), 0, 345)
-    iv = clamp(div(deg, 15) + 1, 1, 24)
-    ch = clamp(Int(sec4_det_ch), d.ch_lo, d.ch_hi)
-    ic_sel = ch - d.ch_lo + 1
-    theta = Float64(deg) * pi / 180.0
-
-    # Map detector channel 1..384 to fan angle [-0.34, +0.34] rad.
-    gamma_ray = ((Float64(ch) - 0.5 * Float64(d.n_det + 1)) / (0.5 * Float64(d.n_det))) *
-        0.34
-
-    aw_sel = aw_ml_v_m[ic_sel, iv]
-    aca_sel = aca_ml_v_m[ic_sel, iv]
-
-    fig = Figure(
-        size = (1500, 1180),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(
-        fig,
-        1,
-        1,
-        "A. 3D CT Scanner at Live Ray (s, θ)",
-        @sprintf(
-            "θ = %d°, s = %d | Water %.1f cm, Ca %.2f g/cm²",
-            deg,
-            ch,
-            aw_sel,
-            aca_sel,
-        ),
-    )
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. Input: Raw Polychromatic Projections (Eq. 10)",
-        "Top: Low (80 kVp) | Bottom: High (140Sn kVp) | Crosshair = (θ, s)";
-        left_shift = -78.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. Output: Decomposed Basis Projections (Eq. 12)",
-        "Top: Water Path Length | Bottom: Calcium Density Before FDK";
-        left_shift = -62.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        @sprintf("D. Projection-Domain Profile at θ = %d°", deg),
-        "Decomposed Basis Path Lengths (Solid) vs. Ground Truth (Dashed)";
-        left_shift = -78.0,
-    )
-
-    # Panel A: 3D CT Scanner physically rotating to gantry angle θ with live orange ray s!
-    axA = Axis3(
-        fig[4, 1];
-        xlabel = "X (cm)",
-        ylabel = "Y (cm)",
-        zlabel = "Z (cm)",
-        zticks = ([-15.0, 0.0, 15.0], ["-15", "0", "+15"]),
-        limits = ((-68.0, 68.0), (-68.0, 68.0), (-22.0, 22.0)),
-        xlabelsize = 19,
-        ylabelsize = 19,
-        zlabelsize = 19,
-        xticklabelsize = 15,
-        yticklabelsize = 15,
-        zticklabelsize = 15,
-        azimuth = -0.82,
-        elevation = 0.56,
-    )
-    n_g = 96
-    gx = Vector{Float64}(undef, n_g)
-    gy = Vector{Float64}(undef, n_g)
-    gz = zeros(Float64, n_g)
-    for k in 1:n_g
-        th = 2.0 * pi * Float64(k - 1) / Float64(n_g - 1)
-        gx[k] = 63.0 * cos(th)
-        gy[k] = 63.0 * sin(th)
-    end
-    lines!(axA, gx, gy, gz; color = (FIG_STYLE.gray_light, 0.95), linewidth = 3.0)
-    draw_gammex_3d!(axA; outer_is_gd = false)
-    draw_scanner_arm_3d!(
-        axA,
-        theta,
-        61.0,
-        111.3,
-        "#334155",
-        FIG_STYLE.bin2,
-        FIG_STYLE.ray,
-        gamma_ray;
-        fan_half = 0.34,
-    )
-
-    # Panel B: Stacked Raw Polychromatic Projections (Top: 80 kVp, Bottom: 140Sn kVp).
-    p_lo = decode_mat12(d.p_low_mat)
-    p_hi = decode_mat12(d.p_high_mat)
-    na_s, nd_s = size(p_lo)
-    # Crop active detector band (cols 32..160 of 192 -> 129 cols) for crisp framing.
-    c1 = 32
-    c2 = 160
-    nc_s = c2 - c1 + 1
-    raw_stack = Matrix{Float64}(undef, na_s, 2 * nc_s + 8)
-    fill!(raw_stack, NaN)
-    for j in 1:nc_s, i in 1:na_s
-        raw_stack[i, j] = p_hi[i, c1 + j - 1] / 7.5
-        raw_stack[i, nc_s + 8 + j] = p_lo[i, c1 + j - 1] / 11.5
-    end
-    ang_ax = Vector{Float64}(undef, na_s)
-    for i in 1:na_s
-        ang_ax[i] = 360.0 * Float64(i - 1) / Float64(na_s - 1)
-    end
-    y_stack = Vector{Float64}(undef, 2 * nc_s + 8)
-    for j in 1:(2 * nc_s + 8)
-        y_stack[j] = Float64(j)
-    end
-    axB = Axis(
-        fig[4, 2];
-        xlabel = "Gantry View Angle θ (Degrees)",
-        ylabel = "Detector Channel (Stacked)",
-        xticks = [0.0, 90.0, 180.0, 270.0, 360.0],
-        yticks = (
-            Float64[0.5 * nc_s, Float64(nc_s + 8) + 0.5 * nc_s],
-            String["140Sn kVp", "80 kVp"],
-        ),
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    heatmap!(axB, ang_ax, y_stack, raw_stack; colormap = :grays, colorrange = (0.0, 0.95))
-    y_ch_bot = clamp(0.5 * Float64(ch) - Float64(c1) + 1.0, 1.0, Float64(nc_s))
-    y_ch_top = y_ch_bot + Float64(nc_s + 8)
-    vlines!(
-        axB,
-        Float64(deg);
-        color = (FIG_STYLE.ray, 0.85),
-        linestyle = :dash,
-        linewidth = 2.0,
-    )
-    scatter!(
-        axB,
-        [Float64(deg), Float64(deg)],
-        [y_ch_bot, y_ch_top];
-        color = FIG_STYLE.ray,
-        markersize = 13,
-    )
-    xlims!(axB, 0.0, 360.0)
-    ylims!(axB, 1.0, Float64(2 * nc_s + 8))
-
-    # Panel C: Stacked Decomposed Basis Path-Length Projections (Top: Water Â_w, Bottom: Calcium Â_Ca).
-    aw_s = decode_mat12(d.aw_ml_mat)
-    aca_s = decode_mat12(d.aca_ml_mat)
-    dec_stack = Matrix{Float64}(undef, na_s, 2 * nc_s + 8)
-    fill!(dec_stack, NaN)
-    for j in 1:nc_s, i in 1:na_s
-        dec_stack[i, j] = clamp(aca_s[i, c1 + j - 1] / 2.8, 0.0, 1.0)
-        dec_stack[i, nc_s + 8 + j] = clamp(aw_s[i, c1 + j - 1] / 34.0, 0.0, 1.0)
-    end
-    axC = Axis(
-        fig[9, 1];
-        xlabel = "Gantry View Angle θ (Degrees)",
-        ylabel = "Decomposed Basis Path",
-        xticks = [0.0, 90.0, 180.0, 270.0, 360.0],
-        yticks = (
-            Float64[0.5 * nc_s, Float64(nc_s + 8) + 0.5 * nc_s],
-            String["Calcium", "Water"],
-        ),
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    heatmap!(axC, ang_ax, y_stack, dec_stack; colormap = :grays, colorrange = (0.0, 0.98))
-    vlines!(
-        axC,
-        Float64(deg);
-        color = (FIG_STYLE.ray, 0.85),
-        linestyle = :dash,
-        linewidth = 2.0,
-    )
-    scatter!(
-        axC,
-        [Float64(deg), Float64(deg)],
-        [y_ch_bot, y_ch_top];
-        color = FIG_STYLE.ray,
-        markersize = 13,
-    )
-    xlims!(axC, 0.0, 360.0)
-    ylims!(axC, 1.0, Float64(2 * nc_s + 8))
-
-    # Panel D: Live 1D Projection-Domain Profile at View θ (Decomposed Â_w and 10×Â_Ca vs. Exact Ground Truth).
-    axD = Axis(
-        fig[9, 2];
-        xlabel = "Detector Channel s",
-        ylabel = "Path Length (cm Water / 0.1 g/cm² Ca)",
-        xticks = [80.0, 140.0, 200.0, 260.0, 300.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    n_c = length(ch_axis_v)
-    wt = Vector{Float64}(undef, n_c)
-    wm = Vector{Float64}(undef, n_c)
-    ct = Vector{Float64}(undef, n_c)
-    cm = Vector{Float64}(undef, n_c)
-    for k in 1:n_c
-        wt[k] = aw_true_v_m[k, iv]
-        wm[k] = aw_ml_v_m[k, iv]
-        ct[k] = 10.0 * aca_true_v_m[k, iv]
-        cm[k] = 10.0 * aca_ml_v_m[k, iv]
-    end
-    lines!(axD, ch_axis_v, wm; color = FIG_STYLE.water, linewidth = 2.8)
-    lines!(axD, ch_axis_v, wt; color = FIG_STYLE.text, linestyle = :dash, linewidth = 2.0)
-    lines!(axD, ch_axis_v, cm; color = FIG_STYLE.calcium, linewidth = 2.8)
-    lines!(
-        axD,
-        ch_axis_v,
-        ct;
-        color = FIG_STYLE.gray_dark,
-        linestyle = :dot,
-        linewidth = 2.2,
-    )
-    vlines!(axD, Float64(ch); color = FIG_STYLE.ray, linestyle = :dash, linewidth = 2.2)
-    scatter!(
-        axD,
-        [Float64(ch), Float64(ch)],
-        [wm[ic_sel], cm[ic_sel]];
-        color = FIG_STYLE.ray,
-        markersize = 13,
-    )
-    draw_legend_pill!(
-        axD,
-        70.0,
-        314.0,
-        35.5,
-        46.5,
-        LegendEntry[
-            le_line("Water (ML)", FIG_STYLE.water; lw = 2.8),
-            le_line("Water Truth", FIG_STYLE.text; style = 1, lw = 2.0),
-            le_line("10×Calcium (ML)", FIG_STYLE.calcium; lw = 2.8),
-            le_line("10×Calcium Truth", FIG_STYLE.gray_dark; style = 2, lw = 2.2),
-        ];
-        ncols = 2,
-        fontsize = 15,
-    )
-    xlims!(axD, 64.0, 320.0)
-    ylims!(axD, -2.5, 48.0)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
-end
-
-# ╔═╡ 4a010004-4000-4000-8000-000000000001
-md"""
-### Step-by-Step Guide to Figure 4A (Locating Projection-Domain Decomposition in the Scanner)
-
-1. **Panel A (Live 3D gantry position):** Drag the **Gantry Angle** and **Detector Channel** sliders to watch the X-ray tube, curved detector arc, and orange ray rotate around the 3D Gammex 472 phantom. Every pixel ``(s, \theta)`` in Panels B and C represents one X-ray line through this physical geometry.
-2. **Panel B (Raw polychromatic inputs, Eq. 10):** The scanner records two nonlinearly attenuated projection maps (`80 kVp` on top, `140Sn kVp` on bottom). Notice that both maps contain the water disk plus bright sinusoidal tracks from all calcium and iodine rods.
-3. **Panel C (Decomposed basis projections, Eq. 12):** Solving Eq. (12) ray by ray converts those two raw projections into a **pure water path-length projection** ``\hat{A}_{\mathrm{w}}(s, \theta)`` (top, smooth cylinder envelope) and a **calcium areal-density projection** ``\hat{A}_{\mathrm{Ca}}(s, \theta)`` (bottom, sinusoidal tracks only) **before tomographic reconstruction ever runs**.
-4. **Panel D (Live 1D profile vs. ground truth):** The decomposed water and calcium projections track the dashed ground-truth line integrals closely across the detector arc, while small bumps where `Â_Ca` exceeds the calcium truth reveal the outer iodine rods leaking into the ``K = 2`` calcium basis (which Section 4.3 resolves with 4-bin PCCT K-edge imaging).
-
-## 4.2 How Projection-Domain Estimators Invert Eq. (10): Calibration Surfaces vs. Statistical ML
-
-Having located the projection domain, how do the classical methods in Section 4 actually invert the nonlinear mapping ``\mathbf{A}_i \mapsto \mathbf{p}_i``?
-Below, compare **empirical polynomial calibration** (Alvarez and Macovski, 1976, Cardinal and Fenster, 1990) under both full and narrow step-wedge calibration bounds with **ray-by-ray Poisson maximum likelihood** (Roessl and Proksa, 2007) and **fast weighted multi-bin lookup estimators** (Alvarez, 2011, Wu et al., 2016).
-"""
-
-# ╔═╡ 4b010001-4000-4000-8000-000000000001
-md"""
-**Calibration Step-Wedge Range (Eq. 11):** $(@bind sec4_cal_mode Select(["narrow" => "Narrow Head Step-Wedge (0–16 cm W, 0–0.8 g/cm² Ca — Extrapolation Test)", "full" => "Full Body Step-Wedge (0–36 cm W, 0–3.6 g/cm² Ca)"]; default = "narrow"))
-
-**Inspect One X-Ray Beam in Likelihood Space (Eqs. 12–14):** $(@bind sec4_ray_preset Select(["bone" => "Dense Calcium Ray (32 cm Water, 1.8 g/cm² Ca)", "water" => "Thick Water Ray (33 cm Water, 0 Ca)", "iodine" => "Unmodeled Iodine Ray (30 cm Water, 45 mg/cm² I)"]; default = "bone"))
-"""
-
-# ╔═╡ 4b010002-4000-4000-8000-000000000001
-let
-    d = SEC4B_DATA
-    aw_cal_v = decode_vec(d.aw_cal)
-    aca_cal_v = decode_vec(d.aca_cal)
-    p1_cal_m = decode_mat18(d.p1_cal)
-    p2_cal_m = decode_mat18(d.p2_cal)
-    narrow_box_p1_v = decode_vec(d.narrow_box_p1)
-    narrow_box_p2_v = decode_vec(d.narrow_box_p2)
-    aw_err_grid_v = decode_vec(d.aw_err_grid)
-    full_d1_v = decode_vec(d.full_d1)
-    full_d2_v = decode_vec(d.full_d2)
-    full_d3_v = decode_vec(d.full_d3)
-    narr_d1_v = decode_vec(d.narr_d1)
-    narr_d2_v = decode_vec(d.narr_d2)
-    narr_d3_v = decode_vec(d.narr_d3)
-    bench_rel_sd_v = decode_vec(d.bench_rel_sd)
-    is_narrow = (String(sec4_cal_mode) == "narrow")
-    preset = String(sec4_ray_preset)
-    rc = preset == "water" ?
-        d.case_water :
-        (preset == "iodine" ? d.case_iodine : d.case_bone)
-    rc_path_w = decode_vec(rc.path_w)
-    rc_path_ca = decode_vec(rc.path_ca)
-    rc_el_w = decode_vec(rc.el_w)
-    rc_el_ca = decode_vec(rc.el_ca)
-
-    fig = Figure(
-        size = (1500, 1140),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(
-        fig,
-        1,
-        1,
-        "A. Curved Projection Space (Low vs. High)",
-        is_narrow ?
-            "Red Box = Narrow Head Bounds; Dot = Test Ray" :
-            "Curved Polychromatic Grid (Eq. 10) vs. Linear Lines";
-        left_shift = -62.0,
-    )
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. Poisson Likelihood Bowl & Newton Path",
-        @sprintf(
-            "Eqs. (12–14): Converges in 4 Steps to (%.1f cm, %.2f g/cm²)",
-            rc.a1_opt,
-            rc.a2_opt,
-        );
-        left_shift = -78.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. Calibration Extrapolation vs. Exact ML",
-        is_narrow ?
-            "Past 16 cm Bounds Polynomial Drifts; ML Stays at 0.00 cm" :
-            "Inside Full Bounds Cubic Matches ML to < 0.003 cm";
-        left_shift = -62.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        "D. Literature Benchmark (Multi-Bin PCCT)",
-        "Noise Relative to Cramér-Rao Bound (Eq. 14)";
-        left_shift = -78.0,
-    )
-
-    # Panel A: Curved (p_L, p_H) mesh + calibration box + test ray dot!
-    ax1 = Axis(
-        fig[4, 1];
-        xlabel = "Low-Energy Log-Attenuation (80 kVp)",
-        ylabel = "High-Energy Log-Attenuation (140Sn)",
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    nw = length(aw_cal_v)
-    nc = length(aca_cal_v)
-    if is_narrow
-        poly!(
-            ax1,
-            Tuple{
-                Float64,
-                Float64,
-            }[
-                (narrow_box_p1_v[1], narrow_box_p2_v[1]),
-                (narrow_box_p1_v[2], narrow_box_p2_v[2]),
-                (narrow_box_p1_v[3], narrow_box_p2_v[3]),
-                (narrow_box_p1_v[4], narrow_box_p2_v[4]),
-            ];
-            color = (FIG_STYLE.danger, 0.14),
-            strokecolor = FIG_STYLE.danger,
-            strokewidth = 2.4,
-        )
-    end
-    for ic in Int[1, 5, 9, 13]
-        p1_lin = Vector{Float64}(undef, nw)
-        p2_lin = Vector{Float64}(undef, nw)
-        p1_cur = Vector{Float64}(undef, nw)
-        p2_cur = Vector{Float64}(undef, nw)
-        aca = aca_cal_v[ic]
-        for iw in 1:nw
-            aw = aw_cal_v[iw]
-            p1_lin[iw] = d.mu_w_eff1 * aw + d.mu_ca_eff1 * aca
-            p2_lin[iw] = d.mu_w_eff2 * aw + d.mu_ca_eff2 * aca
-            p1_cur[iw] = p1_cal_m[iw, ic]
-            p2_cur[iw] = p2_cal_m[iw, ic]
+    d = SEC3B_DATA
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    n_frame = (12, 40, 44, 34, 12)
+    n_hold = (34, 16, 30, 26, 60)
+    for stage in 1:5
+        push!(frames, fit_scene(d, stage, 1.0, :still))
+        still = length(frames)
+        for i in 1:n_frame[stage]
+            push!(frames, fit_scene(d, stage, i / n_frame[stage], :live))
+            push!(ticks, [still, length(frames)])
+            # in step 2, wait after every guess
+            stage == 2 && i % 10 == 0 && append!(ticks, fill([still, length(frames)], 12))
         end
-        lines!(
-            ax1,
-            p1_lin,
-            p2_lin;
-            color = (FIG_STYLE.muted, 0.8),
-            linestyle = :dash,
-            linewidth = 1.8,
-        )
-        lines!(ax1, p1_cur, p2_cur; color = FIG_STYLE.water, linewidth = 2.6)
+        append!(ticks, fill([still, length(frames)], n_hold[stage]))
     end
-    for iw in Int[1, 4, 8, 12, 15]
-        p1_w = Vector{Float64}(undef, nc)
-        p2_w = Vector{Float64}(undef, nc)
-        for ic in 1:nc
-            p1_w[ic] = p1_cal_m[iw, ic]
-            p2_w[ic] = p2_cal_m[iw, ic]
-        end
-        lines!(ax1, p1_w, p2_w; color = FIG_STYLE.calcium, linewidth = 2.4)
-    end
-    scatter!(ax1, [rc.p1], [rc.p2]; color = FIG_STYLE.ray, markersize = 16)
-    draw_legend_pill!(
-        ax1,
-        5.8,
-        14.2,
-        0.25,
-        3.55,
-        LegendEntry[
-            le_line("Constant Ca (Eq. 10)", FIG_STYLE.water; lw = 2.6),
-            le_line("Constant Water (Eq. 10)", FIG_STYLE.calcium; lw = 2.4),
-            le_line("Linear (No Hardening)", FIG_STYLE.muted; style = 1, lw = 2.0),
-            le_dot("Selected Test Ray", FIG_STYLE.ray),
-        ];
-        ncols = 1,
-        fontsize = 15,
-    )
-    xlims!(ax1, 0.0, 14.5)
-    ylims!(ax1, 0.0, 9.0)
-
-    # Panel B: 2D Poisson Negative Log-Likelihood Landscape + Live Newton-Raphson Trajectory + 6σ CRLB Ellipse!
-    L_img = decode_mat12(rc.nll_mat)
-    ng = size(L_img, 1)
-    wg = Vector{Float64}(undef, ng)
-    cg = Vector{Float64}(undef, ng)
-    for k in 1:ng
-        wg[k] = rc.w_lo + (rc.w_hi - rc.w_lo) * Float64(k - 1) / Float64(ng - 1)
-        cg[k] = rc.c_lo + (rc.c_hi - rc.c_lo) * Float64(k - 1) / Float64(ng - 1)
-    end
-    ax2 = Axis(
-        fig[4, 2];
-        xlabel = "Water Path Length (cm)",
-        ylabel = "Calcium Path Length (g/cm²)",
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    heatmap!(ax2, wg, cg, L_img; colormap = :grays, colorrange = (0.0, 3.8))
-    lines!(ax2, rc_el_w, rc_el_ca; color = FIG_STYLE.bin2, linewidth = 3.2)
-    lines!(ax2, rc_path_w, rc_path_ca; color = FIG_STYLE.ray, linewidth = 3.4)
-    scatter!(ax2, rc_path_w, rc_path_ca; color = FIG_STYLE.ray, markersize = 12)
-    scatter!(ax2, [rc.a1_opt], [rc.a2_opt]; color = FIG_STYLE.gadolinium, markersize = 16)
-    draw_legend_pill!(
-        ax2,
-        rc.w_lo + 0.41 * (rc.w_hi - rc.w_lo),
-        rc.w_hi - 0.03 * (rc.w_hi - rc.w_lo),
-        rc.c_lo + 0.66 * (rc.c_hi - rc.c_lo),
-        rc.c_lo + 0.96 * (rc.c_hi - rc.c_lo),
-        LegendEntry[
-            le_line("Newton-Raphson (Eq. 13)", FIG_STYLE.ray; lw = 3.4),
-            le_line("Cramér-Rao 3σ (Eq. 14)", FIG_STYLE.bin2; lw = 3.2),
-            le_dot("Converged ML Optimum", FIG_STYLE.gadolinium),
-        ];
-        ncols = 1,
-        fontsize = 14,
-    )
-    xlims!(ax2, rc.w_lo, rc.w_hi)
-    ylims!(ax2, rc.c_lo, rc.c_hi)
-
-    # Panel C: Calibration Error Across Water Thickness (Full vs. Narrow Extrapolation Failure!).
-    e1 = is_narrow ? narr_d1_v : full_d1_v
-    e2 = is_narrow ? narr_d2_v : full_d2_v
-    e3 = is_narrow ? narr_d3_v : full_d3_v
-    ax3 = Axis(
-        fig[9, 1];
-        xlabel = "True Water Path Length at 1.8 g/cm² Ca (cm)",
-        ylabel = "Water Path-Length Error (cm)",
-        xticks = [0.0, 10.0, 16.0, 24.0, 30.0, 35.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    if is_narrow
-        vspan!(ax3, 16.0, 35.0; color = (FIG_STYLE.danger, 0.1))
-        vlines!(ax3, 16.0; color = FIG_STYLE.danger, linestyle = :dash, linewidth = 2.0)
-    end
-    hlines!(ax3, 0.0; color = FIG_STYLE.bin3, linewidth = 3.4)
-    lines!(
-        ax3,
-        aw_err_grid_v,
-        e1;
-        color = FIG_STYLE.danger,
-        linestyle = :dash,
-        linewidth = 2.4,
-    )
-    lines!(ax3, aw_err_grid_v, e2; color = FIG_STYLE.calcium, linewidth = 2.8)
-    lines!(ax3, aw_err_grid_v, e3; color = FIG_STYLE.water, linewidth = 3.4)
-    y3_lo = is_narrow ? -0.45 : -0.32
-    y3_hi = is_narrow ? 0.95 : 0.35
-    draw_legend_pill!(
-        ax3,
-        0.8,
-        22.0,
-        y3_hi - 0.44 * (y3_hi - y3_lo),
-        y3_hi - 0.03 * (y3_hi - y3_lo),
-        LegendEntry[
-            le_line("Poisson ML (Roessl & Proksa)", FIG_STYLE.bin3; lw = 3.4),
-            le_line("Cubic Poly (Cardinal & Fenster)", FIG_STYLE.water; lw = 3.4),
-            le_line("Quadratic Poly (d = 2)", FIG_STYLE.calcium; lw = 2.8),
-            le_line("Linear Approx. (d = 1)", FIG_STYLE.danger; style = 1, lw = 2.4),
-        ];
-        ncols = 1,
-        fontsize = 14,
-    )
-    xlims!(ax3, 0.0, 35.0)
-    ylims!(ax3, y3_lo, y3_hi)
-
-    # Panel D: Literature Estimator Benchmark on Multi-Bin PCCT (Relative Noise σ / σ_CRLB).
-    ax4 = Axis(
-        fig[9, 2];
-        xlabel = "Projection-Domain Estimator Family",
-        ylabel = "Relative Noise (vs. CRLB)",
-        xticks = (
-            Float64[1.0, 2.0, 3.0, 4.0],
-            String["Linear (d=1)", "Cubic Poly", "A-Table / W-Poly", "Poisson ML"],
-        ),
-        yticks = [0.0, 0.5, 1.0, 1.5],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    hlines!(ax4, 1.0; color = FIG_STYLE.gadolinium, linestyle = :dash, linewidth = 2.4)
-    bcols = String[FIG_STYLE.danger, FIG_STYLE.calcium, FIG_STYLE.water, FIG_STYLE.bin3]
-    for k in 1:4
-        xk = Float64(k)
-        v = bench_rel_sd_v[k]
-        poly!(
-            ax4,
-            [(xk - 0.28, 0.0), (xk + 0.28, 0.0), (xk + 0.28, v), (xk - 0.28, v)];
-            color = bcols[k],
-            strokewidth = 0,
-        )
-        text!(
-            ax4,
-            xk,
-            v + 0.04;
-            text = @sprintf("%.2f×", v),
-            align = (:center, :bottom),
-            fontsize = 18,
-            font = :bold,
-            color = FIG_STYLE.text,
-        )
-    end
-    draw_pill_box!(ax4, 1.75, 4.42, 1.38, 1.66)
-    text!(
-        ax4,
-        3.08,
-        1.52;
-        text = "Dashed 1.00× = Cramér-Rao Limit",
-        align = (:center, :center),
-        fontsize = 15,
-        font = :bold,
-        color = FIG_STYLE.gadolinium,
-    )
-    xlims!(ax4, 0.4, 4.6)
-    ylims!(ax4, 0.0, 1.72)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
+    LoopingFigure(fit_scene(d, 1, 0.0, :base), frames, 10.0, ticks)
 end
 
-# ╔═╡ 4b010003-4000-4000-8000-000000000001
+# ╔═╡ d1de58c9-c26b-469b-a337-db460d31d697
 md"""
-### Step-by-Step Guide to Figure 4B (Understanding Calibration vs. Maximum Likelihood)
+**The lines in symbols.** Eq. (3) gives the count ``\lambda_{ik}`` that a guess would produce. A guess is on line ``k`` if this count equals the measured count ``Y_{ik}``. Two readings give two equations:
 
-1. **Panel A and Panel C (When empirical calibration breaks):** Compare **Full Body Step-Wedge** and **Narrow Head Step-Wedge** modes. Inside the calibrated thickness box, cubic calibration (Cardinal and Fenster, 1990) matches exact Poisson ML to better than `0.003 cm` with zero iterations. Once a thick body ray steps outside the narrow red box (past `16 cm` water or `0.8 g/cm²` calcium), polynomial extrapolation drifts rapidly while physics-based Poisson ML remains unbiased.
-2. **Panel B (Why Newton-Raphson converges in 4–6 steps, Eqs. 12–14):** The Poisson negative log-likelihood forms a smooth, convex-like elongated valley along the anti-correlated water-calcium ridge. Fisher-scoring Newton-Raphson (orange steps, Eq. 13) jumps cleanly into the minimum, and the tilted teal Cramér-Rao ellipse (Eq. 14) visualizes the negative basis noise correlation directly in projection space. Switch to the **Unmodeled Iodine Ray** to see how `45 mg/cm²` iodine pulls the `K = 2` minimum away from `0 g/cm²` calcium!
-3. **Panel D (Connecting all five Section 4 papers on multi-bin PCCT):** Unweighted polynomial inversion loses statistical efficiency when ``K > M`` because noisy low-count energy bins receive equal weight. Locally linear A-tables (Alvarez, 2011) and weighted polynomials (Wu et al., 2016) recover near-Cramér-Rao variance (`~1.03×`) without per-ray iteration, approaching exact Poisson ML (`1.00×`, Roessl and Proksa, 2007).
+```math
+\lambda_{ik}(A_{i\mathrm{w}},\, A_{i\mathrm{Ca}}) = Y_{ik} \qquad \text{for } k = 1 \text{ and } k = 2 \qquad \text{(Eq. 6)}
+```
 
-## 4.3 Multi-Bin PCCT K-Edge Projection-Domain Decomposition (``M = 3 \le K = 4``)
+!!! info "Math Reminder: Two Equations, Two Unknowns"
+    One equation with two unknowns has a whole line of solutions. In step 3, water is traded for calcium along this line, and 7.2% of the photons are always left. A second equation gives a second line, and the solution is the point where the lines cross. For this reason, two materials need two readings, or in general ``K \ge M``, unless an extra assumption is added.
 
-How does projection-domain decomposition separate **water, calcium, and a contrast agent simultaneously** without volume conservation?
-In Section 3.3 (Figure 3C Panel B), we saw that gadolinium's `50.2 keV` K-edge lifts its attenuation vector out of the 2D photoelectric–Compton plane into 3D.
-Here we observe that exact same **3D K-edge lift-off directly inside real 4-bin PCCT projection space** (`20–50`, `50–65`, `65–85`, and `85+ keV`) on the Gammex 472 phantom with `2–20 mg/mL` outer gadolinium rods, solving the unconstrained 3-material Poisson ML problem (Roessl and Proksa, 2007, Schlomka et al., 2008) ray by ray.
+**One number for each reading.** It is often easier to work with the **log-attenuation** ``p_{ik}`` than with the count. Divide the count by the photons sent, ``\lambda_{0k} = \sum_E S_k(E)``, and take the logarithm:
+
+```math
+p_{ik} = -\ln\!\left(\frac{Y_{ik}}{\lambda_{0k}}\right) \qquad \text{(Eq. 7)}
+```
+
+For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140 kVp. A larger ``p`` means that more photons were removed.
+
+!!! info "Math Reminder: The Logarithm"
+    The logarithm undoes the exponential: ``-\ln(e^{-x}) = x``. With a single photon energy, ``p`` would be exactly ``A_{\mathrm{w}}\mu_{\mathrm{w}} + A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}``, a straight-line equation. With many energies the lines bend slightly, because the beam hardens.
 """
 
-# ╔═╡ 4c010001-4000-4000-8000-000000000001
+# ╔═╡ c811ad4e-8dbd-4b12-add8-5ed708e4dd4f
 md"""
-**PCCT K-Edge Noise Mode:** $(@bind sec4_pcct_noise Select(["noisy" => "Clinical Poisson Noise (3×10⁶ Photons/Ray)", "noiseless" => "Noiseless (Exact Separation Limit)"]; default = "noisy"))
+### Animation 4.2: Every Ray, Then the Images
+
+The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two maps in the middle. The yellow cell and the yellow points belong to the same ray.
 """
 
-# ╔═╡ 4c010002-4000-4000-8000-000000000001
+# ╔═╡ eb7917b9-6f6d-4e1a-9b9e-3879edffb3d7
+LoopingFigure(
+    turn_scene(1, :base),
+    [turn_scene(v, :moving) for v in 2:2:72],
+    8.0,
+    vcat([[i] for i in 1:36], fill([36], 32)),
+)
+
+# ╔═╡ a239435a-3ed6-4727-80d8-78e98f117739
+md"""
+!!! info "Math Reminder: Rebuilding an Image"
+    Each solved ray is a total along a line (Eq. 2). **Filtered backprojection** finds the image that has these totals: it sharpens every column, then smears each value back along its ray and adds up all angles. One angle says little. All angles together give the image.
+
+These images show no beam hardening, because Eq. (3) already includes all energies when each ray is solved. In a real scan, scatter or an error in the assumed spectrum can leave some of it behind.
+"""
+
+# ╔═╡ e939fa0f-36b1-4c80-bf9d-8b7178b15e43
+md"""
+## 4.2 How a Computer Finds the Crossing (Eqs. 8–9)
+
+Animation 4.1 found the crossing by trying many guesses. A scanner measures millions of rays, so it needs a faster way.
+
+**Option 1: a formula.** Scan known plates of water and calcium first, and record the reading of each one. Then fit a formula that turns readings directly into centimeters. The numbers ``c`` are chosen so that the formula agrees with the known plates:
+
+```math
+\hat{A}_{im} = c_{m,0} + c_{m,1}\,p_{i1} + c_{m,2}\,p_{i2} + c_{m,3}\,p_{i1}^2 + \dots \qquad \text{(Eq. 8)}
+```
+
+**Option 2: the physics model (focus paper).** Try path lengths in Eq. (3), compare the expected counts ``\lambda_{ik}`` with the measured counts ``Y_{ik}``, and keep the path lengths that make the measured counts most likely:
+
+```math
+\hat{\mathbf{A}}_i = \arg\min_{\mathbf{A}_i}\; \sum_{k=1}^{K}\Big[\lambda_{ik}(\mathbf{A}_i) - Y_{ik}\ln \lambda_{ik}(\mathbf{A}_i)\Big] \qquad \text{(Eq. 9)}
+```
+
+!!! info "Math Reminder: Finding a Minimum"
+    ``\arg\min`` means "the input that gives the smallest value". The bracket comes from the Poisson formula of Eq. (4). Its slope with respect to ``\lambda`` is ``1 - Y/\lambda``, which is zero when ``\lambda = Y``. The minimum is therefore where the expected counts equal the measured counts, which is the crossing in Animation 4.1. The computer walks there in a few steps. We use Newton's method, and Roessl and Proksa use a different search (Nelder-Mead) for the same minimum.
+
+With more readings than materials, the lines no longer cross in a single point. Equation (9) then finds the best compromise and gives bins with more photons more influence.
+
+### Animation 4.3: Where a Calibration Formula Comes From
+
+The water is always `10 cm` here, so one reading is enough to find the calcium. With unknown water, Eq. (8) uses both readings in the same way.
+"""
+
+# ╔═╡ cda54c74-e255-4d8f-8b44-9c526f727cb4
 let
-    d = SEC4C_DATA
-    ps = (String(sec4_pcct_noise) == "noisy") ? d.noisy : d.clean
-    wc_x_v = decode_vec(d.wc_x)
-    wc_y_v = decode_vec(d.wc_y)
-    wc_z_v = decode_vec(d.wc_z)
-    gd_x_v = decode_vec(d.gd_x)
-    gd_y_v = decode_vec(d.gd_y)
-    gd_z_v = decode_vec(d.gd_z)
-    ch_ax_v = decode_vec(d.ch_ax)
-    ca_true_45_v = decode_vec(d.ca_true_45)
-    gd_true_45_v = decode_vec(d.gd_true_45)
-    c_true_v = decode_vec(d.c_true)
-    ps_ca_ml_45 = decode_vec(ps.ca_ml_45)
-    ps_gd_ml_45 = decode_vec(ps.gd_ml_45)
-    ps_gd_means = decode_vec(ps.gd_means)
-    ps_gd_stds = decode_vec(ps.gd_stds)
-
-    fig = Figure(
-        size = (1500, 1140),
-        fontsize = FIG_STYLE.base_fs,
-        figure_padding = FIG_STYLE.figure_padding,
-    )
-
-    add_panel_header!(
-        fig,
-        1,
-        1,
-        "A. 3D Multi-Bin Projection Space",
-        "Drag to Rotate | Water+Ca Rays (Amber) vs. Gd K-Edge Lift-Off (Green)",
-    )
-    add_panel_header!(
-        fig,
-        1,
-        2,
-        "B. Output: Gadolinium K-Edge Projection",
-        "Only Outer Gd Sinusoidal Tracks Remain; Inner Ca Tracks Vanish";
-        left_shift = -78.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        1,
-        "C. 1D Projection-Domain Separation (θ = 45°)",
-        "4-Bin PCCT ML Tracks True Gd & Ca Path Lengths Without Cross-Talk";
-        left_shift = -62.0,
-    )
-    add_panel_header!(
-        fig,
-        6,
-        2,
-        "D. Downstream FDK Verification (Eq. 14)",
-        @sprintf(
-            "PCCT Gd RMSE = %.2f mg/mL (vs. DECT %.0f mg/mL Ca Leakage)",
-            ps.gd_rmse,
-            d.dect_gd15_leak,
-        );
-        left_shift = -78.0,
-    )
-
-    # Panel A: 3D Rotatable Multi-Bin PCCT Projection Space (Bin 1, Bin 2, Bin 4)!
-    ax1 = Axis3(
-        fig[4, 1];
-        xlabel = "Bin 4 Total Atten.",
-        ylabel = "Below-Edge Excess",
-        zlabel = "K-Edge Jump (Bin 2)",
-        xlabelsize = 18,
-        ylabelsize = 18,
-        zlabelsize = 18,
-        xticklabelsize = 14,
-        yticklabelsize = 14,
-        zticklabelsize = 14,
-        azimuth = -0.62,
-        elevation = 0.28,
-    )
-    scatter!(ax1, wc_x_v, wc_y_v, wc_z_v; color = (FIG_STYLE.calcium, 0.45), markersize = 7)
-    scatter!(ax1, gd_x_v, gd_y_v, gd_z_v; color = FIG_STYLE.gadolinium, markersize = 9)
-
-    # Panel B: Full 2D Decomposed Gadolinium K-Edge Projection Map Â_Gd(s, θ)!
-    agd_s = decode_mat12(ps.agd_sino)
-    na_s, nd_s = size(agd_s)
-    c1 = 32
-    c2 = 160
-    nc_s = c2 - c1 + 1
-    agd_crop = Matrix{Float64}(undef, na_s, nc_s)
-    for j in 1:nc_s, i in 1:na_s
-        agd_crop[i, j] = agd_s[i, c1 + j - 1]
+    d = SEC3B_DATA
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    n_frame = (40, 12, 20, 20)
+    n_hold = (16, 34, 34, 50)
+    for stage in 1:4
+        for i in 1:n_frame[stage]
+            push!(frames, calibration_scene(d, stage, i / n_frame[stage], :moving))
+            append!(ticks, fill([length(frames)], stage == 1 && i % 8 == 0 ? 8 : 1))
+        end
+        append!(ticks, fill([length(frames)], n_hold[stage]))
     end
-    ang_ax = Vector{Float64}(undef, na_s)
-    for i in 1:na_s
-        ang_ax[i] = 360.0 * Float64(i - 1) / Float64(na_s - 1)
-    end
-    det_ax = Vector{Float64}(undef, nc_s)
-    for j in 1:nc_s
-        det_ax[j] = 2.0 * Float64(c1 + j - 1)
-    end
-    ax2 = Axis(
-        fig[4, 2];
-        xlabel = "Gantry View Angle θ (Degrees)",
-        ylabel = "Detector Channel s",
-        xticks = [0.0, 90.0, 180.0, 270.0, 360.0],
-        yticks = [100.0, 150.0, 200.0, 250.0, 300.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    heatmap!(ax2, ang_ax, det_ax, agd_crop; colormap = :grays, colorrange = (-8.0, 85.0))
-    vlines!(ax2, 45.0; color = (FIG_STYLE.ray, 0.85), linestyle = :dash, linewidth = 2.2)
-    xlims!(ax2, 0.0, 360.0)
-    ylims!(ax2, 64.0, 320.0)
-
-    # Panel C: 1D Decomposed 3-Material Projection Profiles at θ = 45° (Gd mg/cm² & 25×Ca g/cm² vs Truth)!
-    ax3 = Axis(
-        fig[9, 1];
-        xlabel = "Detector Channel s (at θ = 45°)",
-        ylabel = "Areal Density (mg/cm² Gd; 25×g/cm² Ca)",
-        xticks = [80.0, 140.0, 200.0, 260.0, 300.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    n_ch45 = length(ps_ca_ml_45)
-    ca_s_ml = Vector{Float64}(undef, n_ch45)
-    ca_s_tr = Vector{Float64}(undef, n_ch45)
-    for k in 1:n_ch45
-        ca_s_ml[k] = 25.0 * ps_ca_ml_45[k]
-        ca_s_tr[k] = 25.0 * ca_true_45_v[k]
-    end
-    lines!(ax3, ch_ax_v, ca_s_ml; color = FIG_STYLE.calcium, linewidth = 2.6)
-    lines!(
-        ax3,
-        ch_ax_v,
-        ca_s_tr;
-        color = FIG_STYLE.text,
-        linestyle = :dash,
-        linewidth = 1.9,
-    )
-    lines!(ax3, ch_ax_v, ps_gd_ml_45; color = FIG_STYLE.gadolinium, linewidth = 2.8)
-    lines!(
-        ax3,
-        ch_ax_v,
-        gd_true_45_v;
-        color = FIG_STYLE.bin4,
-        linestyle = :dot,
-        linewidth = 2.2,
-    )
-    draw_legend_pill!(
-        ax3,
-        68.0,
-        316.0,
-        102.0,
-        129.0,
-        LegendEntry[
-            le_line("Gadolinium (PCCT ML)", FIG_STYLE.gadolinium; lw = 2.8),
-            le_line("Gadolinium Truth", FIG_STYLE.bin4; style = 2, lw = 2.2),
-            le_line("25×Calcium (PCCT ML)", FIG_STYLE.calcium; lw = 2.6),
-            le_line("25×Calcium Truth", FIG_STYLE.text; style = 1, lw = 1.9),
-        ];
-        ncols = 2,
-        fontsize = 15,
-    )
-    xlims!(ax3, 64.0, 320.0)
-    ylims!(ax3, -18.0, 134.0)
-
-    # Panel D: Compact Downstream FDK Verification (True vs. Measured Gd + Ca Cross-Talk Anchored at 0).
-    ax4 = Axis(
-        fig[9, 2];
-        xlabel = "True Gadolinium Concentration (mg/mL)",
-        ylabel = "Measured Gadolinium (mg/mL)",
-        xticks = [0.0, 5.0, 10.0, 15.0, 20.0],
-        yticks = [0.0, 5.0, 10.0, 15.0, 20.0],
-        xlabelsize = FIG_STYLE.label_fs,
-        ylabelsize = FIG_STYLE.label_fs,
-        xticklabelsize = FIG_STYLE.tick_fs,
-        yticklabelsize = FIG_STYLE.tick_fs,
-        xticksize = FIG_STYLE.tick_size,
-        yticksize = FIG_STYLE.tick_size,
-        xtickwidth = FIG_STYLE.spine_lw,
-        ytickwidth = FIG_STYLE.spine_lw,
-        spinewidth = FIG_STYLE.spine_lw,
-        bottomspinecolor = FIG_STYLE.spine,
-        leftspinecolor = FIG_STYLE.spine,
-        xgridvisible = false,
-        ygridvisible = false,
-        topspinevisible = false,
-        rightspinevisible = false,
-    )
-    lines!(
-        ax4,
-        [0.0, 22.0],
-        [0.0, 22.0];
-        color = FIG_STYLE.muted,
-        linestyle = :dash,
-        linewidth = 2.4,
-    )
-    for k in 1:length(c_true_v)
-        x0 = c_true_v[k]
-        y0 = ps_gd_means[k]
-        sd = ps_gd_stds[k]
-        lines!(
-            ax4,
-            [x0, x0],
-            [y0 - sd, y0 + sd];
-            color = FIG_STYLE.gadolinium,
-            linewidth = 2.4,
-        )
-    end
-    scatter!(ax4, c_true_v, ps_gd_means; color = FIG_STYLE.gadolinium, markersize = 14)
-    scatter!(
-        ax4,
-        [0.0, 0.0],
-        [ps.ca100_gd, ps.ca500_gd];
-        color = FIG_STYLE.calcium,
-        markersize = 13,
-    )
-    draw_legend_pill!(
-        ax4,
-        0.5,
-        13.6,
-        14.6,
-        22.0,
-        LegendEntry[
-            le_dot("PCCT K-Edge Gd Rods (Mean ± SD)", FIG_STYLE.gadolinium),
-            le_dot("PCCT Ca 100 & 500 Rods (True Gd = 0)", FIG_STYLE.calcium),
-            le_line("Ideal 1:1 Identity Line", FIG_STYLE.muted; style = 1, lw = 2.4),
-        ];
-        ncols = 1,
-        fontsize = 15,
-    )
-    xlims!(ax4, -1.2, 22.0)
-    ylims!(ax4, -3.5, 22.8)
-
-    rowsize!(fig.layout, 1, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 2, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 3, Fixed(FIG_STYLE.header_gap))
-    rowsize!(fig.layout, 5, Fixed(FIG_STYLE.panel_row_gap))
-    rowsize!(fig.layout, 6, Fixed(FIG_STYLE.title_h))
-    rowsize!(fig.layout, 7, Fixed(FIG_STYLE.subtitle_h))
-    rowsize!(fig.layout, 8, Fixed(FIG_STYLE.header_gap))
-    rowgap!(fig.layout, FIG_STYLE.row_gap)
-    colgap!(fig.layout, FIG_STYLE.col_gap)
-    fig
+    LoopingFigure(calibration_scene(d, 1, 0.0, :base), frames, 10.0, ticks)
 end
 
-# ╔═╡ 4c010003-4000-4000-8000-000000000001
+# ╔═╡ 5d8679a7-0e9a-48df-81bf-d59677ddd7e1
 md"""
-### Step-by-Step Guide to Figure 4C (3D Multi-Bin K-Edge Separation in Projection Space)
+The formula works between the known plates. Beyond them, the straight line reads `0.75 cm` of calcium as `0.69 cm`. A formula with more terms can follow the bend, but it has not been tested beyond the plates. The physics model stays exact here because the simulation uses the same spectrum. In a real scanner, an error in the assumed spectrum also affects the physics model.
 
-1. **Panel A (Why K-edge separation works in 3D projection space):** Drag the 3D scatter plot of real Gammex 472 PCCT scan rays `(Bin 1, Bin 2, Bin 4)`. Every water and calcium ray (amber) hugs a thin curved 2D sheet, whereas rays passing through the `50.2 keV` gadolinium rods (green) jump sharply off that sheet into the third dimension because Bin 2 (`50–65 keV`) sits right above the K-edge.
-2. **Panel B and Panel C (Clean 3-material projection-domain output):** Solving Eq. (12) on all four bins isolates the sinusoidal gadolinium projection tracks cleanly in Panel B while removing the inner calcium tracks completely. Panel C overlays the noisy 1D projection profiles directly on top of exact ground truth along `θ = 45°`, revealing both zero cross-talk and the real Cramér-Rao projection-noise cost of adding a third basis (Eq. 14).
-3. **Panel D (Downstream linear FDK check):** Once decomposed in the projection domain, standard linear FDK recovers all seven gadolinium concentrations with `RMSE = 0.15 mg/mL` and anchors both the `100` and `500 mg/mL` calcium rods right at `0 mg/mL` gadolinium (compared with `204 mg/mL` calcium-equivalent cross-talk under `K = 2` DECT).
+The options also differ in noise when there are more readings than materials. With four energy bins (split at 50, 65, and 85 keV), the calcium noise of the straight formula was `3.4` times the lowest value that an unbiased method can reach (Eq. 10), and that of the curved formula was `3.1` times. In this test, the physics model reached this lowest value, and so did the weighted table of [Alvarez (2011)](https://doi.org/10.1118/1.3570658), a faster alternative. This comparison used 20,000 simulated scans of a thicker ray with 25 cm of water and 0.4 cm of calcium.
 
-!!! tip "Section 4 Checkpoint: What We Built and Why It Matters"
-    - **Projection-domain inversion removes beam hardening at the source:** Inverting Eq. (10) ray by ray converts nonlinear polychromatic measurements into linear basis path-length projections (Fig. 4A) ready for artifact-free FBP/FDK reconstruction.
-    - **Calibration surfaces vs. statistical ML:** Empirical polynomial calibration (Alvarez and Macovski, 1976, Cardinal and Fenster, 1990) is fast and spectrum-free inside its step-wedge bounds but fails under extrapolation and unweighted multi-bin PCCT, whereas Poisson ML (Roessl and Proksa, 2007, Schlomka et al., 2008) and weighted A-tables (Alvarez, 2011, Wu et al., 2016) attain Cramér-Rao efficiency and unlock unconstrained 3-material K-edge separation.
-    - **Where we go next (Sections 5–7):** Projection-domain decomposition fails whenever scanner hardware lacks matched rays (such as dual-source DECT in Fig. 3B), cannot enforce spatial or anatomical priors directly across rays, and amplifies basis noise as `M` grows (Fig. 4C Panel C). Section 5 moves into the **image domain** to handle unmatched rays, volume-conserving multi-material decomposition (`M > K`), and anti-correlated noise suppression, followed by **joint (one-step)** statistical reconstruction in Section 6 and **learning-based** estimators in Section 7.
+## 4.3 How Sure Is the Answer? (Eq. 10)
+
+Counts are random (Eq. 4). If the same patient is scanned again, the detector counts a few hundred photons more or fewer. The two lines of Animation 4.1 then shift a little, and the crossing moves with them.
+
+### Animation 4.4: The Same Patient, a Different Answer Every Time
+
+The lines are the same as in Animation 4.1, enlarged around the crossing. Each green dot is the answer of one scan.
+"""
+
+# ╔═╡ 1e01de20-1496-4d36-901b-efea94627349
+let
+    d = SEC3B_DATA
+    frames = [noise_scene(d, k, 1, 0.0, :still) for k in 1:3]
+    ticks = Vector{Int}[]
+    for scan in 1:7, u in (0.25, 0.5, 0.75, 1.0)
+        push!(frames, noise_scene(d, 1, scan, u, :live))
+        append!(ticks, fill([1, length(frames)], u < 1.0 ? 1 : 11))
+    end
+    for step_no in 2:3
+        for n in (10, 20, 40, 70, 100, 150, 200, 250, 300)
+            push!(frames, noise_scene(d, step_no, n, 1.0, :live))
+            append!(ticks, fill([step_no, length(frames)], 3))
+        end
+        append!(ticks, fill([step_no, length(frames)], step_no == 2 ? 28 : 55))
+    end
+    LoopingFigure(noise_scene(d, 1, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ a722b34a-434d-4764-b4a9-8e643bfd2e1e
+md"""
+The dots form a tilted cloud. If a scan finds too much water, it finds too little calcium, because the total attenuation still has to fit the counts. The size and tilt of this cloud follow from Eq. (3):
+
+```math
+\operatorname{Cov}(\hat{\mathbf{A}}_i) \approx \left(\mathbf{J}^\top \operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}\, \mathbf{J}\right)^{-1}, \qquad J_{km} = \frac{\partial \lambda_{ik}}{\partial A_{im}} \qquad \text{(Eq. 10)}
+```
+
+!!! info "Math Reminder: Reading Eq. (10)"
+    ``J_{km}`` is a slope: how much the count of reading ``k`` changes when the path length of material ``m`` grows by 1 cm. The covariance ``\operatorname{Cov}`` is a small table with the squared size of each error and how the errors move together. If both readings have nearly the same slopes, the inverse becomes large and so does the noise. No unbiased method can have less noise than Eq. (10), which is called the **Cramér-Rao lower bound**.
+
+For our ray, the typical error with the similar spectra is `0.83 mm` of water and `0.13 mm` of calcium. With the different spectra, the error is `0.28 mm` and `0.05 mm`, about three times smaller. Both systems receive the same number of photons in this comparison, not the same patient dose.
+
+## 4.4 A Third Material Needs More Energy Bins
+
+After the contrast injection of Animation 3.4, the ray through the middle of our patient crosses three materials: water, calcium, and iodine. Two readings are then not enough without an extra assumption. Solved with Eq. (6) for water and calcium only, the ray appears to hold `0.48 cm` of calcium in place of `0.15 cm`, because the iodine is misread as calcium.
+
+Water and calcium have attenuation curves that fall smoothly with energy. Iodine is different: its attenuation jumps up at `33.2 keV`, the **K-edge**. A photon-counting detector sorts photons by energy and can place bins on both sides of the jump. Equation (9) stays the same, now with ``M = 3`` materials and ``K = 4`` bins.
+
+**How the focus paper differs.** Roessl and Proksa use eight bins, and their three parts are the photoelectric effect, the Compton effect, and gadolinium. They choose gadolinium because its jump is at `50.2 keV`, where more photons are left behind a patient. We keep the iodine of our patient, which is the more common contrast agent in CT but the harder case for this method.
+
+### Animation 4.5: How Four Bins Recognize Iodine
+"""
+
+# ╔═╡ 051e071d-3c9b-478b-83d5-3aa57e4bd35b
+let
+    d = SEC3B_DATA
+    LoopingFigure(
+        kedge_scene(d, 0.0, :base),
+        [kedge_scene(d, Float64(g), :moving) for g in 0:12],
+        8.0,
+        vcat(fill([1], 8), [[i] for i in 2:13 for _ in 1:2], fill([13], 24)),
+    )
+end
+
+# ╔═╡ e7cf2087-f981-415b-a6a5-5841f738f906
+md"""
+Iodine adds the most to bin 2, just above the jump. More calcium or more water would add the most to bin 1, so the pattern across the four bins tells the materials apart. From Eq. (10), the typical error of one ray is `0.9 mg/mL` for the `12 mg/mL` iodine rod.
+
+!!! info "Why Patient Size Matters"
+    A larger patient absorbs almost all photons near `33.2 keV`, so the bins around the jump become nearly empty. With `30 cm` of water in place of `10 cm`, the typical error grows from `0.9` to about `23 mg/mL`, which is larger than the `12 mg/mL` in the rod. This is the error of one ray, and an average over many rays or a higher dose reduces it. Other options are a contrast agent with a jump at a higher energy, such as the gadolinium of Roessl and Proksa, or the extra rule of Section 5: the volume fractions in every voxel add up to 1.
+
+## 4.5 When This Route Is Harder to Use
+
+The two lines of Animation 4.1 can be combined directly if both beams crossed **the same centimeters of water and calcium**. In symbols, both equations of Eq. (6) must contain the same ``A_{im}``. Whether this is true depends on the scanner.
+
+### Animation 4.6: Did Both Beams Cross the Same Centimeters?
+
+On the left, each beam crosses the patient in the scanner. On the right, everything that the beam crosses is laid flat, in the same order, with the shrinking beam of Animation 3.2. The two pictures move together.
+"""
+
+# ╔═╡ 87c26350-06d8-4fbc-9df6-f5e3ec534c96
+let
+    d = SEC3B_DATA
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for kind in 1:3
+        push!(frames, scanner_scene(d, kind, 0.0, :still))
+        still = length(frames)
+        n = kind == 2 ? 40 : 24
+        for i in 1:n
+            push!(frames, scanner_scene(d, kind, i / n, :live))
+            push!(ticks, [still, length(frames)])
+        end
+        append!(ticks, fill([still, length(frames)], 42))
+    end
+    LoopingFigure(scanner_scene(d, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 55716d23-6bf4-4c04-a812-beee099a40f9
+md"""
+| Scanner | Same Line? | Solve Each Ray? |
+| :--- | :---: | :--- |
+| **Dual-layer** | Yes | Yes |
+| **Photon-counting** | Yes | Yes |
+| **Fast voltage switching** | Nearly | Yes, after interpolation between neighboring angles |
+| **Dual-source** | No | Not directly. Common choices are solving the images (Section 5) or one step (Section 6) |
+| **Split filter** | No | Not directly. Common choices are solving the images (Section 5) or one step (Section 6) |
+| **Single-energy** | Only one reading | Not without extra assumptions (Section 8) |
+
+The example in this section uses the 80 and 140 kVp spectra as if both followed the same line. A real dual-source scanner does not provide such data. The simulation also has no scatter and an ideal detector, so real errors are larger.
+
+### The Papers of This Section
+
+| Paper | What It Adds, in Our Symbols |
+| :--- | :--- |
+| **[Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020)**, focus paper | Finds ``\mathbf{A}_i`` from the counts of eight energy bins by maximum likelihood (Eq. 9), with gadolinium as the K-edge material. Tested in a simulation with an ideal detector |
+| **[Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002)** | Introduced the idea of solving each ray first, with photoelectric and Compton parts in place of two materials. A formula fitted to known samples predicts the two readings, and Newton's method finds the answer |
+| **[Cardinal and Fenster (1990)](https://doi.org/10.1118/1.596512)** | Direct calibration formulas from ``p_{i1}, p_{i2}`` to ``A_{im}``, the idea behind Eq. (8) |
+| **[Schlomka et al. (2008)](https://doi.org/10.1088/0031-9155/53/15/002)** | Separated iodine and gadolinium in an experiment with a photon-counting detector |
+| **[Alvarez (2011)](https://doi.org/10.1118/1.3570658)** and **[Wu et al. (2016)](https://doi.org/10.1088/0031-9155/61/10/3749)** | Fast estimates without iteration that come close to the noise limit of Eq. (10) |
+
+!!! tip "Section 4 Checkpoint"
+    - **Two counts became two path lengths.** From 107,826 and 230,969 photons we found 10.0 cm of water and 0.15 cm of calcium.
+    - **The answer is where two lines cross.** Spectra that differ more make the crossing sharper.
+    - **A third material usually needs a K-edge and more energy bins**, or an extra assumption.
+    - **Next:** in dual-source CT the two readings follow different lines, so one ray does not give a crossing directly. Section 5 rebuilds two CT images first and solves the same patient voxel by voxel.
 """
 
 # ╔═╡ 13806cb2-7a9e-4526-a4a2-edda20330d5d
 md"""
-# 5. Image-Domain Material Decomposition
+# 5. Image-Domain Decomposition: Rebuild First, Then Solve Each Voxel
 
-*Classical image-domain two-material inversion, Mendonça volume-conserving multi-material decomposition ($M > K$), regularized image-domain inversion, and analytical anti-correlated noise reduction, compared directly with projection-domain results.*
+Section 4 solved each ray and then rebuilt the maps. This section changes the order: **each scan is first rebuilt into its own CT image, and then every voxel is solved.** The two scans no longer need to share a ray. They only need to show the same voxel.
 
-### Key Reference Papers and Formulations
+The section is one path with five stops. Each stop solves the same patient, shows what still goes wrong, and adds one idea to fix it.
 
-1. **Brooks (1977)** — *A quantitative theory of the Hounsfield unit and its application to dual energy scanning*, *Journal of Computer Assisted Tomography* ([doi:10.1097/00004728-197710000-00016](https://doi.org/10.1097/00004728-197710000-00016)).
-   - **Role:** Classical linear image-domain dual-energy framework connecting reconstructed CT numbers at two effective energies directly to physical attenuation components without requiring matched projection rays.
-   - **Parameterization:** Linear $2 \times 2$ image-domain inversion of effective linear attenuation coefficients $\mu(\bar{E}_k)$ into photoelectric and Compton or two-basis material weights.
-2. **Kalender, Klotz, and Kostaridou (1988)** — *An algorithm for noise suppression in dual energy CT material density images*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/42.7785](https://doi.org/10.1109/42.7785)).
-   - **Role (Image-Domain Noise Suppression):** Seminal anti-correlated noise reduction (ACNR) method exploiting the negative noise correlation between decomposed basis images while keeping VMI values unchanged. Originally demonstrated on material density images from projection-domain decomposition, the same image-domain filter applies to image-domain basis maps.
-   - **Parameterization:** Two-basis material mass densities $(\rho_1, \rho_2)$ in $\mathrm{g/cm^3}$.
-3. **Liu, Yu, Primak, and McCollough (2009)** — *Quantitative imaging of element composition and mass fraction using dual-energy CT: three-material decomposition*, *Medical Physics* ([doi:10.1118/1.3097632](https://doi.org/10.1118/1.3097632)).
-   - **Role:** Foundational image-domain three-material decomposition ($M = 3 > K = 2$) explicitly noting that volume conservation does not always hold and formulating closure via mass conservation instead.
-   - **Parameterization:** Material mass fractions $w_m$ satisfying mass conservation ($\sum_{m=1}^3 w_m = 1$) without requiring volume conservation.
-4. **Mendonça, Lamb, and Sahani (2014)** — *A Flexible Method for Multi-Material Decomposition of Dual-Energy CT Images*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2013.2281719](https://doi.org/10.1109/tmi.2013.2281719)).
-   - **Role:** Canonical multi-material decomposition (MMD) framework supporting $M > 3$ candidate tissues by partitioning attenuation space into three-material sub-simplices selected per voxel.
-   - **Parameterization:** Nonnegative volume fractions $f_m \ge 0$ satisfying exact volume conservation ($\sum_{m=1}^3 f_m = 1$) inside the active triplet, yielding linear attenuation $\mu_k = \sum_m f_m \mu_{m,k}$.
-5. **Niu, Dong, Petrongolo, and Zhu (2014)** — *Iterative image-domain decomposition for dual-energy CT*, *Medical Physics* ([doi:10.1118/1.4866386](https://doi.org/10.1118/1.4866386)).
-   - **Role:** Landmark regularized iterative image-domain estimator coupling the full noise variance-covariance matrix of the decomposed basis maps with edge-predetected smoothness regularization. *(See also Maass et al., 2009, [doi:10.1118/1.3157235](https://doi.org/10.1118/1.3157235), for beam-hardening-precorrected image-domain DECT with unmatched rays.)*
-   - **Parameterization:** Linear image-domain basis material weights solved iteratively by penalized weighted least squares (PWLS).
+| Stop | New Idea | What It Solves | What Still Goes Wrong |
+| :--- | :--- | :--- | :--- |
+| **5.2 Two materials** | Two CT numbers give two fractions | Water and calcium | Iodine is misread as calcium |
+| **5.3 Three materials** | All fractions add up to 1 | Water, calcium, and contrast | The contrast is too low, and fat is not found |
+| **5.4 From kVp to keV** | Use images at one photon energy | The contrast value | Fat is still not found |
+| **5.5 Mendonça's list** | Each voxel picks its own three materials | Five materials from two images | The maps are noisy |
+| **5.6 Niu's iteration** | Neighboring voxels help each other | Most of the noise | Small, faint details can be smoothed away |
+
+**Focus papers.** [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) find the volume fractions ``f_m`` of more than three materials from two images at single photon energies (keV). [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) reduce the noise of maps that are solved directly from two CT images at different tube voltages (kVp). Both are written here in the symbols of Section 3.
+
+## 5.1 From Two Images to One Dot (Eq. 11)
+
+### Animation 5.1: Every Voxel Is a Dot
+
+This is the patient from before the contrast injection, scanned with 80 kVp and with 140 kVp. Each voxel has one CT number in each image. These two numbers are the position of one dot.
+"""
+
+# ╔═╡ cdcbd859-f235-4d78-993d-e65c913fcaae
+let
+    s = SEC5
+    frames = [dots_scene(s, 1, 0.0, :still)]
+    ticks = Vector{Int}[]
+    for i in 1:44
+        push!(frames, dots_scene(s, 1, i / 44, :moving))
+        push!(ticks, [1, length(frames)])
+    end
+    append!(ticks, fill([1, length(frames)], 14))
+    push!(frames, dots_scene(s, 2, 0.0, :still))
+    still = length(frames)
+    for i in 1:8
+        push!(frames, dots_scene(s, 2, i / 8, :moving))
+        append!(ticks, fill(collect(still:length(frames)), i < 8 ? 3 : 50))
+    end
+    LoopingFigure(dots_scene(s, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 8ccc779e-6b15-4920-a723-dde072adda85
+md"""
+The plot on the right is not a picture of the patient. It shows **what** is in a voxel and not **where** the voxel is. The rest of this section works in this plot.
+
+Section 3 defined a mixture by the volume fractions ``f_m``. The attenuation of a voxel is then the average of its materials, weighted by these fractions. This holds in each of the two images:
+
+```math
+\mu_k = \sum_m f_m\, \mu_{m,k}, \qquad k = 1, 2 \qquad \text{(Eq. 11)}
+```
+
+| Symbol | Meaning | Where It Comes From |
+| :---: | :--- | :--- |
+| ``\mu_k`` | Attenuation of this voxel in image ``k`` | Measured: ``\mu_k = \mu_{\mathrm{w},k}\,(1 + \mathrm{HU}_k / 1000)`` |
+| ``\mu_{m,k}`` | Attenuation of pure material ``m`` in image ``k`` | Known: for kVp images, the average of ``\mu_m(E)`` over the photons that are left behind 10 cm of water |
+| ``f_m`` | Share of material ``m`` in this voxel | Unknown |
+
+**Compared with Section 4.** Equation (3) kept every energy and gave curved lines. Equation (11) uses one attenuation value per material and image, so everything becomes a straight line. The equations are simpler, but they are an approximation: the energy mix of the beam changes along its way through the patient, and one value cannot follow it.
+
+## 5.2 Two Materials (Eq. 12)
+
+### Animation 5.2: A Walk to the Dot
+
+Begin at air, where nothing attenuates the beam. The blue arrow points toward pure water, and the brown arrow points toward pure calcium. How far do we have to walk along each arrow to reach the dot of the calcium rod?
+"""
+
+# ╔═╡ 24464255-3759-40a3-b192-16af61b3a82a
+let
+    s = SEC5
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for (step_no, n, hold) in ((1, 36, 34), (2, 6, 34), (3, 36, 55))
+        push!(frames, walk_scene(s, step_no, 0.0, :still))
+        still = length(frames)
+        append!(ticks, fill([still], 6))
+        for i in 1:n
+            push!(frames, walk_scene(s, step_no, i / n, :moving))
+            append!(ticks, fill([still, length(frames)], step_no == 2 ? 3 : 1))
+        end
+        append!(ticks, fill([still, length(frames)], hold))
+    end
+    LoopingFigure(walk_scene(s, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 6d6d9407-d1d0-42e0-89e8-8b1c0ab0685e
+md"""
+The two lengths are the two fractions. With ``m`` equal to water and calcium, Eq. (11) is two equations with two unknowns, and the solution can be written down directly:
+
+```math
+f_{\mathrm{w}} = \frac{\mu_1\, \mu_{\mathrm{Ca},2} - \mu_2\, \mu_{\mathrm{Ca},1}}{\mu_{\mathrm{w},1}\, \mu_{\mathrm{Ca},2} - \mu_{\mathrm{w},2}\, \mu_{\mathrm{Ca},1}}, \qquad
+f_{\mathrm{Ca}} = \frac{\mu_2\, \mu_{\mathrm{w},1} - \mu_1\, \mu_{\mathrm{w},2}}{\mu_{\mathrm{w},1}\, \mu_{\mathrm{Ca},2} - \mu_{\mathrm{w},2}\, \mu_{\mathrm{Ca},1}} \qquad \text{(Eq. 12)}
+```
+
+!!! info "Math Reminder: Two Equations, Two Unknowns"
+    Multiply the first equation by ``\mu_{\mathrm{Ca},2}`` and the second by ``\mu_{\mathrm{Ca},1}``, then subtract. Calcium cancels, and only ``f_{\mathrm{w}}`` is left. The denominator is close to zero when the two materials change in the same way between the images. The two arrows are then nearly parallel, and a small error in the dot changes the two lengths a lot. This is the same problem as the two nearly parallel lines in Animation 4.4.
+
+The calcium rod gives 0.96 water and 0.047 calcium, and the true values are 0.95 and 0.05. Section 4 found `0.15 cm` of calcium along a ray that crosses `3 cm` of rod, which is the same share: ``0.15 / 3 = 0.05``. The small error here comes from the straight lines of Eq. (11).
+
+**What goes wrong.** After the contrast injection, two materials describe the iodine rod as 0.79 water and 0.094 calcium. There is no calcium in that rod. Section 4.4 had the same problem and solved it with more energy bins. Here we still have only two images, but the result contains a clue: **the two fractions add up to 0.88 and not to 1.**
+
+## 5.3 Three Materials (Eq. 13)
+
+A voxel is full. If its materials keep their volume when they mix, then their fractions add up to 1. This gives a third equation without a third scan.
+
+### Animation 5.3: Fractions Are Areas
+"""
+
+# ╔═╡ 8eee916d-9e6f-4666-85ea-bce100929aaf
+let
+    s = SEC5
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for (step_no, n, hold) in ((1, 40, 30), (2, 72, 10), (3, 1, 50), (4, 1, 60))
+        push!(frames, area_scene(s, step_no, 0.0, :still))
+        still = length(frames)
+        for i in 1:n
+            push!(frames, area_scene(s, step_no, i / n, :moving))
+            push!(ticks, [still, length(frames)])
+        end
+        append!(ticks, fill([still, length(frames)], hold))
+    end
+    LoopingFigure(area_scene(s, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 243a5eb5-8f73-47e4-bee0-bfd70c52996e
+md"""
+Three equations now give three fractions:
+
+```math
+f_a\, \mu_{a,k} + f_b\, \mu_{b,k} + f_c\, \mu_{c,k} = \mu_k \quad (k = 1, 2), \qquad f_a + f_b + f_c = 1 \qquad \text{(Eq. 13)}
+```
+
+The solution has a simple picture. The three pure materials are the corners of a triangle, and **each fraction is the area opposite its corner, divided by the area of the whole triangle.** A dot on a corner is a pure material. A dot inside the triangle is a mixture of all three. A dot outside gives a negative fraction, which no real mixture has.
+
+The corner for contrast is not pure iodine. Blood vessels contain iodine diluted in water, so we follow Mendonça et al. and use a diluted contrast agent, here water with `40 mg/mL` of iodine. The iodine rod has `12 mg/mL`, which is a contrast fraction of 0.30.
+
+| Rod | Two Materials | Three Materials | True Content |
+| :--- | :--- | :--- | :--- |
+| **Calcium rod** | 0.047 calcium | 0.054 calcium | 0.05 calcium |
+| **Iodine rod** | 0.094 calcium (false) | 0.25 contrast, 0.007 calcium | 0.30 contrast, no calcium |
+
+The sum rule is also an assumption. It is reasonable for many mixtures of soft tissue, fat, and diluted contrast agent, but volumes do not always add up. [Liu et al. (2009)](https://doi.org/10.1118/1.3097632) use the conservation of mass in its place.
+
+**What goes wrong.** Two problems are left, and the next two stops solve one each.
+
+1. **The contrast is about 15% too low.** This error comes from beam hardening: when we repeat the noise-free simulation with a single energy per scan, the contrast is 0.30.
+2. **Fat is not found.** The last step of the animation adds a third rod to the patient: fatty tissue that took up a little contrast agent, as a fatty liver does after an injection. It holds 50% fat, 46% water, and 4% contrast. Fat lowers the CT number and contrast raises it, so at 80 kVp the rod looks like water (1 HU). Water, contrast, and calcium cannot describe it, and calcium becomes negative.
+
+## 5.4 From kVp to keV (Eq. 14)
+
+An 80 kVp image is not an image at 80 keV. The tube sends photons of many energies, up to 80 keV, and the mixture changes on the way through the patient. Equation (11) needs **one** attenuation value per material, and a kVp image does not have one.
+
+### Animation 5.4: One Value per Material
+"""
+
+# ╔═╡ e909f166-adb0-4abd-9c24-1045e79d50fc
+let
+    s, d = SEC5, SEC3B_DATA
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for (step_no, n, slow, hold) in (
+            (1, 40, 1, 36),
+            (2, 6, 3, 50),
+            (3, 6, 3, 50),
+            (4, 10, 1, 55),
+        )
+        push!(frames, bridge_scene(s, d, step_no, 0.0, :still))
+        still = length(frames)
+        for i in 1:n
+            push!(frames, bridge_scene(s, d, step_no, i / n, :moving))
+            append!(ticks, fill([still, length(frames)], slow))
+        end
+        append!(ticks, fill([still, length(frames)], hold))
+    end
+    LoopingFigure(bridge_scene(s, d, 1, 0.0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ f3e882a8-b7fc-4416-b780-ccb8228ab515
+md"""
+The first two steps are the method of Section 4, now with iodine in place of calcium. The third step is Eq. (5), used at two photon energies ``E_1`` and ``E_2``. We use 70 and 140 keV. Mendonça et al. use this pair in their noise test, and Long and Fessler (Section 6) use it in their own version of the method:
+
+```math
+\mu_k = \hat{f}_{\mathrm{w}}\, \mu_{\mathrm{w}}(E_k) + \hat{f}_{\mathrm{I}}\, \mu_{\mathrm{I}}(E_k), \qquad E_1 = 70\ \text{keV}, \quad E_2 = 140\ \text{keV} \qquad \text{(Eq. 14)}
+```
+
+These are the virtual monoenergetic images of Section 3.4. The corners of the triangle become simpler too: ``\mu_{m,k}`` is now the value ``\mu_m(E_k)`` from a physics table, and no average is needed.
+
+| Three Materials, Average of Each Rod | From kVp Images | From keV Images | True |
+| :--- | :---: | :---: | :---: |
+| **Contrast in the iodine rod** | 0.25 | 0.30 | 0.30 |
+| **Calcium in the calcium rod** | 0.054 | 0.040 | 0.05 |
+| **False contrast in the calcium rod** | -0.02 | 0.05 | 0 |
+
+**What it solves, and what it does not.** The contrast is now correct, because water and iodine are the two materials of the maps. Calcium is neither of them, so two maps cannot describe it fully: the calcium is about 20% too low, and some of it appears as contrast. The keV images remove most of the beam hardening, but they do not make every material exact.
+
+**What it needs.** Both readings must follow the same ray (Section 4.5). Mendonça et al. used a scanner with fast voltage switching. Dual-layer and photon-counting scanners also allow this step. In dual-source CT, the two images are usually made first, so kVp images or a combination of them are the common input. As in Section 4, we simply assume that our two spectra follow the same ray.
+
+## 5.5 Many Materials: Mendonça's List (Eq. 15)
+
+Fat is still missing. We could add fat and air as a fourth and a fifth material, but then there would be five unknowns and still only three equations.
+
+[Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) solve this with one observation: **the patient holds many materials, but one voxel usually holds only a few.** So each voxel gets its own three materials. The materials are arranged in a list of **triplets**, ordered from the most to the least expected:
+
+| Priority | Triplet | What It Describes |
+| :---: | :--- | :--- |
+| **1** | Fat, water, contrast | Soft tissue and vessels after an injection |
+| **2** | Water, contrast, calcium | Bone or plaque next to contrast |
+| **3** | Air, fat, water | The edge of the body, and lung |
+
+As in the paper, the list receives two images at single photon energies, here the keV images of Animation 5.4.
+
+### Animation 5.5: Go Down the List
+"""
+
+# ╔═╡ 5d055d0b-2543-4ab3-9e60-0bcfa2433cd3
+let
+    s = SEC5
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for case in 1:4
+        push!(frames, list_scene(s, case, 0, :still))
+        still = length(frames)
+        pick, _, inside = mendonca(list_cases(s)[case][2], s.U, LIST, s.mu_w)
+        for k in vcat(0:(inside ? pick : 3), 4)
+            push!(frames, list_scene(s, case, k, :moving))
+            append!(ticks, fill([still, length(frames)], k == 4 ? 45 : 14))
+        end
+    end
+    LoopingFigure(list_scene(s, 1, 0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ bb5695c2-9200-44f5-afbb-055841e4ef6d
+md"""
+Every voxel follows the same three steps:
+
+1. Take the first triplet of the list and solve Eq. (13).
+2. If all three fractions are between 0 and 1, the dot lies inside this triangle. Keep the fractions and stop.
+3. If not, go to the next triplet. If no triangle contains the dot, use the triangle that is closest to it.
+
+```math
+\text{Use the first triplet } (a, b, c) \text{ in the list with} \quad 0 \le f_a,\, f_b,\, f_c \le 1 \qquad \text{(Eq. 15)}
+```
+
+Step 3 is not a rare case. Water is a corner of all three triangles, so noise can easily push a water voxel out of all of them. This happens in 40% of the voxels in the body of our patient. The solution of the closest triangle then has a slightly negative fraction, as in the last step of the animation.
+
+### Animation 5.6: Why the Order Matters
+"""
+
+# ╔═╡ bbc6a23e-b9f3-4d22-8bbb-af51ce3f5d62
+let
+    s = SEC5
+    frames = [order_scene(s, k, l) for k in 1:2 for l in (:still, :moving)]
+    LoopingFigure(
+        order_scene(s, 1, :base),
+        frames,
+        10.0,
+        vcat(fill([1, 2], 50), fill([3, 4], 70)),
+    )
+end
+
+# ╔═╡ 4a1d2309-c106-489d-8ad9-b9562a6ae238
+md"""
+Half of the voxels in the fatty rod lie in both triangles. For these voxels, both triplets agree with the two CT numbers and with the sum rule. With contrast first, the average fat in the rod is 0.45. With calcium first, it is 0.65. The true value is 0.50.
+
+**The order of the list is therefore information that we add, and not something that the scan measured.** Mendonça et al. describe it as a strong prior. A list that fits a contrast-enhanced liver may not fit a joint or a lung.
+
+Mendonça et al. use such maps for two clinical tasks. The first is to replace the contrast by the same volume of blood, which gives an image that looks like a scan without contrast. The second is to measure liver fat, also after an injection. The paper notes that the first task has no simple counterpart with kVp images, because the step between kVp images and material maps is curved (Eq. 3).
+
+| | Two Materials | Three Materials | Mendonça's List |
+| :--- | :--- | :--- | :--- |
+| **Images we used** | 80 and 140 kVp | kVp, then keV | 70 and 140 keV |
+| **Equations per voxel** | 2 | 3 (with the sum rule) | 3 (with the sum rule) |
+| **Unknowns per voxel** | 2 | 3 | 3, chosen from 5 materials |
+| **Information we add** | Which two materials | Which three materials, and the sum rule | The list, its order, and the sum rule |
+| **Picture** | A walk along two arrows | Areas in one triangle | Areas in the first triangle that fits |
+| **Warning sign** | The sum is far from 1 | A negative fraction | No triangle contains the dot |
+
+**What goes wrong.** So far we looked at the average of each rod. In single voxels, the fat fraction of the fatty rod is 0.45 ± 0.12. In plain water, where there is no fat, the list finds 0.05 ± 0.07. The triangle of fat, water, and contrast is thin, so a small noise in the two images becomes a large noise in the fractions.
+
+## 5.6 Neighbors Help: Niu's Iterative Decomposition (Eq. 16)
+
+All methods so far solved each voxel alone. [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) solve all voxels together. They use two facts: we know how noisy each CT image is, and neighboring voxels usually hold the same tissue. Their method is for two materials and works directly on two kVp images (75 and 125 kVp in the paper), without the keV step. We therefore return to the first patient, with water and calcium in the 80 and 140 kVp images.
+
+### Animation 5.7: From Noisy Dots to Tight Dots
+"""
+
+# ╔═╡ b9ecca60-7f3e-4ca6-b0ae-b3749480606a
+let
+    s = SEC5
+    frames = [niu_scene(s, 1, 0, :still), niu_scene(s, 2, 0, :still)]
+    ticks = Vector{Int}[]
+    push!(frames, niu_scene(s, 1, 0, :moving))
+    append!(ticks, fill([1, 3], 45))
+    for n in (1, 2, 3, 4, 8, 24)
+        push!(frames, niu_scene(s, 2, n, :moving))
+        append!(ticks, fill([2, length(frames)], n == 24 ? 50 : 9))
+    end
+    LoopingFigure(niu_scene(s, 1, 0, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 2d69b886-7941-4025-99ba-9eeb60162c57
+md"""
+The cloud is tilted for the same reason as in Section 4.3: too much water in a voxel is balanced by too little calcium, because the sum still has to give the measured CT numbers. Niu et al. search for the maps that make this total as small as possible:
+
+```math
+\min_{f} \; \underbrace{\sum_{j} \sum_{k=1}^{2} \frac{\left(\mu_{k,j} - \sum_m f_{m,j}\, \mu_{m,k}\right)^2}{\sigma_k^2}}_{\text{agree with the two CT images}} \; + \; \beta\, \underbrace{\sum_{j} \sum_{n \in \mathcal{N}_j} \sum_m w_{jn} \left(f_{m,j} - f_{m,n}\right)^2}_{\text{agree with the neighbors}} \qquad \text{(Eq. 16)}
+```
+
+| Symbol | Meaning |
+| :---: | :--- |
+| ``j``, ``n`` | A voxel, and one of its neighbors ``\mathcal{N}_j`` |
+| ``\sigma_k`` | Noise of CT image ``k``. The image with less noise counts more |
+| ``w_{jn}`` | 1 between voxels of the same region, and a small number across an edge (0.1 in the paper, 0.002 here) |
+| ``\beta`` | How strongly neighbors have to agree. With ``\beta = 0``, the result is Eq. (12) again |
+
+!!! info "Math Reminder: Finding the Lowest Point"
+    Equation (16) is a sum of squares, so it has the shape of a bowl. At the lowest point of a bowl, every slope is zero. The method starts at the direct solution and walks downhill in rounds. Each direction is chosen so that it does not undo the progress of earlier rounds. This is called the **conjugate gradient** method.
+
+**Edges stay sharp** because ``w_{jn}`` is small there. The edges are found in the two CT images before the decomposition, where they are easier to see than in the noisy maps. We use a smaller edge weight than the paper, because 0.1 blurred the small calcium rod at our value of ``\beta``.
+
+In our patient, the noise of the water fraction falls from 0.011 to 0.002, and the averages do not change. In a physical phantom, Niu et al. report that the noise fell by 98% in one map and by 93% in the other, compared with the direct solution. The size of the gain depends on ``\beta``, the object, and the noise of the scan.
+
+The paper writes the first part of Eq. (16) with the noise of the two maps, including the tilt of the cloud. For two materials and two images, both forms are the same equation.
+
+### Both Ideas Together: The List and the Neighbors
+
+Mendonça's list handles many materials, and Niu's neighbors handle the noise. [Xue et al. (2017)](https://doi.org/10.1002/mp.12096), from the same group as Niu et al., combine triplets and neighbors. Each voxel still uses one triplet with fractions that add up to 1, but the fractions now also have to agree with those of the neighbors. Their list has no order: every triplet is tried, and the one with the smallest total is kept.
+
+**The input is different again.** Xue et al. work directly on kVp images, for example 80 and 140 kVp. We use the idea on the keV images, so that the result can be compared with Mendonça's list.
+
+One detail changes when the list uses keV images. The 80 and 140 kVp images come from separate photons, so their noise is separate. The 70 and 140 keV images are both made from the same two maps, so **their noise is linked**: in our patient, the correlation is ``\rho = 0.74``. Mendonça et al. also measured linked noise in their 70 and 140 keV images. The misfit in Eq. (16) then has one more term:
+
+```math
+\frac{d_1^2 - 2\rho\, d_1 d_2 + d_2^2}{1 - \rho^2}, \qquad d_k = \frac{\mu_k - \sum_m f_m\, \mu_{m,k}}{\sigma_k} \qquad \text{(Eq. 17)}
+```
+
+Here ``d_k`` is the misfit of image ``k``, counted in units of its noise. With ``\rho = 0``, this is the first part of Eq. (16). With a positive ``\rho``, two misfits in the same direction are probably noise and count less, and two misfits in opposite directions count more.
+
+### Animation 5.8: The Whole Section in One Picture
+
+The first row is the true patient, and each new row is one stop of this section. A white map means that the method found nothing.
+"""
+
+# ╔═╡ 6c2feee1-9935-4b35-a384-c994a5cb2b28
+let
+    s = SEC5
+    frames = vcat([final_row(s, r) for r in 1:4], [final_scene(s, r, :still) for r in 1:4])
+    ticks = [vcat(1:r, 4 + r) for r in 1:4 for _ in 1:(r == 4 ? 70 : 40)]
+    LoopingFigure(final_scene(s, 1, :base), frames, 10.0, ticks)
+end
+
+# ╔═╡ 4ba10ebb-eec8-4047-a311-fe78b2f942c9
+md"""
+| | Three Materials | Mendonça's List | List and Neighbors | True |
+| :--- | :---: | :---: | :---: | :---: |
+| **Images we used** | 80 and 140 kVp | 70 and 140 keV | 70 and 140 keV | |
+| **Contrast in the iodine rod** | 0.25 | 0.30 | 0.30 | 0.30 |
+| **Fat in the fatty rod** | Not allowed | 0.45 ± 0.12 | 0.45 ± 0.03 | 0.50 |
+| **False fat in water** | Not allowed | 0.05 ± 0.07 | 0.02 ± 0.02 | 0 |
+| **Calcium in the calcium rod** | 0.054 | 0.040 | 0.040 | 0.05 |
+| **False contrast in the calcium rod** | -0.02 | 0.05 | 0.05 | 0 |
+
+The neighbors reduce the noise, but they do not change the averages. Calcium is still too low and fat is slightly too low, because the keV images were made from maps of water and iodine only. The last method is a short version of the idea of Xue et al., on keV images, and not their full algorithm. For Animations 5.7 and 5.8, we chose ``\beta`` by comparing the maps with the true patient, which is not possible in a real scan. The noise values are therefore favorable.
+
+## 5.7 The Same Steps in a Chest
+
+The disk makes every number easy to check. A real patient has more tissues, a larger body, and small structures. The same code is now applied to the chest of Animation 1.1. Each ray is solved, the two keV images are made, and the list is used with the same three triplets.
+
+One corner changes. Most of a chest is soft tissue, which is slightly denser than water, so the water corner is replaced by soft tissue. The scan uses four times as many photons as the disk, because a chest absorbs far more.
+
+### Animation 5.9: From Two Images of a Chest to Four Maps
+"""
+
+# ╔═╡ dd37a013-5b69-45e0-a643-d1b8bc476ff9
+let
+    frames = [chest_scene(CHEST, k, :still) for k in 1:3]
+    LoopingFigure(
+        chest_scene(CHEST, 1, :base),
+        frames,
+        1.0,
+        [[k] for k in 1:3 for _ in 1:5],
+    )
+end
+
+# ╔═╡ 29adf432-e1bb-49e9-9fd5-61add87e0b77
+let
+    a, p = spread(CHEST.smooth[:, :, 4], CHEST.aorta),
+        spread(CHEST.smooth[:, :, 5], CHEST.plaque)
+    Markdown.parse(
+        """
+    The contrast fraction in the aorta is $(@sprintf("%.2f", a[1])), or $(@sprintf("%.1f", 40 * a[1])) mg/mL of iodine, compared with a true value of 0.30 or 12 mg/mL. The calcium fraction of the plaque is $(@sprintf("%.3f", p[1])), compared with 0.05. The plaque is only a few millimeters thick, so its edge voxels mix with blood. The bones also appear in the calcium map, although the list contains no bone, because bone is a mixture of soft tissue and calcium.
+
+    This is still a simulation. It has no scatter and no motion, and every tissue is uniform.
+    """,
+    )
+end
+
+# ╔═╡ 9bfe7fed-f630-4538-b959-28164ef8e45f
+md"""
+## 5.8 Projection Domain or Image Domain?
+
+| | Section 4: Projection Domain | Section 5: Image Domain |
+| :--- | :--- | :--- |
+| **Order** | Solve each ray, then rebuild | Rebuild each scan, then solve each voxel |
+| **Unknown** | Path lengths ``A_{im}`` in cm | Volume fractions ``f_m`` |
+| **Equations** | Curved, with every energy (Eq. 3) | Straight, with one value per material and image (Eq. 11) |
+| **Beam hardening** | Part of the model | With kVp images, part of it remains. With keV images, most of it is removed before |
+| **Two readings of the same ray** | Needed | Not needed for kVp images, needed for keV images |
+| **More materials than readings** | Difficult, because a ray crosses many tissues | Possible, because one voxel holds few materials |
+| **Data needed** | Raw counts of the scanner | CT images, which are easier to obtain |
+
+The two are also partners: Mendonça's list solves voxels, but its keV images come from Section 4. Neither order is better in every case. The simulation has no scatter, no motion between the two scans, and an ideal detector. In a real scan, a small movement between the two images also moves the dots.
+
+### The Papers of This Section
+
+| Paper | What It Adds, in Our Symbols |
+| :--- | :--- |
+| **[Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719)**, focus paper | Finds ``f_m`` for many materials from two keV images, with an ordered list of triplets (Eqs. 13 and 15) |
+| **[Niu et al. (2014)](https://doi.org/10.1118/1.4866386)**, focus paper | Solves all voxels together from two kVp images, with noise weights and neighbors (Eq. 16) |
+| **[Brooks (1977)](https://doi.org/10.1097/00004728-197710000-00016)** | Early theory that links two CT numbers to the material of a voxel, the idea behind Eq. (12) |
+| **[Kalender et al. (1988)](https://doi.org/10.1109/42.7785)** | Uses the tilt of the noise cloud to reduce the noise of both maps |
+| **[Liu et al. (2009)](https://doi.org/10.1118/1.3097632)** | Three materials with conservation of mass in place of volume |
+| **[Maass et al. (2009)](https://doi.org/10.1118/1.3157235)** | Image-domain decomposition with a beam-hardening correction before it |
+| **[Xue et al. (2017)](https://doi.org/10.1002/mp.12096)** | Combines triplets of materials with noise weights and neighbors, from two kVp images |
+
+!!! tip "Section 5 Checkpoint"
+    - **A voxel is a dot with two CT numbers.** Its position tells which materials it can hold.
+    - **Most steps added information.** The sum rule gave a third material, the list gave many materials, and the neighbors reduced the noise.
+    - **Added information can also be wrong.** A material that is missing from the list, or a wrong order, gives a wrong answer that still agrees with the scan.
+    - **kVp and keV images are not the same input.** keV images give each material one attenuation value, but they need both readings on the same ray.
+    - **Next:** kVp images left an error from beam hardening, and keV images left an error in the calcium. Section 6 keeps the curved equations of Section 4 and the maps and neighbors of this section, and solves everything in one step.
 """
 
 # ╔═╡ 33454f82-d62a-4915-9c9a-6f0c77784324
@@ -3642,19 +6925,25 @@ md"""
 
 *Joint statistical reconstruction directly from polychromatic projection data with image-domain regularization and unmatched-ray support, with a worked example compared with Sections 4 and 5.*
 
+**Focus paper.** [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) find all maps ``f_m`` directly from all counts ``Y_{ik}``, with the curved model of Eqs. (1) to (4). The input is the raw data of an 80 and a 140 kVp scan, so no keV images are needed. Each voxel holds at most three materials. The paper tests the method in a simulated chest, where the errors of most maps were about 60% lower than with a filtered version of Mendonça's method.
+
+**Builds on.** Equation (9) solved one ray at a time. Here the same sum runs over all rays at once, and the unknowns are the maps. The agreement with the neighbors comes from Eq. (16).
+
+**Example (planned).** Our patient again: start from the maps of Section 5, as the paper does, and improve them until the predicted counts of every ray agree with the measured counts. The start matters, because this problem has more than one low point.
+
 ### Key Reference Papers and Formulations
 
 1. **Sukovic and Clinthorne (2000)** — *Penalized weighted least-squares image reconstruction for dual energy X-ray transmission tomography*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/42.896783](https://doi.org/10.1109/42.896783)).
-   - **Role:** Early foundational joint (one-step) penalized weighted least-squares (PWLS) dual-energy reconstruction estimating basis maps directly from polychromatic projection data.
+   - **Role:** Early joint (one-step) penalized weighted least-squares (PWLS) dual-energy reconstruction estimating basis maps directly from polychromatic projection data.
    - **Parameterization:** Two-basis material density maps reconstructed jointly inside the polychromatic projection forward model.
 2. **Cai, Rodet, Legoupil, and Mohammad-Djafari (2013)** — *A full-spectral Bayesian reconstruction approach based on the material decomposition model applied in dual-energy computed tomography*, *Medical Physics* ([doi:10.1118/1.4820478](https://doi.org/10.1118/1.4820478)).
    - **Role:** Full-spectral Bayesian maximum a posteriori (MAP) joint (one-step) reconstruction handling polychromatic dual-energy measurements directly without negative-log preprocessing.
    - **Parameterization:** Soft-tissue (water) and hard-matter (bone) material fractions estimated jointly via nonlinear conjugate gradient with observation-variance priors.
 3. **Long and Fessler (2014)** — *Multi-Material Decomposition Using Statistical Image Reconstruction for Spectral CT*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2014.2320284](https://doi.org/10.1109/tmi.2014.2320284)).
-   - **Role:** Landmark joint (one-step) penalized-likelihood reconstruction directly estimating multi-material images from polychromatic projection data via optimization transfer and pixel-wise separable quadratic surrogates (PWSQS) with edge-preserving regularization.
-   - **Parameterization:** Basis volume fractions $f_m$ (under volume conservation) or basis densities (under mass conservation) embedded directly in the nonlinear polychromatic projection forward model.
+   - **Role:** Joint (one-step) penalized-likelihood reconstruction directly estimating multi-material images from polychromatic projection data via optimization transfer and pixel-wise separable quadratic surrogates (PWSQS) with edge-preserving regularization.
+   - **Parameterization:** Basis volume fractions $f_m$ that add up to 1, with at most three materials per voxel, embedded directly in the nonlinear polychromatic projection forward model.
 4. **Barber, Sidky, Schmidt, and Pan (2016)** — *An algorithm for constrained one-step inversion of spectral CT data*, *Physics in Medicine and Biology* ([doi:10.1088/0031-9155/61/10/3784](https://doi.org/10.1088/0031-9155/61/10/3784)).
-   - **Role:** Influential primal-dual constrained joint (one-step) algorithm (MOCCA / Chambolle-Pock) solving nonlinear polychromatic spectral CT inversion under convex total-variation constraints.
+   - **Role:** Primal-dual constrained joint (one-step) algorithm (MOCCA / Chambolle-Pock) solving nonlinear polychromatic spectral CT inversion under convex total-variation constraints.
    - **Parameterization:** Basis material concentration or density images reconstructed directly from multi-energy projection measurements.
 5. **Mechlem et al. (2018)** — *Joint Statistical Iterative Material Image Reconstruction for Spectral Computed Tomography Using a Semi-Empirical Forward Model*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2017.2726687](https://doi.org/10.1109/tmi.2017.2726687)).
    - **Role:** Practical Nesterov-accelerated joint (one-step) SQS reconstruction replacing explicit detector-response physics with a calibrated semi-empirical forward model for experimental photon-counting CT. *(See Mory et al., 2018, [doi:10.1088/1361-6560/aaeaf2](https://doi.org/10.1088/1361-6560/aaeaf2), for a direct five-algorithm convergence benchmark comparing Cai, Long-Fessler, Weidinger, Barber, and Mechlem using mass densities $\rho_m$ in $\mathrm{g/cm^3}$.)*
@@ -3667,13 +6956,27 @@ md"""
 
 *Multi-energy ($K \ge 2$) neural-network methods mirroring Sections 4 through 6 across projection-domain, image-domain, and joint or physics-coupled formulations, with one worked example per domain and out-of-distribution checks.*
 
+**Focus papers.** One for each route: [Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946) for rays, [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) for images, and [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) for one step.
+
+| Paper | Input | Materials | What the Network Learns From |
+| :--- | :--- | :--- | :--- |
+| **Zimmerman et al.** | Four energy bins of each ray, after the logarithm | Acrylic, aluminum, and gadolinium | 50 measured combinations of known plates, and simulated rays |
+| **Zhang et al.** | 80 and 140 kVp images | Bone and soft tissue | 130 pairs of head images, with labels corrected by radiologists |
+| **Fang et al.** | Projection data of energy bins, or of two kVp scans | Two or three materials | The scan itself, split into odd and even views |
+
+None of the three uses keV images as input. Fang et al. solve everything in one step, but with one attenuation value per energy bin. This is the straight model of Eq. (11) along each ray, and not the curved model of Eq. (3).
+
+**Builds on.** The routes of Sections 4 to 6 stay the same, and a trained network replaces or supports the solving step.
+
+**Example (planned).** Our patient again: a small network learns to turn ``p_{i1}, p_{i2}`` into ``A_{\mathrm{w}}, A_{\mathrm{Ca}}``, and is then tested outside its training range as in Animation 4.3.
+
 ### Key Reference Papers and Formulations
 
 1. **Zimmerman et al. (2020)** — *Experimental investigation of neural network estimator and transfer learning techniques for K-edge spectral CT imaging*, *Medical Physics* ([doi:10.1002/mp.13946](https://doi.org/10.1002/mp.13946)).
-   - **Role (Projection-Domain Learning):** Experimental validation of a feedforward multilayer perceptron with transfer learning mapping raw multi-bin photon-counting projection data directly to K-edge basis projections before filtered backprojection.
+   - **Role (Projection-Domain Learning):** Experimental test of a feedforward multilayer perceptron with transfer learning mapping log-normalized multi-bin photon-counting projection data to K-edge basis projections before filtered backprojection. Transfer learning reduced ring artifacts in a rat leg but did not improve the values in the rod phantom.
    - **Parameterization:** Ray-wise multi-bin detector measurements mapped directly to basis path lengths (acrylic and aluminum) and K-edge contrast mass length (gadolinium).
 2. **Zhang et al. (2019)** — *Image domain dual material decomposition for dual-energy CT using butterfly network*, *Medical Physics* ([doi:10.1002/mp.13489](https://doi.org/10.1002/mp.13489)).
-   - **Role (Image-Domain Learning):** Widely cited double-entry, double-exit crossover convolutional neural network (Butterfly-Net) exchanging multiscale features across low- and high-energy pathways to jointly denoise and decompose basis images.
+   - **Role (Image-Domain Learning):** Double-entry, double-exit crossover convolutional neural network (Butterfly-Net) exchanging features across low- and high-energy pathways to jointly denoise and decompose basis images.
    - **Parameterization:** Dual-energy CT image pairs mapped directly to two-basis material images.
 3. **Gong et al. (2020)** — *Deep-learning-based direct inversion for material decomposition*, *Medical Physics* ([doi:10.1002/mp.14523](https://doi.org/10.1002/mp.14523)).
    - **Role (Image-Domain Direct Multi-Energy Inversion):** Multiscale encoder-decoder convolutional neural network (Incept-Net) with an image-gradient-correlation regularizer directly estimating multi-material maps from photon-counting CT images without conventional matrix inversion.
@@ -3682,20 +6985,26 @@ md"""
    - **Role (Mutual-Domain Learning):** Convolutional neural network ingesting both projection-domain and image-domain data to suppress artifacts and quantify basis materials jointly.
    - **Parameterization:** Mutual-domain dual-energy inputs mapped to quantitative water and bone basis images and calcium chloride or iodine concentrations (in $\mathrm{mg/cm^3}$).
 5. **Fang et al. (2021)** — *Iterative material decomposition for spectral CT using self-supervised Noise2Noise prior*, *Physics in Medicine and Biology* ([doi:10.1088/1361-6560/ac0afd](https://doi.org/10.1088/1361-6560/ac0afd)).
-   - **Role (Physics-Coupled Joint Iterative Learning):** Joint (one-step) polychromatic SQS reconstruction alternating with a self-supervised Noise2Noise learned denoiser prior, avoiding external paired ground-truth labels. *(See also Lantz and Ongie, 2023, [doi:10.1109/ISBI53787.2023.10230700](https://doi.org/10.1109/ISBI53787.2023.10230700), for unrolled DECT estimation and Bousse et al., 2024, [doi:10.1109/trpms.2023.3314131](https://doi.org/10.1109/trpms.2023.3314131), for a systematic survey of learning-based spectral CT.)*
-   - **Parameterization:** Basis material images estimated directly from polychromatic projection data under alternating physics data fidelity and a self-supervised learned prior.
+   - **Role (Physics-Coupled Joint Iterative Learning):** Joint (one-step) SQS reconstruction with one effective attenuation value per energy bin, alternating with a self-supervised Noise2Noise learned denoiser prior that needs no external training data. *(See also Lantz and Ongie, 2023, [doi:10.1109/ISBI53787.2023.10230700](https://doi.org/10.1109/ISBI53787.2023.10230700), for unrolled DECT estimation and Bousse et al., 2024, [doi:10.1109/trpms.2023.3314131](https://doi.org/10.1109/trpms.2023.3314131), for a systematic survey of learning-based spectral CT.)*
+   - **Parameterization:** Basis material images (normalized densities) estimated directly from log-normalized projection data of each energy bin or kVp scan.
 """
 
 # ╔═╡ 97fb98cc-032a-476b-9970-0d29fdcaa3cf
 md"""
 # 8. Single-Energy Material Decomposition
 
-*The zero-spectral-diversity ($K = 1$) limit spanning prior-driven model-based (constrained optimization and statistical MAP) and learned methods, with a worked example on XCAT anatomy and HU-matched calcium and iodine Gammex rods.*
+*The zero-spectral-diversity ($K = 1$) limit spanning prior-driven model-based (constrained optimization and statistical MAP) and learned methods, with a worked example on the same patient.*
+
+**Focus paper.** [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) find ``f_m`` from one kVp image, with ``\sum_m f_m = 1`` and at most two materials in each voxel. The paper also reports a clear limit: in a simulated phantom, two materials had to differ by about 7% in attenuation to be separated well.
+
+**Builds on.** Step 3 of Animation 4.1 showed that one spectrum leaves a whole line of possible answers. This section adds assumptions that choose one point on that line.
+
+**Example (planned).** Our patient again, scanned only at 80 kVp.
 
 ### Key Reference Papers and Formulations
 
 1. **Xue et al. (2021)** — *Multi-Material Decomposition for Single Energy CT Using Material Sparsity Constraint*, *IEEE Transactions on Medical Imaging* ([doi:10.1109/tmi.2021.3051416](https://doi.org/10.1109/tmi.2021.3051416)).
-   - **Role (Sparsity- and Volume-Constrained Model-Based SECT):** Resolves the severely underdetermined $K = 1, M \ge 3$ image-domain problem by combining an $\ell_0$ material sparsity constraint (at most two materials per voxel), total variation, and exact volume conservation via an accelerated primal-dual solver. *(Extends Xue et al., 2020, [doi:10.1088/1361-6560/ab7503](https://doi.org/10.1088/1361-6560/ab7503).)*
+   - **Role (Sparsity- and Volume-Constrained Model-Based SECT):** Addresses the underdetermined $K = 1, M \ge 3$ image-domain problem by combining an $\ell_0$ material sparsity constraint (at most two materials per voxel), total variation, and exact volume conservation via an accelerated primal-dual solver. *(Extends Xue et al., 2020, [doi:10.1088/1361-6560/ab7503](https://doi.org/10.1088/1361-6560/ab7503).)*
    - **Parameterization:** Nonnegative material volume fractions $f_m \ge 0$ constrained to the unit simplex ($\sum_{m=1}^M f_m = 1$), evaluated directly by volume fraction accuracy.
 2. **Cong, Xi, Fitzgerald, De Man, and Wang (2020)** — *Virtual Monoenergetic CT Imaging via Deep Learning*, *Patterns* ([doi:10.1016/j.patter.2020.100128](https://doi.org/10.1016/j.patter.2020.100128)).
    - **Role (Supervised Deep-Learning VMI and SECT Decomposition):** Residual neural network trained on clinical DECT pairs to synthesize VMI directly from conventional single-energy CT and enable three-tissue material decomposition.
@@ -3729,48 +7038,165 @@ md"""
 # ╠═8875e317-f725-44ce-ad84-d060d6c5fe20
 # ╠═c3e69b43-1c0f-402b-b8ca-8ee53effe9ad
 # ╠═1b2c3d4e-0003-4000-8000-000000000003
-# ╠═1b2c3d4e-0004-4000-8000-000000000004
 # ╠═ce2de7b7-733c-44d1-a421-0f4625a4fe7f
 # ╠═4b583f40-4dd8-4d39-9d60-cb56a08cc48b
 # ╟─0c289ea0-892e-4fce-b7d1-955e83a721d3
 # ╠═0bdcc5b7-7fba-4998-a480-982a966efa14
+# ╠═bb420070-bd40-4d2b-9661-f993534108e2
+# ╠═3b010000-3000-4000-8000-000000000001
 # ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c01
-# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c02
-# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c03
-# ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c04
 # ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c05
 # ╠═f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c06
+# ╠═4b8d515a-cb2f-452b-a77a-8ebe33048a40
+# ╠═4f5b2649-ecb4-43a4-b90d-a3217f90aa66
+# ╟─e815c644-dbc7-4708-8ae0-26232fed5637
+# ╠═7769cb3b-9687-420e-9ab2-867d6eebe0d7
+# ╠═4f659826-ff7b-4955-bc18-1ededd487711
+# ╠═8b12f599-3cb4-4783-9d55-85829cf9923d
+# ╠═0b9d475a-10d9-4950-ac6d-0eb449337d9b
+# ╠═6a475dfb-8eb3-4d97-a77d-eb5b67732205
+# ╠═1656ba05-7de9-4321-aadc-aa7a7e1c7beb
+# ╠═6f5dd6db-ff03-495a-a658-bc430ced74d6
+# ╠═f85afd3e-126a-4931-897a-7585ecb2b0aa
+# ╠═830f5c7f-3fd3-42ce-8b00-458161cd87c7
+# ╠═e93ecba7-1cb2-4a5e-8725-8ad18bf64c8e
+# ╠═351a2475-f485-4985-950b-57f95550b683
+# ╠═5ed7450f-1503-4c28-8910-3e2362a100e5
+# ╠═215e14e6-3739-421f-b890-c3958caf10e5
+# ╠═5a1e2ede-bfb3-45c2-9160-bd9b7eff3d7b
+# ╠═46c0c820-df37-4bd9-98e8-f89dcf4795fe
+# ╠═62a75596-c142-422e-91da-30da4489b35f
+# ╟─e6cee22e-8099-4382-aca4-3a265e944248
+# ╠═a16657d4-d685-40c7-a255-aecd2e8c09dd
+# ╠═cb386624-16cf-472a-9720-64611b0cf3ca
+# ╠═0772ba7d-6729-47a1-a648-bb54230427dd
+# ╠═20e95679-19dc-4f2a-9fe3-0ce668b5da22
+# ╠═1c3bfced-1971-4a3c-b708-5e5108f27b84
+# ╠═e04b6f5a-2536-480d-8825-a9434bd731c4
+# ╠═42b86819-9f8a-46c8-afb7-76d5547fa770
+# ╠═432a912c-6a0a-467d-b8ef-d5a727b58599
+# ╠═d71a0491-360f-4f16-8507-5f1c408d2889
+# ╠═7899c742-a0e4-4f9d-8b52-5677f337e1a3
+# ╠═7810caa2-f92b-4772-9378-b5038ab2f921
+# ╠═42ce4fda-1f3c-4cdf-9bfe-838fc9abee4b
+# ╠═bf825e91-1415-47e8-a0ba-ffa2d4eb1c33
+# ╠═652f9126-f003-4dbc-a635-0cabb07fc72a
+# ╠═2146eefe-c3f5-4126-ac5e-477017c01a13
+# ╠═030687da-cdd9-48e5-8109-7ac5f2368bb4
+# ╠═6093cc7e-04b1-4b56-82a9-b6af73147d98
+# ╠═5b0e1c7a-6d2f-4b38-9a41-c3f7d2e85a10
+# ╠═844ab07f-1ca0-46c2-9c17-500a83611f5f
+# ╟─1a2da799-c68d-41cd-809a-ab6212fb11b7
+# ╠═e4642280-1097-4dc3-a153-2271683ce9b6
+# ╠═eb3183a3-f0b4-4b43-b56d-6fd0894b8045
+# ╠═f88f17f7-653d-42bb-9562-e973ff8db731
+# ╠═e27b6b0e-f0fe-46fb-9a62-84ae7d6c66be
+# ╠═63b6b9eb-0095-4174-89e8-63ce0a24b973
+# ╠═e8a8c75b-3c3b-4e45-862b-6f724dce8c91
+# ╠═0bfbd44f-923b-4638-9fe8-c4aa5c05f4ea
+# ╠═68b3483c-8e76-4bb7-b451-ba3754c88a06
+# ╠═f2ca97a6-e047-4e83-9a5c-8cc503a82bb7
+# ╠═16b63fee-d810-4c2e-993e-fe77d4dbb9fb
+# ╠═d5326f7e-d6d3-42bc-8414-cea722486ab1
+# ╠═93d6ad0c-be01-41e9-8ae1-8764bb0d895b
+# ╠═fb96d827-915c-49c6-bdea-46a27ee21ee2
+# ╠═6ded8806-d151-4531-945d-62705174b1fa
+# ╠═9cc14fd2-4333-464c-82c7-ab6ba8d51523
+# ╠═4542323a-30d0-4c19-ac5f-a3dfdefa60d4
+# ╠═16b26f74-5d55-424f-bcf4-84c0e00f190c
+# ╠═061660f2-8b1e-4150-a50a-eb9c0833026d
+# ╠═e686ece2-d81f-4171-bd16-439992b85a25
+# ╠═e462b14c-fadf-4a73-a2af-8d78aa39485d
+# ╠═e08b0821-548a-4986-ac36-63ea9461fb72
+# ╠═6f68682c-5b06-4be8-801d-fba072edb7c7
+# ╠═f27c412a-e399-43c5-bbe2-ea551077533b
+# ╠═47e51081-5ea7-49c6-b1f9-e5ff8dac9854
+# ╠═4cf5a2ed-7498-46af-b2ba-4667b7a556d7
+# ╠═a113bd27-71b7-4838-bba1-90e2d4120500
+# ╠═80ebdbc5-7506-4260-971d-6835fc9972e7
+# ╠═9c21a502-74c7-41f0-91c5-2c9b14693036
+# ╟─1eff81fd-92f8-4102-b8a6-88d9b826c57a
+# ╠═93c80a94-fc84-4c18-b004-907b67e9a3af
+# ╠═11682ef7-dc92-476a-9511-ef5b71008f5f
+# ╠═ea011b0a-e3a7-4d2f-809b-2df47a825fd5
+# ╠═f94ff676-0cdf-4bdc-ae2c-a46896265513
+# ╠═b2fa6fa0-377d-43a6-a424-9d6baefebc46
+# ╠═0de6379b-e5c4-4676-92d8-4c5b0c6bcdf9
+# ╠═a94362ef-dc71-4ac1-96dd-d636f9bdde84
+# ╠═c2cf2a82-bfe7-4f56-8131-287c1d0eb832
+# ╠═8a1efb6d-7785-48a8-815b-e274f99f45b8
+# ╠═abf99667-e59b-4864-b210-f41509c3e646
+# ╠═d4755d51-3f70-4f8f-8fdc-e092c1023bbc
+# ╠═7ffe2554-6ea9-4c09-b984-756ee6668d03
+# ╠═be6a1031-cf3f-4190-84c5-ba5b7b2d07e0
+# ╠═8707f327-2166-438e-bdc1-b5076454034f
+# ╠═35058539-432b-4cbb-8087-366adcc94902
+# ╠═3294bd0a-be53-4132-abc6-236567b735cd
+# ╠═48e4cc3c-30ae-4ba4-aa3c-b1cddb0a65a5
+# ╠═8ffda6c0-7e61-4c95-a374-283a73ecf441
+# ╟─58321a68-3f73-4688-8f87-128b60164728
+# ╠═c22efec4-87c7-4b83-b788-542b7879ed01
+# ╠═42f01af2-8589-4951-ba51-c0ce2e460cc6
+# ╠═24a12cd0-ad0f-4b08-9f74-9675f28a671b
+# ╠═fe5a7757-5ee0-40c6-862c-61f417962cd6
+# ╠═78a10f9b-0f52-431f-ab9e-722bad2f8393
+# ╠═4012d0c6-faff-424a-a052-b645e73e5fee
+# ╠═039baad1-0523-467b-a1f2-efcbaeb252d1
+# ╠═29432f63-e2a1-4f2a-983e-f7e080d1b25d
+# ╠═45003344-0169-4506-98a4-94b359f0908c
 # ╟─d2d3eabc-131a-4dc8-9f88-36a4bd622729
-# ╟─22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
+# ╟─63d6b75e-f2c2-4757-b756-37929678f272
+# ╟─9efc28ac-a120-49f4-b6f7-1b0d0e266b5c
 # ╠═d98203cb-6ebc-49e3-8a31-3c2284a6de98
 # ╠═da4d5236-74ca-4d01-acb1-5e5e46088da7
-# ╟─23f40677-ade5-41f7-8fe1-73419a259638
-# ╟─0e9e3de3-c467-41ab-b66b-9a8c28880e50
-# ╟─3a010001-3000-4000-8000-000000000001
-# ╟─3a010003-3000-4000-8000-000000000001
-# ╟─3b010001-3000-4000-8000-000000000001
-# ╟─3b010000-3000-4000-8000-000000000001
-# ╟─3b010002-3000-4000-8000-000000000001
-# ╟─3b010003-3000-4000-8000-000000000001
-# ╟─3b010004-3000-4000-8000-000000000001
-# ╟─3c010000-3000-4000-8000-000000000001
-# ╟─3c010001-3000-4000-8000-000000000001
-# ╟─3c010002-3000-4000-8000-000000000001
-# ╟─3c010003-3000-4000-8000-000000000001
-# ╟─c0b889f8-f3c7-403d-a546-ef10309e4b64
-# ╟─4a010000-4000-4000-8000-000000000001
-# ╟─4a010002-4000-4000-8000-000000000001
-# ╟─4a010003-4000-4000-8000-000000000001
-# ╟─4a010004-4000-4000-8000-000000000001
-# ╟─4b010000-4000-4000-8000-000000000001
-# ╟─4b010001-4000-4000-8000-000000000001
-# ╟─4b010002-4000-4000-8000-000000000001
-# ╟─4b010003-4000-4000-8000-000000000001
-# ╟─4c010000-4000-4000-8000-000000000001
-# ╟─4c010001-4000-4000-8000-000000000001
-# ╟─4c010002-4000-4000-8000-000000000001
-# ╟─4c010003-4000-4000-8000-000000000001
+# ╟─22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
+# ╟─d71c5e10-33b9-4b23-951c-298061fc31ee
+# ╟─b26e4797-6c1b-4a8d-9f89-31d0735ad23a
+# ╟─5ec39947-5012-4750-beb3-5fa7ecf283fc
+# ╟─d0c1e1d2-8d26-4540-98d2-9129a66d5d9d
+# ╟─4644771b-9347-4517-96f6-a5dbef64156d
+# ╟─fa9f42ab-fc51-4ee3-bc15-943380437e68
+# ╟─8ce719ad-89d2-4f4f-8061-d02b40e30a43
+# ╟─6de69738-ef22-4764-b78e-1d595827b598
+# ╟─41a9dd65-4fa7-4cbf-a6b9-4e34b466f9f7
+# ╟─521629c4-fbd6-436f-bccf-dc06f8c40f3a
+# ╟─c79431bf-64e2-4a10-95a6-14a813b04c40
+# ╟─104f7520-2406-4a13-8dd7-c870dd917961
+# ╟─c84255be-08c3-400e-9013-b49dab048a8d
+# ╟─b466045e-a107-4ccb-8538-61acb04d2127
+# ╟─d1de58c9-c26b-469b-a337-db460d31d697
+# ╟─c811ad4e-8dbd-4b12-add8-5ed708e4dd4f
+# ╟─eb7917b9-6f6d-4e1a-9b9e-3879edffb3d7
+# ╟─a239435a-3ed6-4727-80d8-78e98f117739
+# ╟─e939fa0f-36b1-4c80-bf9d-8b7178b15e43
+# ╟─cda54c74-e255-4d8f-8b44-9c526f727cb4
+# ╟─5d8679a7-0e9a-48df-81bf-d59677ddd7e1
+# ╟─1e01de20-1496-4d36-901b-efea94627349
+# ╟─a722b34a-434d-4764-b4a9-8e643bfd2e1e
+# ╟─051e071d-3c9b-478b-83d5-3aa57e4bd35b
+# ╟─e7cf2087-f981-415b-a6a5-5841f738f906
+# ╟─87c26350-06d8-4fbc-9df6-f5e3ec534c96
+# ╟─55716d23-6bf4-4c04-a812-beee099a40f9
 # ╟─13806cb2-7a9e-4526-a4a2-edda20330d5d
+# ╟─cdcbd859-f235-4d78-993d-e65c913fcaae
+# ╟─8ccc779e-6b15-4920-a723-dde072adda85
+# ╟─24464255-3759-40a3-b192-16af61b3a82a
+# ╟─6d6d9407-d1d0-42e0-89e8-8b1c0ab0685e
+# ╟─8eee916d-9e6f-4666-85ea-bce100929aaf
+# ╟─243a5eb5-8f73-47e4-bee0-bfd70c52996e
+# ╟─e909f166-adb0-4abd-9c24-1045e79d50fc
+# ╟─f3e882a8-b7fc-4416-b780-ccb8228ab515
+# ╟─5d055d0b-2543-4ab3-9e60-0bcfa2433cd3
+# ╟─bb5695c2-9200-44f5-afbb-055841e4ef6d
+# ╟─bbc6a23e-b9f3-4d22-8bbb-af51ce3f5d62
+# ╟─4a1d2309-c106-489d-8ad9-b9562a6ae238
+# ╟─b9ecca60-7f3e-4ca6-b0ae-b3749480606a
+# ╟─2d69b886-7941-4025-99ba-9eeb60162c57
+# ╟─6c2feee1-9935-4b35-a384-c994a5cb2b28
+# ╟─4ba10ebb-eec8-4047-a311-fe78b2f942c9
+# ╟─dd37a013-5b69-45e0-a643-d1b8bc476ff9
+# ╟─29adf432-e1bb-49e9-9fd5-61add87e0b77
+# ╟─9bfe7fed-f630-4538-b959-28164ef8e45f
 # ╟─33454f82-d62a-4915-9c9a-6f0c77784324
 # ╟─09616cf4-d6ce-413e-8353-5207b62f7efc
 # ╟─97fb98cc-032a-476b-9970-0d29fdcaa3cf

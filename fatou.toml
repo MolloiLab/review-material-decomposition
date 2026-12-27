@@ -4,5 +4,6 @@
 # header, cell markers, package cells, and Cell order block on every save, so
 # Fatou must not format the notebook file whole.
 exclude = [
+    "data/", # written by scripts/generate_data.jl and scripts/generate_chest.jl
     "material_decomposition.jl",
 ]

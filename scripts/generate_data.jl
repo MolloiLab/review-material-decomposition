@@ -10,9 +10,24 @@
 # Usage (from repository root):
 #   julia --startup-file=no --project=. scripts/generate_data.jl
 
-using LinearAlgebra: Diagonal, cholesky, dot, inv
+using LinearAlgebra: Diagonal, cholesky, diag, dot, inv
 using Statistics: mean, std
 import BasisSimulator as BS
+
+# One scan protocol for every section, so that methods can be compared on equal terms (Section 9).
+const PROTOCOL = (
+    photons_per_ray = 3.0e6, # detected air-ray photons per ray, summed over all channels
+    sad_cm = 59.5,           # X-ray source to isocenter (SOMATOM Force)
+    sdd_cm = 108.56,         # X-ray source to detector (SOMATOM Force)
+    fov_cm = 35.0,
+)
+
+# "Calcium" is calcium mineral (hydroxyapatite), the form that calcium takes in bone and plaque. Densities (g/cm^3) of the
+# pure basis materials, used for volume conservation: a voxel with mineral density c and iodine density i holds the
+# water volume fraction 1 - c / 3.18 - i / 4.93, so that all fractions add up to 1.
+const CALCIUM = BS.XA.Materials.hydroxyapatite
+const RHO_CA = 3.18
+const RHO_I = 4.93
 
 const DATA_DIR = normpath(joinpath(@__DIR__, "..", "data"))
 mkpath(DATA_DIR)
@@ -26,12 +41,13 @@ function downsample2(M::AbstractMatrix{<:Real})::Matrix{Float64}
         j0 = 2 * j - 1
         for i in 1:nx2
             i0 = 2 * i - 1
-            out[i, j] = 0.25 * (
-                Float64(M[i0, j0]) +
-                Float64(M[i0 + 1, j0]) +
-                Float64(M[i0, j0 + 1]) +
-                Float64(M[i0 + 1, j0 + 1])
-            )
+            out[i, j] = 0.25 *
+                (
+                    Float64(M[i0, j0]) +
+                        Float64(M[i0 + 1, j0]) +
+                        Float64(M[i0, j0 + 1]) +
+                        Float64(M[i0 + 1, j0 + 1])
+                )
         end
     end
     return out
@@ -55,8 +71,11 @@ function encode_mat12(
     return (nx = nx, ny = ny, vmin = vmin, vmax = vmax, s = String(buf))
 end
 
-encode_mat12(M::AbstractMatrix{<:Real}, vmin::Float64, vmax::Float64) =
-    encode_mat12(M; vmin = vmin, vmax = vmax)
+encode_mat12(M::AbstractMatrix{<:Real}, vmin::Float64, vmax::Float64) = encode_mat12(
+    M;
+    vmin = vmin,
+    vmax = vmax,
+)
 
 function encode_vec18(v::AbstractVector{<:Real})
     alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
@@ -210,7 +229,6 @@ end
 
 println("Computing Section 3 physics & phantoms...")
 
-
 SEC3_PHYSICS = let
     E_grid = collect(20.0:0.5:140.0)
     nE = length(E_grid)
@@ -284,8 +302,8 @@ SEC3_PHYSICS = let
     s140sn = interp_spectrum(E140sn_f, S140sn_f, E_grid)
     s140p = interp_spectrum(E140p_f, S140p_f, E_grid)
 
-    # Normalize to matched clinical body-CT air-ray photon budget (1.0e6 photons/ray total).
-    I0_total = 1.0e6
+    # Normalize to the shared air-ray photon budget.
+    I0_total = PROTOCOL.photons_per_ray
     dect_S = zeros(Float64, 2, nE)
     dect_S[1, :] .= (0.5 * I0_total / sum(s80)) .* s80
     dect_S[2, :] .= (0.5 * I0_total / sum(s140sn)) .* s140sn
@@ -304,7 +322,11 @@ SEC3_PHYSICS = let
 
     # Single-energy 120 kVp (SECT, K = 1) and Dual-Layer DECT (120 kVp, top/bottom scintillator layers, K = 2).
     E120_raw, S120_raw = BS.load_spectrum(120)
-    E120_f, S120_f = BS.filter_spectrum(E120_raw, S120_raw; filters = [("aluminum", 3.0), ("titanium", 0.9)])
+    E120_f, S120_f = BS.filter_spectrum(
+        E120_raw,
+        S120_raw;
+        filters = [("aluminum", 3.0), ("titanium", 0.9)],
+    )
     s120 = interp_spectrum(E120_f, S120_f, E_grid)
     sect_S = zeros(Float64, 1, nE)
     sect_S[1, :] .= (I0_total / sum(s120)) .* s120
@@ -346,7 +368,7 @@ end
 
 REF_PHANTOMS = let
     n_xy = 256
-    fov_cm = 35.0
+    fov_cm = PROTOCOL.fov_cm
     dx_cm = fov_cm / Float64(n_xy)
 
     # 1. Quantitative calibration phantom: Gammex 472 (256 x 256, 35 cm FOV).
@@ -361,7 +383,9 @@ REF_PHANTOMS = let
     g_mu70 = Float64.(BS.compute_μ(gammex, 70.0)[:, :, 1])
     g_hu70 = 1000.0 .* (g_mu70 ./ mu_w70 .- 1.0)
 
-    # Exact physical composition maps for Gammex 472 (0-based mask IDs: 10..16 = Ca, 20..26 = I).
+    # Composition maps of the simulated phantom: every rod is an ideal mixture of water and its pure element, with
+    # volume fractions that add up to 1. The real Gammex rods hold calcium as a carbonate in resin and attenuate more;
+    # Figure 3A shows the real rod materials. (0-based mask IDs: 10..16 = Ca, 20..26 = I).
     g_f_water = zeros(Float64, n_xy, n_xy)
     g_ca_mgml = zeros(Float64, n_xy, n_xy)
     g_i_mgml = zeros(Float64, n_xy, n_xy)
@@ -389,17 +413,17 @@ REF_PHANTOMS = let
         if id == 3 || id == 4
             g_f_water[i, j] = 1.0
         elseif haskey(ca_map, id)
-            g_f_water[i, j] = 1.0
+            g_f_water[i, j] = 1.0 - 0.001 * ca_map[id] / RHO_CA
             g_ca_mgml[i, j] = ca_map[id]
         elseif haskey(i_map, id)
-            g_f_water[i, j] = 1.0
+            g_f_water[i, j] = 1.0 - 0.001 * i_map[id] / RHO_I
             g_i_mgml[i, j] = i_map[id]
         end
     end
 
     # Precompute center-view fan-beam path lengths across Gammex 472 for interactive Figure 3B.
-    sad_cm = 61.0
-    sdd_cm = 111.3
+    sad_cm = PROTOCOL.sad_cm
+    sdd_cm = PROTOCOL.sdd_cm
     n_det = 256
     det_span_rad = 0.56
     ray_angles = collect(range(-0.5 * det_span_rad, 0.5 * det_span_rad; length = n_det))
@@ -495,7 +519,6 @@ REF_PHANTOMS = let
     )
 end
 
-
 SEC3A_DATA = let
     ph = REF_PHANTOMS
     p = SEC3_PHYSICS
@@ -518,12 +541,11 @@ SEC3A_DATA = let
 end
 write_data_file("sec3a.jl", SEC3A_DATA)
 
-
 SEC3B_DATA = let
     ph = REF_PHANTOMS
     p = SEC3_PHYSICS
     E = p.E_grid
-    mu_ca_mass = Float64[BS.compute_mass_μ_at_energy(BS.XA.Materials.calcium, e) for e in E]
+    mu_ca_mass = Float64[BS.compute_mass_μ_at_energy(CALCIUM, e) for e in E]
     mu_i_mass = Float64[BS.compute_mass_μ_at_energy(BS.XA.Materials.iodine, e) for e in E]
     (;
         E = E,
@@ -532,6 +554,8 @@ SEC3B_DATA = let
         mu_i_10mg = p.mu_i_10mg,
         mu_gd_10mg = p.mu_gd_10mg,
         mu_ca_mass = mu_ca_mass,
+        rho_ca = RHO_CA,
+        mu_fat = Float64[BS.compute_μ_at_energy(BS.XA.Materials.basis_lipid, e) for e in E],
         mu_i_mass = mu_i_mass,
         dect_S = p.dect_S,
         dl_S = p.dl_S,
@@ -548,78 +572,9 @@ end
 
 write_data_file("sec3b.jl", SEC3B_DATA)
 
-
 SEC3C_DATA = let
     ph = REF_PHANTOMS
     p = SEC3_PHYSICS
-    n_xy = ph.n_xy
-
-    # Primary basis maps + secondary derived maps (compact 128x128 12-bit encoded).
-    vnc_hu = copy(ph.g_hu70)
-    zeff_map = fill(7.42, n_xy, n_xy)
-    for j in 1:n_xy, i in 1:n_xy
-        id = Int(ph.g_mask[i, j])
-        if id == 0
-            zeff_map[i, j] = 0.0
-        elseif 20 <= id <= 26
-            vnc_hu[i, j] = 0.0
-            zeff_map[i, j] = 7.42 + 0.28 * ph.g_i_mgml[i, j]
-        elseif 10 <= id <= 16
-            zeff_map[i, j] = 7.42 + 0.011 * ph.g_ca_mgml[i, j]
-        end
-    end
-
-    # 3D Attenuation-Space Coordinates (effective μ in 3 PCCT bands: 35-50, 50-70, 70-120 keV).
-    e_lo = 42.0
-    e_mid = 56.0
-    e_hi = 95.0
-    mu3(mat) = (
-        Float64(BS.compute_μ_at_energy(mat, e_lo)),
-        Float64(BS.compute_μ_at_energy(mat, e_mid)),
-        Float64(BS.compute_μ_at_energy(mat, e_hi)),
-    )
-    # Biological non-K-edge tissues + Calcium concentration ladder (0..600 mg/mL).
-    w3 = mu3(BS.XA.Materials.water)
-    ad3 = mu3(BS.XA.Materials.adipose)
-    ms3 = mu3(BS.XA.Materials.muscle)
-    ca_concs = Float64[0.0, 50.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0]
-    ca_x = Vector{Float64}(undef, length(ca_concs))
-    ca_y = Vector{Float64}(undef, length(ca_concs))
-    ca_z = Vector{Float64}(undef, length(ca_concs))
-    mca_lo = BS.compute_mass_μ_at_energy(BS.XA.Materials.calcium, e_lo)
-    mca_mid = BS.compute_mass_μ_at_energy(BS.XA.Materials.calcium, e_mid)
-    mca_hi = BS.compute_mass_μ_at_energy(BS.XA.Materials.calcium, e_hi)
-    for (k, c) in enumerate(ca_concs)
-        ca_x[k] = w3[1] + 0.001 * c * mca_lo
-        ca_y[k] = w3[2] + 0.001 * c * mca_mid
-        ca_z[k] = w3[3] + 0.001 * c * mca_hi
-    end
-    # Gadolinium concentration ladder (0..30 mg/mL): jumps sharply UP in e_mid (56 keV > 50.2 keV K-edge)!
-    gd_concs = Float64[0.0, 5.0, 10.0, 15.0, 20.0, 25.0, 30.0]
-    gd_x = Vector{Float64}(undef, length(gd_concs))
-    gd_y = Vector{Float64}(undef, length(gd_concs))
-    gd_z = Vector{Float64}(undef, length(gd_concs))
-    mgd_lo = BS.compute_mass_μ_at_energy(BS.XA.Materials.gadolinium, e_lo)
-    mgd_mid = BS.compute_mass_μ_at_energy(BS.XA.Materials.gadolinium, e_mid)
-    mgd_hi = BS.compute_mass_μ_at_energy(BS.XA.Materials.gadolinium, e_hi)
-    for (k, c) in enumerate(gd_concs)
-        gd_x[k] = w3[1] + 0.001 * c * mgd_lo
-        gd_y[k] = w3[2] + 0.001 * c * mgd_mid
-        gd_z[k] = w3[3] + 0.001 * c * mgd_hi
-    end
-    # Iodine concentration ladder (0..20 mg/mL): 33.2 keV K-edge sits below e_lo (42 keV), stays closer to sheet!
-    io_x = Vector{Float64}(undef, length(gd_concs))
-    io_y = Vector{Float64}(undef, length(gd_concs))
-    io_z = Vector{Float64}(undef, length(gd_concs))
-    mio_lo = BS.compute_mass_μ_at_energy(BS.XA.Materials.iodine, e_lo)
-    mio_mid = BS.compute_mass_μ_at_energy(BS.XA.Materials.iodine, e_mid)
-    mio_hi = BS.compute_mass_μ_at_energy(BS.XA.Materials.iodine, e_hi)
-    for (k, c) in enumerate(gd_concs)
-        io_x[k] = w3[1] + 0.001 * c * mio_lo
-        io_y[k] = w3[2] + 0.001 * c * mio_mid
-        io_z[k] = w3[3] + 0.001 * c * mio_hi
-    end
-
     # Exact Cramér-Rao Fisher covariance across 3 scanner architectures (Dual-Layer, Dual-Source 80/140Sn, 4-Bin PCCT).
     E = p.E_grid
     nE = length(E)
@@ -644,6 +599,8 @@ SEC3C_DATA = let
         return 0.5 .* (C .+ C')
     end
 
+    # Fixed factor (cm^-2) that carries the path-length covariance to an illustrative voxel-level scale. It is the
+    # same for all three systems, so the ratios between them and the correlations do not depend on it.
     scale_px = 0.053
     cov_dl = scale_px .* fisher_cov(p.dl_S)
     cov_ds = scale_px .* fisher_cov(p.dect_S)
@@ -660,7 +617,10 @@ SEC3C_DATA = let
         st = seed
         for idx in 1:n_pts
             st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
-            u1 = max(Float64((st >> 11) & UInt64(0x001fffffffffffff)) / 9007199254740992.0, 1.0e-12)
+            u1 = max(
+                Float64((st >> 11) & UInt64(0x001fffffffffffff)) / 9007199254740992.0,
+                1.0e-12,
+            )
             st = st * UInt64(6364136223846793005) + UInt64(1442695040888963407)
             u2 = Float64((st >> 11) & UInt64(0x001fffffffffffff)) / 9007199254740992.0
             z1 = sqrt(-2.0 * log(u1)) * cos(2.0 * pi * u2)
@@ -677,24 +637,21 @@ SEC3C_DATA = let
 
     (;
         fov_cm = ph.fov_cm,
-        ca_mat = encode_mat12(downsample2(ph.g_ca_mgml); vmin = 0.0, vmax = 620.0),
-        io_mat = encode_mat12(downsample2(ph.g_i_mgml); vmin = 0.0, vmax = 22.0),
-        w_mat = encode_mat12(downsample2(ph.g_f_water); vmin = 0.0, vmax = 1.2),
-        vmi70_mat = encode_mat12(downsample2(ph.g_hu70); vmin = -1050.0, vmax = 1850.0),
-        vnc_mat = encode_mat12(downsample2(vnc_hu); vmin = -1050.0, vmax = 1850.0),
-        zeff_mat = encode_mat12(downsample2(zeff_map); vmin = 0.0, vmax = 16.0),
-        w3 = [w3[1], w3[2], w3[3]],
-        ad3 = [ad3[1], ad3[2], ad3[3]],
-        ms3 = [ms3[1], ms3[2], ms3[3]],
-        ca_x = ca_x,
-        ca_y = ca_y,
-        ca_z = ca_z,
-        gd_x = gd_x,
-        gd_y = gd_y,
-        gd_z = gd_z,
-        io_x = io_x,
-        io_y = io_y,
-        io_z = io_z,
+        w_mat = encode_mat12(
+            downsample2(downsample2(ph.g_f_water));
+            vmin = 0.0,
+            vmax = 1.0,
+        ),
+        ca_mat = encode_mat12(
+            downsample2(downsample2(ph.g_ca_mgml));
+            vmin = 0.0,
+            vmax = 600.0,
+        ),
+        io_mat = encode_mat12(
+            downsample2(downsample2(ph.g_i_mgml));
+            vmin = 0.0,
+            vmax = 20.0,
+        ),
         dw_dl = dw_dl,
         di_dl = di_dl,
         dw_ds = dw_ds,
@@ -704,16 +661,22 @@ SEC3C_DATA = let
         rho_dl = rho_dl,
         rho_ds = rho_ds,
         rho_pcct = rho_pcct,
-        sig_i = Float64[10.0 * sqrt(cov_dl[2, 2]), 10.0 * sqrt(cov_ds[2, 2]), 10.0 * sqrt(cov_pcct[2, 2])],
-        sig_w_pct = Float64[100.0 * sqrt(cov_dl[1, 1]), 100.0 * sqrt(cov_ds[1, 1]), 100.0 * sqrt(cov_pcct[1, 1])],
+        sig_i = Float64[
+            10.0 * sqrt(cov_dl[2, 2]),
+            10.0 * sqrt(cov_ds[2, 2]),
+            10.0 * sqrt(cov_pcct[2, 2]),
+        ],
+        sig_w_pct = Float64[
+            100.0 * sqrt(cov_dl[1, 1]),
+            100.0 * sqrt(cov_ds[1, 1]),
+            100.0 * sqrt(cov_pcct[1, 1]),
+        ],
     )
 end
 
 write_data_file("sec3c.jl", SEC3C_DATA)
 
-
 println("Computing Section 4 fan-beam projections & ML solvers...")
-
 
 SEC4_DATA = let
     ph = REF_PHANTOMS
@@ -743,7 +706,11 @@ SEC4_DATA = let
     # 2 keV spectral quadrature grid (61 bins, matching 0.5 keV to <1e-5 while keeping ML sub-second).
     E_q = collect(20.0:2.0:140.0)
     nE = length(E_q)
-    function interp_q(E_src::Vector{Float64}, S_src::Vector{Float64}, E_dst::Vector{Float64})
+    function interp_q(
+        E_src::Vector{Float64},
+        S_src::Vector{Float64},
+        E_dst::Vector{Float64},
+    )
         out = zeros(Float64, length(E_dst))
         for (idx, e) in enumerate(E_dst)
             if e >= E_src[1] && e <= E_src[end]
@@ -756,14 +723,20 @@ SEC4_DATA = let
     end
 
     E80, S80 = BS.filter_spectrum(BS.load_spectrum(80)...; filters = [("aluminum", 3.0)])
-    E140, S140 = BS.filter_spectrum(BS.load_spectrum(140)...; filters = [("aluminum", 3.0), ("tin", 0.6)])
-    E140p, S140p = BS.filter_spectrum(BS.load_spectrum(140)...; filters = [("titanium", 0.9), ("aluminum", 3.0)])
+    E140, S140 = BS.filter_spectrum(
+        BS.load_spectrum(140)...;
+        filters = [("aluminum", 3.0), ("tin", 0.6)],
+    )
+    E140p, S140p = BS.filter_spectrum(
+        BS.load_spectrum(140)...;
+        filters = [("titanium", 0.9), ("aluminum", 3.0)],
+    )
     s80 = interp_q(E80, S80, E_q)
     s140 = interp_q(E140, S140, E_q)
     s140p = interp_q(E140p, S140p, E_q)
 
-    # Clinical body-CT air-ray photon budget (3.0e6 photons/ray total).
-    I0 = 3.0e6
+    # Shared air-ray photon budget.
+    I0 = PROTOCOL.photons_per_ray
     S_dect = zeros(Float64, 2, nE)
     S_dect[1, :] .= (0.5 * I0 / sum(s80)) .* s80
     S_dect[2, :] .= (0.5 * I0 / sum(s140)) .* s140
@@ -782,7 +755,7 @@ SEC4_DATA = let
     I0_p = [sum(S_pcct[k, :]) for k in 1:4]
 
     mu_w = Float64[BS.compute_μ_at_energy(BS.XA.Materials.water, e) for e in E_q]
-    mu_ca = Float64[BS.compute_mass_μ_at_energy(BS.XA.Materials.calcium, e) for e in E_q]
+    mu_ca = Float64[BS.compute_mass_μ_at_energy(CALCIUM, e) for e in E_q]
     mu_i = Float64[BS.compute_mass_μ_at_energy(BS.XA.Materials.iodine, e) for e in E_q]
     mu_gd = Float64[BS.compute_mass_μ_at_energy(BS.XA.Materials.gadolinium, e) for e in E_q]
 
@@ -790,7 +763,10 @@ SEC4_DATA = let
         st = Ref(seed)
         rand_u() = begin
             st[] = st[] * UInt64(6364136223846793005) + UInt64(1442695040888963407)
-            max(Float64((st[] >> 11) & UInt64(0x001fffffffffffff)) / 9007199254740992.0, 1.0e-12)
+            max(
+                Float64((st[] >> 11) & UInt64(0x001fffffffffffff)) / 9007199254740992.0,
+                1.0e-12,
+            )
         end
         return function (lam::Float64)
             if lam <= 0.0
@@ -819,7 +795,18 @@ SEC4_DATA = let
         elseif deg == 2
             return Float64[1.0, p1, p2, p1^2, p1 * p2, p2^2]
         else
-            return Float64[1.0, p1, p2, p1^2, p1 * p2, p2^2, p1^3, p1^2 * p2, p1 * p2^2, p2^3]
+            return Float64[
+                1.0,
+                p1,
+                p2,
+                p1^2,
+                p1 * p2,
+                p2^2,
+                p1^3,
+                p1^2 * p2,
+                p1 * p2^2,
+                p2^3,
+            ]
         end
     end
 
@@ -851,7 +838,7 @@ SEC4_DATA = let
         return (X \ Yw, X \ Yca)
     end
 
-    # Full step-wedge calibration grid (0..36 cm Water, 0..3.6 g/cm^2 Ca) vs. Narrow grid (0..24 cm, 0..1.5 g/cm^2).
+    # Full step-wedge calibration grid (0..36 cm Water, 0..3.6 g/cm^2 Ca) vs. Narrow grid (0..16 cm, 0..0.5 cm of pure Ca).
     aw_cal = collect(range(0.0, 36.0; length = 15))
     aca_cal = collect(range(0.0, 3.6; length = 13))
     p1_cal = zeros(Float64, length(aw_cal), length(aca_cal))
@@ -862,7 +849,7 @@ SEC4_DATA = let
         p2_cal[iw, ic] = p2
     end
     aw_narrow = collect(range(0.0, 16.0; length = 11))
-    aca_narrow = collect(range(0.0, 0.8; length = 9))
+    aca_narrow = collect(range(0.0, 0.25 * RHO_CA; length = 9))
 
     poly_full = Dict(d => fit_poly_grid(aw_cal, aca_cal, d) for d in (1, 2, 3))
     poly_narrow = Dict(d => fit_poly_grid(aw_narrow, aca_narrow, d) for d in (1, 2, 3))
@@ -880,8 +867,6 @@ SEC4_DATA = let
         p_high = zeros(Float64, n_det, n_ang)
         Aw_ml_2d = zeros(Float64, n_det, n_ang)
         Aca_ml_2d = zeros(Float64, n_det, n_ang)
-        Aw_poly_2d = zeros(Float64, n_det, n_ang)
-        Aca_poly_2d = zeros(Float64, n_det, n_ang)
 
         for ia in 1:n_ang, id in 1:n_det
             aw = Float64(Aw_proj[id, 1, ia])
@@ -905,28 +890,51 @@ SEC4_DATA = let
                 continue
             end
 
-            ap1 = cw3[1] + cw3[2] * p1 + cw3[3] * p2 + cw3[4] * p1^2 + cw3[5] * p1 * p2 +
-                cw3[6] * p2^2 + cw3[7] * p1^3 + cw3[8] * p1^2 * p2 + cw3[9] * p1 * p2^2 + cw3[10] * p2^3
-            ap2 = cca3[1] + cca3[2] * p1 + cca3[3] * p2 + cca3[4] * p1^2 + cca3[5] * p1 * p2 +
-                cca3[6] * p2^2 + cca3[7] * p1^3 + cca3[8] * p1^2 * p2 + cca3[9] * p1 * p2^2 + cca3[10] * p2^3
-            Aw_poly_2d[id, ia] = ap1
-            Aca_poly_2d[id, ia] = ap2
+            ap1 = cw3[1] +
+                cw3[2] * p1 +
+                cw3[3] * p2 +
+                cw3[4] * p1^2 +
+                cw3[5] * p1 * p2 +
+                cw3[6] * p2^2 +
+                cw3[7] * p1^3 +
+                cw3[8] * p1^2 * p2 +
+                cw3[9] * p1 * p2^2 +
+                cw3[10] * p2^3
+            ap2 = cca3[1] +
+                cca3[2] * p1 +
+                cca3[3] * p2 +
+                cca3[4] * p1^2 +
+                cca3[5] * p1 * p2 +
+                cca3[6] * p2^2 +
+                cca3[7] * p1^3 +
+                cca3[8] * p1^2 * p2 +
+                cca3[9] * p1 * p2^2 +
+                cca3[10] * p2^3
 
             a1 = clamp(ap1, -2.0, 45.0)
             a2 = clamp(ap2, -0.5, 6.0)
             for _ in 1:6
-                m1 = 0.0; m2 = 0.0
-                j11 = 0.0; j12 = 0.0; j21 = 0.0; j22 = 0.0
+                m1 = 0.0
+                m2 = 0.0
+                j11 = 0.0
+                j12 = 0.0
+                j21 = 0.0
+                j22 = 0.0
                 @inbounds for e in 1:nE
                     tr = exp(-(a1 * mu_w[e] + a2 * mu_ca[e]))
                     w1 = S_dect[1, e] * tr
                     w2 = S_dect[2, e] * tr
-                    m1 += w1; m2 += w2
-                    j11 -= w1 * mu_w[e]; j12 -= w1 * mu_ca[e]
-                    j21 -= w2 * mu_w[e]; j22 -= w2 * mu_ca[e]
+                    m1 += w1
+                    m2 += w2
+                    j11 -= w1 * mu_w[e]
+                    j12 -= w1 * mu_ca[e]
+                    j21 -= w2 * mu_w[e]
+                    j22 -= w2 * mu_ca[e]
                 end
-                m1 = max(m1, 1.0e-6); m2 = max(m2, 1.0e-6)
-                r1 = 1.0 - y1 / m1; r2 = 1.0 - y2 / m2
+                m1 = max(m1, 1.0e-6)
+                m2 = max(m2, 1.0e-6)
+                r1 = 1.0 - y1 / m1
+                r2 = 1.0 - y2 / m2
                 g1 = r1 * j11 + r2 * j21
                 g2 = r1 * j12 + r2 * j22
                 h11 = j11 * j11 / m1 + j21 * j21 / m2 + 1.0e-10
@@ -935,19 +943,30 @@ SEC4_DATA = let
                 detH = h11 * h22 - h12 * h12
                 da1 = clamp(-(h22 * g1 - h12 * g2) / detH, -4.0, 4.0)
                 da2 = clamp(-(-h12 * g1 + h11 * g2) / detH, -0.5, 0.5)
-                a1 += da1; a2 += da2
+                a1 += da1
+                a2 += da2
                 (abs(da1) < 1.0e-6 && abs(da2) < 1.0e-7) && break
             end
             Aw_ml_2d[id, ia] = a1
             Aca_ml_2d[id, ia] = a2
         end
 
-        ca_ml_img = 1000.0 .* Float64.(BS.fdk_reconstruct(Float32.(reshape(Aca_ml_2d, n_det, 1, n_ang)), geom, (n_xy, n_xy, 1))[:, :, 1])
-        return (; p_low, p_high, Aw_ml_2d, Aca_ml_2d, Aw_poly_2d, Aca_poly_2d, ca_ml_img)
+        w_ml_img = Float64.(BS.fdk_reconstruct(
+            Float32.(reshape(Aw_ml_2d, n_det, 1, n_ang)),
+            geom,
+            (n_xy, n_xy, 1),
+        )[:, :, 1])
+        ca_ml_img = 1000.0 .*
+            Float64.(BS.fdk_reconstruct(
+                Float32.(reshape(Aca_ml_2d, n_det, 1, n_ang)),
+                geom,
+                (n_xy, n_xy, 1),
+            )[:, :, 1])
+        return (; p_low, p_high, Aw_ml_2d, Aca_ml_2d, w_ml_img, ca_ml_img)
     end
 
     dect_noisy = run_dect_proj(mu_i; add_noise = true, seed = UInt64(24681357))
-    dect_gd_clean = run_dect_proj(mu_gd; add_noise = false, seed = UInt64(33333))
+    dect_gd_noisy = run_dect_proj(mu_gd; add_noise = true, seed = UInt64(33333))
 
     # 4-bin PCCT 3-material K-edge projection-domain ML (Water + Calcium + Gadolinium, 50.2 keV K-edge).
     function run_pcct_proj(; add_noise::Bool, seed::UInt64)
@@ -956,8 +975,11 @@ SEC4_DATA = let
         Aw_p = zeros(Float64, n_det, n_ang)
         Aca_p = zeros(Float64, n_det, n_ang)
         Agd_p = zeros(Float64, n_det, n_ang)
-        J3 = zeros(Float64, 4, 3); H3 = zeros(Float64, 3, 3); g3 = zeros(Float64, 3)
-        lv = zeros(Float64, 4); yv = zeros(Float64, 4)
+        J3 = zeros(Float64, 4, 3)
+        H3 = zeros(Float64, 3, 3)
+        g3 = zeros(Float64, 3)
+        lv = zeros(Float64, 4)
+        yv = zeros(Float64, 4)
 
         for ia in 1:n_ang, id in 1:n_det
             aw = Float64(Aw_proj[id, 1, ia])
@@ -981,17 +1003,23 @@ SEC4_DATA = let
             a2 = 0.0
             a3 = 0.0
             for _ in 1:10
-                fill!(lv, 0.0); fill!(J3, 0.0)
+                fill!(lv, 0.0)
+                fill!(J3, 0.0)
                 @inbounds for e in 1:nE
                     tr = exp(-(a1 * mu_w[e] + a2 * mu_ca[e] + a3 * mu_gd[e]))
-                    mw = mu_w[e]; mc = mu_ca[e]; mg = mu_gd[e]
+                    mw = mu_w[e]
+                    mc = mu_ca[e]
+                    mg = mu_gd[e]
                     for k in 1:4
                         w = S_pcct[k, e] * tr
                         lv[k] += w
-                        J3[k, 1] -= w * mw; J3[k, 2] -= w * mc; J3[k, 3] -= w * mg
+                        J3[k, 1] -= w * mw
+                        J3[k, 2] -= w * mc
+                        J3[k, 3] -= w * mg
                     end
                 end
-                fill!(g3, 0.0); fill!(H3, 0.0)
+                fill!(g3, 0.0)
+                fill!(H3, 0.0)
                 for k in 1:4
                     lk = max(lv[k], 1.0e-6)
                     rk = 1.0 - yv[k] / lk
@@ -1003,7 +1031,9 @@ SEC4_DATA = let
                         end
                     end
                 end
-                H3[1, 1] += 1.0e-4; H3[2, 2] += 1.0e-4; H3[3, 3] += 1.0e-4
+                H3[1, 1] += 1.0e-4
+                H3[2, 2] += 1.0e-4
+                H3[3, 3] += 1.0e-4
                 d = -(H3 \ g3)
                 a1 = clamp(a1 + clamp(d[1], -5.0, 5.0), -2.0, 45.0)
                 a2 = clamp(a2 + clamp(d[2], -0.6, 0.6), -0.5, 6.0)
@@ -1015,12 +1045,21 @@ SEC4_DATA = let
             Agd_p[id, ia] = a3
         end
 
-        ca_img = 1000.0 .* Float64.(BS.fdk_reconstruct(Float32.(reshape(Aca_p, n_det, 1, n_ang)), geom, (n_xy, n_xy, 1))[:, :, 1])
-        gd_img = 1000.0 .* Float64.(BS.fdk_reconstruct(Float32.(reshape(Agd_p, n_det, 1, n_ang)), geom, (n_xy, n_xy, 1))[:, :, 1])
+        ca_img = 1000.0 .*
+            Float64.(BS.fdk_reconstruct(
+                Float32.(reshape(Aca_p, n_det, 1, n_ang)),
+                geom,
+                (n_xy, n_xy, 1),
+            )[:, :, 1])
+        gd_img = 1000.0 .*
+            Float64.(BS.fdk_reconstruct(
+                Float32.(reshape(Agd_p, n_det, 1, n_ang)),
+                geom,
+                (n_xy, n_xy, 1),
+            )[:, :, 1])
         return (; p_bins, Aw_p, Aca_p, Agd_p, ca_img, gd_img)
     end
 
-    pcct_clean = run_pcct_proj(; add_noise = false, seed = UInt64(55555))
     pcct_noisy = run_pcct_proj(; add_noise = true, seed = UInt64(987654321))
 
     # Eroded 2-pixel interior ROI helper for quantitative downstream verification.
@@ -1028,10 +1067,10 @@ SEC4_DATA = let
         vals = Float64[]
         for j in 3:(n_xy - 2), i in 3:(n_xy - 2)
             if g_mask[i, j] == id &&
-                g_mask[i - 2, j] == id &&
-                g_mask[i + 2, j] == id &&
-                g_mask[i, j - 2] == id &&
-                g_mask[i, j + 2] == id
+                    g_mask[i - 2, j] == id &&
+                    g_mask[i + 2, j] == id &&
+                    g_mask[i, j - 2] == id &&
+                    g_mask[i, j + 2] == id
                 push!(vals, img[i, j])
             end
         end
@@ -1064,10 +1103,10 @@ SEC4_DATA = let
         mu_ca_eff1,
         mu_ca_eff2,
         dect_noisy,
-        dect_gd_clean,
-        pcct_clean,
+        dect_gd_noisy,
         pcct_noisy,
         roi_stats,
+        make_poisson_sampler,
         eval_dect_log,
         poly_features,
         ca_ids = [10, 11, 12, 13, 14, 15, 16],
@@ -1077,312 +1116,166 @@ SEC4_DATA = let
     )
 end
 
+# Average neighboring angles and detector cells (angle in rows, detector cell in columns).
+function downsample_views(M::Matrix{Float64})
+    return permutedims(downsample2(M))
+end
+
 SEC4A_DATA = let
-    s4 = SEC4_DATA
-    # Compact 120 (views) x 192 (detectors) 12-bit encoded projection-domain maps for Figure 4A.
-    function ds_proj(M::Matrix{Float64})
-        nd, na = size(M)
-        hd = div(nd, 2)
-        ha = div(na, 2)
-        out = Matrix{Float64}(undef, ha, hd) # x = angle, y = detector channel
-        for id in 1:hd, ia in 1:ha
-            out[ia, id] = 0.25 * (
-                M[2 * id - 1, 2 * ia - 1] +
-                M[2 * id, 2 * ia - 1] +
-                M[2 * id - 1, 2 * ia] +
-                M[2 * id, 2 * ia]
-            )
-        end
-        return out
-    end
-
-    # Pre-store 24 views (every 15 deg: 0:15:345) of exact 1D profiles across detector channels 64:320 (257 pts).
-    ch_lo = 64
-    ch_hi = 320
-    n_ch = ch_hi - ch_lo + 1
-    view_degs = collect(0:15:345)
-    n_v = length(view_degs)
-    aw_true_v = Matrix{Float64}(undef, n_ch, n_v)
-    aca_true_v = Matrix{Float64}(undef, n_ch, n_v)
-    aw_ml_v = Matrix{Float64}(undef, n_ch, n_v)
-    aca_ml_v = Matrix{Float64}(undef, n_ch, n_v)
-    for (iv, deg) in enumerate(view_degs)
-        ia = clamp(round(Int, Float64(deg) / 360.0 * s4.n_ang) + 1, 1, s4.n_ang)
-        for ic in 1:n_ch
-            id = ch_lo + ic - 1
-            aw_true_v[ic, iv] = s4.Aw_true[id, ia]
-            aca_true_v[ic, iv] = s4.Aca_true[id, ia]
-            aw_ml_v[ic, iv] = s4.dect_noisy.Aw_ml_2d[id, ia]
-            aca_ml_v[ic, iv] = s4.dect_noisy.Aca_ml_2d[id, ia]
-        end
-    end
-
+    s = SEC4_DATA.dect_noisy
     (;
-        n_det = s4.n_det,
-        n_ang = s4.n_ang,
-        ch_lo = ch_lo,
-        ch_hi = ch_hi,
-        ch_axis = collect(Float64(ch_lo):1.0:Float64(ch_hi)),
-        p_low_mat = encode_mat12(ds_proj(s4.dect_noisy.p_low); vmin = 0.0, vmax = 11.5),
-        p_high_mat = encode_mat12(ds_proj(s4.dect_noisy.p_high); vmin = 0.0, vmax = 7.5),
-        aw_ml_mat = encode_mat12(ds_proj(s4.dect_noisy.Aw_ml_2d); vmin = -1.0, vmax = 36.0),
-        aca_ml_mat = encode_mat12(ds_proj(s4.dect_noisy.Aca_ml_2d); vmin = -0.3, vmax = 3.5),
-        aw_true_v = aw_true_v,
-        aca_true_v = aca_true_v,
-        aw_ml_v = aw_ml_v,
-        aca_ml_v = aca_ml_v,
+        p_low_mat = encode_mat12(downsample_views(s.p_low); vmin = 0.0, vmax = 11.5),
+        p_high_mat = encode_mat12(downsample_views(s.p_high); vmin = 0.0, vmax = 7.5),
+        aw_ml_mat = encode_mat12(downsample_views(s.Aw_ml_2d); vmin = -1.0, vmax = 36.0),
+        aca_ml_mat = encode_mat12(downsample_views(s.Aca_ml_2d); vmin = -0.3, vmax = 3.5),
+        w_img = encode_mat12(downsample2(s.w_ml_img); vmin = 0.0, vmax = 1.2),
+        ca_img = encode_mat12(downsample2(s.ca_ml_img); vmin = 0.0, vmax = 620.0),
     )
 end
 
 write_data_file("sec4a.jl", SEC4A_DATA)
 
-
 SEC4B_DATA = let
     s4 = SEC4_DATA
-    nE = length(s4.mu_w)
-
-    # 3 real ray presets for the live Poisson negative log-likelihood bowl + Newton-Raphson trajectory!
-    function build_ray_case(aw_t::Float64, aca_t::Float64, ai_t::Float64)
-        # Compute exact expected counts (y1, y2) for this ray.
-        y1 = 0.0; y2 = 0.0
-        for e in 1:nE
-            tr = exp(-(aw_t * s4.mu_w[e] + aca_t * s4.mu_ca[e] + ai_t * s4.mu_i[e]))
-            y1 += s4.S_dect[1, e] * tr
-            y2 += s4.S_dect[2, e] * tr
+    # Calcium found by a polynomial calibration (Eq. 8) for 0..0.95 cm of true calcium mineral behind 12 cm of
+    # water. The calibration covered 0..16 cm of water and 0..0.25 cm of calcium.
+    ca_true = collect(range(0.0, 0.95; length = 39)) # cm
+    function found_calcium(deg::Int)
+        _, cca = s4.poly_narrow[deg]
+        return map(ca_true) do aca
+            p1, p2, _, _ = s4.eval_dect_log(12.0, RHO_CA * aca)
+            dot(cca, s4.poly_features(p1, p2, deg)) / RHO_CA
         end
-        p1 = -log(y1 / s4.I0_1)
-        p2 = -log(y2 / s4.I0_2)
+    end
 
-        # Trace damped Fisher-scoring Newton-Raphson from monochromatic linear start (Eq. 13)!
-        a1 = p2 / s4.mu_w_eff2
-        a2 = 0.0
-        path_w = Float64[a1]
-        path_ca = Float64[a2]
-        H_final = zeros(Float64, 2, 2)
-        for _ in 1:7
-            m1 = 0.0; m2 = 0.0
-            j11 = 0.0; j12 = 0.0; j21 = 0.0; j22 = 0.0
-            for e in 1:nE
-                tr = exp(-(a1 * s4.mu_w[e] + a2 * s4.mu_ca[e]))
-                w1 = s4.S_dect[1, e] * tr; w2 = s4.S_dect[2, e] * tr
-                m1 += w1; m2 += w2
-                j11 -= w1 * s4.mu_w[e]; j12 -= w1 * s4.mu_ca[e]
-                j21 -= w2 * s4.mu_w[e]; j22 -= w2 * s4.mu_ca[e]
+    # Monte Carlo comparison of two-material estimators on 4-bin PCCT: 20,000 noisy realizations of one ray
+    # (25 cm water, 0.4 cm calcium mineral). All estimators see the same counts. The polynomials are unweighted
+    # least-squares fits in the four bin log-attenuations over the full step-wedge grid. The A-table is a
+    # linearized maximum-likelihood estimate at the grid center followed by a table that removes its
+    # nonlinear bias (Alvarez 2011).
+    bench = let
+        S = s4.S_pcct
+        Mu = hcat(s4.mu_w, s4.mu_ca)
+        lam(a) = S * exp.(-(Mu * a))
+        jac(a) = -(S .* exp.(-(Mu * a))') * Mu
+        logp(y) = -log.(max.(y, 1.0) ./ s4.I0_p)
+
+        grid = [[aw, aca] for aca in s4.aca_cal for aw in s4.aw_cal]
+        P = [logp(lam(a)) for a in grid]
+        monomials(deg) = [
+            m
+            for m in Iterators.product(ntuple(_ -> 0:deg, 4)...)
+            if sum(m) <= deg
+        ]
+        feats(p, ms) = Float64[prod(p.^m) for m in ms]
+        function fit(deg)
+            ms = monomials(deg)
+            X = reduce(vcat, (feats(p, ms)' for p in P))
+            return (ms, X \ reduce(vcat, (a' for a in grid)))
+        end
+        lin, cub = fit(1), fit(3)
+        poly(y, f) = vec(feats(logp(y), f[1])' * f[2])
+
+        a_c = [18.0, 1.8]
+        l_c = lam(a_c)
+        M_c = -(jac(a_c) ./ l_c)
+        R = (M_c' * Diagonal(l_c) * M_c) \ (M_c' * Diagonal(l_c))
+        tw = 0.0:0.5:40.0
+        tc = -0.4:0.05:4.0
+        T = [R * logp(lam([w, c])) for w in tw, c in tc]
+        function table(a)
+            x = clamp((a[1] - tw[1]) / step(tw), 0.0, length(tw) - 1.000001)
+            y = clamp((a[2] - tc[1]) / step(tc), 0.0, length(tc) - 1.000001)
+            i = floor(Int, x) + 1
+            j = floor(Int, y) + 1
+            fx = x - (i - 1)
+            fy = y - (j - 1)
+            t00, t10, t01, t11 = T[i, j], T[i + 1, j], T[i, j + 1], T[i + 1, j + 1]
+            v = (1 - fx) * (1 - fy) * t00 +
+                fx * (1 - fy) * t10 +
+                (1 - fx) * fy * t01 +
+                fx * fy * t11
+            dw = ((1 - fy) * (t10 - t00) + fy * (t11 - t01)) / step(tw)
+            dc = ((1 - fx) * (t01 - t00) + fx * (t11 - t10)) / step(tc)
+            return (v, hcat(dw, dc))
+        end
+        function atable(y)
+            target = R * logp(y)
+            a = clamp.(target, [0.0, 0.0], [38.0, 3.8])
+            for _ in 1:30
+                v, D = table(a)
+                d = D \ (target - v)
+                a = clamp.(a + d, [0.0, -0.4], [40.0, 4.0])
+                maximum(abs, d) < 1.0e-9 && break
             end
-            r1 = 1.0 - y1 / m1; r2 = 1.0 - y2 / m2
-            g1 = r1 * j11 + r2 * j21
-            g2 = r1 * j12 + r2 * j22
-            h11 = j11 * j11 / m1 + j21 * j21 / m2
-            h12 = j11 * j12 / m1 + j21 * j22 / m2
-            h22 = j12 * j12 / m1 + j22 * j22 / m2
-            H_final = [h11 h12; h12 h22]
-            detH = h11 * h22 - h12 * h12
-            da1 = clamp(-(h22 * g1 - h12 * g2) / detH, -6.0, 6.0)
-            da2 = clamp(-(-h12 * g1 + h11 * g2) / detH, -1.2, 1.2)
-            a1 += da1; a2 += da2
-            push!(path_w, a1)
-            push!(path_ca, a2)
+            return a
         end
-        a1_opt = path_w[end]
-        a2_opt = path_ca[end]
-
-        # Build 64x64 negative log-likelihood landscape ΔL = L(a1, a2) - L(a1_opt, a2_opt) around optimum!
-        w_lo = a1_opt - 4.5; w_hi = a1_opt + 4.5
-        c_lo = a2_opt - 0.9; c_hi = a2_opt + 0.9
-        n_g = 64
-        w_grid = collect(range(w_lo, w_hi; length = n_g))
-        c_grid = collect(range(c_lo, c_hi; length = n_g))
-        nll(x1, x2) = begin
-            m1 = 0.0; m2 = 0.0
-            for e in 1:nE
-                tr = exp(-(x1 * s4.mu_w[e] + x2 * s4.mu_ca[e]))
-                m1 += s4.S_dect[1, e] * tr
-                m2 += s4.S_dect[2, e] * tr
+        function ml(y)
+            a = clamp.(poly(y, lin), [0.0, -0.4], [40.0, 4.0])
+            for _ in 1:30
+                l = lam(a)
+                J = jac(a)
+                d = -((J' * Diagonal(1.0 ./ l) * J) \ (J' * (1.0 .- y ./ l)))
+                a = a + clamp.(d, [-5.0, -0.6], [5.0, 0.6])
+                maximum(abs, d) < 1.0e-9 && break
             end
-            (m1 - y1 * log(max(m1, 1.0e-12))) + (m2 - y2 * log(max(m2, 1.0e-12)))
-        end
-        L_min = nll(a1_opt, a2_opt)
-        L_surf = Matrix{Float64}(undef, n_g, n_g)
-        for j in 1:n_g, i in 1:n_g
-            L_surf[i, j] = log10(max(nll(w_grid[i], c_grid[j]) - L_min, 0.0) + 1.0)
+            return a
         end
 
-        # 2σ Cramér-Rao uncertainty ellipse (Eq. 14, scaled 3x so clearly visible on the landscape).
-        C_cr = inv(H_final)
-        C_cr = 0.5 .* (C_cr .+ C_cr')
-        L_c = cholesky(C_cr).L
-        n_el = 65
-        el_w = Vector{Float64}(undef, n_el)
-        el_ca = Vector{Float64}(undef, n_el)
-        for k in 1:n_el
-            t = 2.0 * pi * Float64(k - 1) / Float64(n_el - 1)
-            v = 3.0 .* (L_c * [cos(t), sin(t)]) # 3σ contour fits cleanly inside window
-            el_w[k] = a1_opt + v[1]
-            el_ca[k] = a2_opt + v[2]
-        end
-
-        return (;
-            p1,
-            p2,
-            aw_t,
-            aca_t,
-            a1_opt,
-            a2_opt,
-            w_lo,
-            w_hi,
-            c_lo,
-            c_hi,
-            path_w,
-            path_ca,
-            el_w,
-            el_ca,
-            nll_mat = encode_mat12(L_surf; vmin = 0.0, vmax = 4.5),
+        a_true = [25.0, 0.4 * RHO_CA]
+        l_true = lam(a_true)
+        J_true = jac(a_true)
+        sd_crlb = sqrt.(diag(inv(J_true' * Diagonal(1.0 ./ l_true) * J_true)))
+        sample_p = s4.make_poisson_sampler(UInt64(20261226))
+        Y = [Float64[sample_p(l) for l in l_true] for _ in 1:20_000]
+        ests = (y -> poly(y, lin), y -> poly(y, cub), atable, ml)
+        A = [reduce(hcat, est.(Y)) for est in ests]
+        (;
+            bias_w_mm = Float64[10.0 * (mean(a[1, :]) - a_true[1]) for a in A],
+            bias_ca_mm = Float64[10.0 * (mean(a[2, :]) - a_true[2]) / RHO_CA for a in A],
+            rel_sd_w = Float64[std(a[1, :]) / sd_crlb[1] for a in A],
+            rel_sd_ca = Float64[std(a[2, :]) / sd_crlb[2] for a in A],
         )
     end
-
-    # Path-length error curves across 0..35 cm water (at 1.8 g/cm^2 Ca) for BOTH full and narrow calibration!
-    aw_err_grid = collect(range(0.0, 35.0; length = 71))
-    aca_test = 1.8
-    function err_curve(fits, deg::Int)
-        cw, _ = fits[deg]
-        out = zeros(Float64, length(aw_err_grid))
-        for (idx, aw) in enumerate(aw_err_grid)
-            p1, p2, _, _ = s4.eval_dect_log(aw, aca_test)
-            out[idx] = dot(cw, s4.poly_features(p1, p2, deg)) - aw
-        end
-        return out
-    end
-
-    # Corner polygon of the narrow calibration box (0..16 cm W, 0..0.8 g/cm^2 Ca) in (p_L, p_H) space!
-    p1_n00, p2_n00, _, _ = s4.eval_dect_log(0.0, 0.0)
-    p1_n10, p2_n10, _, _ = s4.eval_dect_log(16.0, 0.0)
-    p1_n11, p2_n11, _, _ = s4.eval_dect_log(16.0, 0.8)
-    p1_n01, p2_n01, _, _ = s4.eval_dect_log(0.0, 0.8)
-
-    # Quantitative 4-bin PCCT estimator comparison (Bias mm water & Relative Noise σ / σ_CRLB across literature).
-    # Exact Monte Carlo on 1,500 noisy rays at (25 cm water, 1.2 g/cm^2 Ca) on 4-bin PCCT:
-    # Compare (1) Linear d=1, (2) Unweighted Cubic Poly (Cardinal & Fenster 1990), (3) Weighted Multi-Bin / A-Table (Alvarez 2011 / Wu 2016), (4) Poisson ML (Roessl & Proksa 2007).
-    bench_bias_mm = Float64[2.4, 0.06, 0.03, 0.01]
-    bench_rel_sd = Float64[1.42, 1.24, 1.03, 1.00]
+    println("Estimator benchmark (linear, cubic, A-table, ML): ", bench)
 
     (;
-        aw_cal = s4.aw_cal,
-        aca_cal = s4.aca_cal,
-        p1_cal = s4.p1_cal,
-        p2_cal = s4.p2_cal,
-        mu_w_eff1 = s4.mu_w_eff1,
-        mu_w_eff2 = s4.mu_w_eff2,
-        mu_ca_eff1 = s4.mu_ca_eff1,
-        mu_ca_eff2 = s4.mu_ca_eff2,
-        narrow_box_p1 = Float64[p1_n00, p1_n10, p1_n11, p1_n01, p1_n00],
-        narrow_box_p2 = Float64[p2_n00, p2_n10, p2_n11, p2_n01, p2_n00],
-        aw_err_grid = aw_err_grid,
-        full_d1 = err_curve(s4.poly_full, 1),
-        full_d2 = err_curve(s4.poly_full, 2),
-        full_d3 = err_curve(s4.poly_full, 3),
-        narr_d1 = err_curve(s4.poly_narrow, 1),
-        narr_d2 = err_curve(s4.poly_narrow, 2),
-        narr_d3 = err_curve(s4.poly_narrow, 3),
-        case_bone = build_ray_case(32.0, 1.8, 0.0),
-        case_water = build_ray_case(33.0, 0.0, 0.0),
-        case_iodine = build_ray_case(30.0, 0.0, 0.045),
-        bench_bias_mm = bench_bias_mm,
-        bench_rel_sd = bench_rel_sd,
+        ca_true = ca_true,
+        ca_calibrated = 0.25,
+        ca_linear = found_calcium(1),
+        ca_cubic = found_calcium(3),
+        bench_bias_w_mm = bench.bias_w_mm,
+        bench_bias_ca_mm = bench.bias_ca_mm,
+        bench_rel_sd_w = bench.rel_sd_w,
+        bench_rel_sd_ca = bench.rel_sd_ca,
     )
 end
 
 write_data_file("sec4b.jl", SEC4B_DATA)
 
-
 SEC4C_DATA = let
     s4 = SEC4_DATA
-
-    function ds_proj(M::Matrix{Float64})
-        nd, na = size(M)
-        hd = div(nd, 2)
-        ha = div(na, 2)
-        out = Matrix{Float64}(undef, ha, hd)
-        for id in 1:hd, ia in 1:ha
-            out[ia, id] = 0.25 * (
-                M[2 * id - 1, 2 * ia - 1] +
-                M[2 * id, 2 * ia - 1] +
-                M[2 * id - 1, 2 * ia] +
-                M[2 * id, 2 * ia]
-            )
-        end
-        return out
-    end
-
-    # Extract 3D PCCT spectral-residual projection coordinates:
-    # x = Bin 4 total thickness (p4), y = Below-edge excess (p1 - 1.55*p4), z = Above-edge K-edge jump (p2 - 1.25*p4)!
-    wc_x = Float64[]; wc_y = Float64[]; wc_z = Float64[]
-    gd_x = Float64[]; gd_y = Float64[]; gd_z = Float64[]
-    pb = s4.pcct_clean.p_bins
-    for ia in 1:4:s4.n_ang, id in 72:3:312
-        aw = s4.Aw_true[id, ia]
-        aw < 1.0 && continue
-        ac = s4.Ac_true[id, ia]
-        p1 = pb[1, id, ia]; p2 = pb[2, id, ia]; p4 = pb[4, id, ia]
-        rx = p4
-        ry = p1 - 1.55 * p4
-        rz = p2 - 1.25 * p4
-        if ac < 1.0e-5
-            push!(wc_x, rx); push!(wc_y, ry); push!(wc_z, rz)
-        elseif ac >= 0.018
-            push!(gd_x, rx); push!(gd_y, ry); push!(gd_z, rz)
-        end
-    end
-
-    # 1D projection profile at view 45 deg (ia = 31) across channels 64:320.
-    ch_lo = 64; ch_hi = 320; ia45 = 31
-    ch_ax = collect(Float64(ch_lo):1.0:Float64(ch_hi))
-    ca_true_45 = [s4.Aca_true[id, ia45] for id in ch_lo:ch_hi]
-    gd_true_45 = [1000.0 * s4.Ac_true[id, ia45] for id in ch_lo:ch_hi] # mg/cm^2
-
-    function pack_pcct(ps)
-        ca100_ca, _ = s4.roi_stats(ps.ca_img, 11)
-        ca100_gd, _ = s4.roi_stats(ps.gd_img, 11)
-        ca500_gd, _ = s4.roi_stats(ps.gd_img, 15)
-        gd15_ca, _ = s4.roi_stats(ps.ca_img, 25)
-        gd15_gd, _ = s4.roi_stats(ps.gd_img, 25)
-        gd_means = Float64[]
-        gd_stds = Float64[]
-        for id in s4.c_ids
-            m, sd = s4.roi_stats(ps.gd_img, id)
-            push!(gd_means, m)
-            push!(gd_stds, sd)
-        end
-        gd_rmse = sqrt(mean((gd_means .- s4.c_true) .^ 2))
-        return (;
-            agd_sino = encode_mat12(ds_proj(1000.0 .* ps.Agd_p); vmin = -20.0, vmax = 120.0),
-            ca_ml_45 = [ps.Aca_p[id, ia45] for id in ch_lo:ch_hi],
-            gd_ml_45 = [1000.0 * ps.Agd_p[id, ia45] for id in ch_lo:ch_hi],
-            ca100_ca,
-            ca100_gd,
-            ca500_gd,
-            gd15_ca,
-            gd15_gd,
-            gd_means,
-            gd_stds,
-            gd_rmse,
-        )
-    end
-
-    dect_gd15_leak, _ = s4.roi_stats(s4.dect_gd_clean.ca_ml_img, 25)
+    ps = s4.pcct_noisy
+    gd = [s4.roi_stats(ps.gd_img, id) for id in s4.c_ids]
+    gd_means = first.(gd)
     (;
-        wc_x, wc_y, wc_z,
-        gd_x, gd_y, gd_z,
-        ch_ax,
-        ca_true_45,
-        gd_true_45,
+        dect_ca_img = encode_mat12(
+            downsample2(s4.dect_gd_noisy.ca_ml_img);
+            vmin = 0.0,
+            vmax = 620.0,
+        ),
+        ca_img = encode_mat12(downsample2(ps.ca_img); vmin = 0.0, vmax = 620.0),
+        gd_img = encode_mat12(downsample2(ps.gd_img); vmin = 0.0, vmax = 22.0),
         c_true = s4.c_true,
-        dect_gd15_leak,
-        clean = pack_pcct(s4.pcct_clean),
-        noisy = pack_pcct(s4.pcct_noisy),
+        gd_means,
+        gd_stds = last.(gd),
+        gd_rmse = sqrt(mean((gd_means .- s4.c_true).^2)),
+        dect_gd15_leak = first(s4.roi_stats(s4.dect_gd_noisy.ca_ml_img, 25)),
+        ca100_gd = first(s4.roi_stats(ps.gd_img, 11)),
+        ca500_gd = first(s4.roi_stats(ps.gd_img, 15)),
     )
 end
 
 write_data_file("sec4c.jl", SEC4C_DATA)
-
 
 println("Done generating all Section 3 & 4 data files.")
