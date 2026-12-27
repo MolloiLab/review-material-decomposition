@@ -6,8 +6,8 @@
 # about, a patient who moved between the readings, more material than expected, and a new scanner setting that is known. Four
 # more scans are only reported as numbers: readings from different rays, scattered photons, photons that the detector misses, and
 # a patient who moves during the scan. The methods are those of Sections 4 to 8. The result
-# is written to data/comparison.jl, which the notebook reads. With another number as the first argument, the noise is different
-# and no file is written.
+# is written to data/comparison.jl, which the notebook reads. With one or more numbers as arguments, every scan is repeated with other
+# noise for each number, and only the averages and the ranges of the results are written, to data/comparison_repeats.jl.
 
 include(joinpath(@__DIR__, "one_step.jl"))
 include(joinpath(@__DIR__, "small_network.jl"))
@@ -300,8 +300,8 @@ function solve_all(scan, seed)
         one_energy(im, V),
     )
 end
-const SEED = parse(Int, get(ARGS, 1, "20261227"))
-const RESULTS = map(scan -> solve_all(scan, SEED), SCANS)
+const SEEDS = isempty(ARGS) ? [20261227] : parse.(Int, ARGS)
+const RESULTS = map(scan -> solve_all(scan, SEEDS[1]), SCANS)
 # The average error of the contrast over the voxels at the edge of the iodine rod.
 const EDGE = [
     I
@@ -332,6 +332,31 @@ for (name, rows) in pairs(TABLE), (method, r) in zip(METHODS, rows)
     println(rpad(name, 15), rpad(method, 13), r)
 end
 println(round(time() - START; digits = 1), " s")
+
+# The same scans with other noise. For each scan, method, and result: the lowest, the average, and the highest value of all repeats.
+if !isempty(ARGS)
+    tables = [TABLE]
+    for seed in SEEDS[2:end]
+        push!(tables, map(scan -> map(F -> report(F, scan), solve_all(scan, seed)), SCANS))
+        println("noise ", seed, ": ", round(time() - START; digits = 1), " s")
+    end
+    fields = (:contrast, :false_calcium, :calcium, :false_contrast, :fat, :false_fat, :edge)
+    range_of(scan, n, x) = (
+        v = [first(t[scan][n][x]) for t in tables];
+        round.((minimum(v), sum(v) / length(v), maximum(v)); digits = 4)
+    )
+    repeats = NamedTuple{keys(SCANS)}(map(
+        scan -> ntuple(n -> NamedTuple{fields}(map(x -> range_of(scan, n, x), fields)), 5),
+        keys(SCANS),
+    ))
+    open(joinpath(ROOT, "data", "comparison_repeats.jl"), "w") do io
+        println(
+            io,
+            "# Written by scripts/generate_comparison.jl. Do not edit by hand. Lowest, average, and highest value.",
+        )
+        println(io, "(; repeats = ", length(SEEDS), ", table = ", repeats, ")")
+    end
+end
 
 # --- write the file. Two characters from 0 to 1 for each voxel, for contrast and calcium --------------------------------------
 if isempty(ARGS)

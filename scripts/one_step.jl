@@ -263,3 +263,27 @@ function one_step(
     end
     return maps, costs
 end
+
+# The complete cost of Eq. (18) for the maps `F`: the agreement with the photon counts of all rays, and the agreement with the neighbors.
+function complete_cost(F, A, Y, S, M, W, beta, s::Scan, g::Grid)
+    counts = zeros(s.n_v)
+    @threads for i in 1:s.n_v
+        for k in 1:2, c in 1:s.n_c
+            lam = sum(
+                expected(F, A[i, k], s.n_thin * (c - 1) + q, S[k], M)[1]
+                for q in 1:s.n_thin
+            ) /
+                s.n_thin
+            counts[i] += lam - Y[c, i, k] * log(lam)
+        end
+    end
+    neighbors = 0.0
+    for v in axes(F, 2), h in 1:2
+        i, j = mod(v - 1, g.nx) + 1, div(v - 1, g.nx) + 1
+        w = W[i, j, h]
+        w > 0.0 || continue
+        u = v + (h == 1 ? 1 : g.nx)
+        neighbors += w * sum(abs2(F[m, v] - F[m, u]) for m in 1:5)
+    end
+    return (counts = sum(counts), neighbors = beta * neighbors)
+end

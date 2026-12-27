@@ -256,3 +256,65 @@ println(
     round(filesize(joinpath(ROOT, "data", "one_step.jl")) / 1024),
     " KB",
 )
+
+# --- Did 40 rounds reach the end? Both starts are continued for ten times as many rounds, and the complete cost of Eq. (18) is compared.
+const LONG = 400
+function continued(F0)
+    maps, _ = one_step(
+        split_voxels(F0, FINE),
+        A,
+        Y,
+        S,
+        M,
+        weights(FINE),
+        LIST,
+        BETA,
+        SCAN,
+        grid(FINE);
+        n_round = LONG,
+        n_part = 12,
+        keep = [N_ROUND, LONG],
+    )
+    return map(maps[2:3]) do F
+        c = complete_cost(F, A, Y, S, M, weights(FINE), BETA, SCAN, grid(FINE))
+        D = display_maps(F)
+        inside(x, y) = [
+            I
+            for I in CartesianIndices((N_G, N_G))
+            if hypot(voxel_cm(I[1]) - x, voxel_cm(I[2]) - y) < 1.1
+        ]
+        mean_sd(m, x, y) = (
+            v = D[inside(x, y), m];
+            a = sum(v) / length(v);
+            (round(a; digits = 4), round(sqrt(sum(abs2, v .- a) / length(v)); digits = 4))
+        )
+        (;
+            counts = c.counts,
+            neighbors = c.neighbors,
+            calcium = mean_sd(5, 2.5375, 0.0),
+            contrast = mean_sd(4, -2.5375, 0.0),
+            fat = mean_sd(2, 0.0, 3.0),
+        )
+    end
+end
+long = (list = continued(start_maps()), water = continued(water_start()))
+low = minimum(r.counts + r.neighbors for runs in long for r in runs)
+open(joinpath(ROOT, "data", "one_step_long.jl"), "w") do io
+    println(
+        io,
+        "# Written by scripts/generate_one_step.jl. `cost`: Eq. (18), compared with the lowest one.",
+    )
+    println(io, "(rounds = ", (N_ROUND, LONG), ",")
+    for (name, runs) in pairs(long)
+        rows = map(
+            r -> (; cost = round(
+                r.counts + r.neighbors - low;
+                digits = 1,
+            ), r.calcium, r.contrast, r.fat),
+            runs,
+        )
+        println(io, name, " = ", Tuple(rows), ",")
+        println(name, " ", rows)
+    end
+    println(io, ")")
+end
