@@ -5,10 +5,11 @@
   --paper: #ffffff;
   --link: #0f5c8c;
   --shade: #f4f6f8;
+  --header: 3.5rem;
 }
 
 * { box-sizing: border-box; }
-html { color-scheme: light; scroll-padding-top: 5rem; }
+html { color-scheme: light; scroll-padding-top: calc(var(--header) + 1rem); }
 body {
   margin: 0;
   background: var(--paper);
@@ -18,23 +19,62 @@ body {
 a { color: var(--link); }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 
-.site { min-height: 100vh; display: flex; flex-direction: column; }
+/* A page fades into the next one, and the header and the list of chapters stay in place. */
+@view-transition { navigation: auto; }
+.site-header { view-transition-name: header; }
+.chapters { view-transition-name: chapters; }
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+
 .site-header {
   position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
-  padding: 0.8rem max(1rem, calc((100vw - 1320px) / 2));
+  display: flex; align-items: center; gap: 1rem;
+  height: var(--header); padding: 0 1.5rem;
   background: var(--paper);
   border-bottom: 1px solid var(--line);
 }
 .site-name { color: var(--ink); font-weight: 700; text-decoration: none; }
-.site-header nav { display: flex; gap: 1.25rem; }
-.site-header nav a { text-decoration: none; }
-.site-header a:hover { text-decoration: underline; }
-#page-content { flex: 1; width: 100%; max-width: 1352px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
-.site-footer { border-top: 1px solid var(--line); padding: 1.25rem 1rem; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
+.site-header nav { display: flex; align-self: stretch; gap: 1.5rem; margin-left: auto; }
+.tab { display: flex; align-items: center; border-block: 3px solid transparent; color: var(--ink-soft); text-decoration: none; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 600; }
+.menu-button { display: none; padding: 0.3rem 0.7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
+.site-footer { margin-top: 3rem; padding-top: 1.25rem; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
 .site-footer p { margin: 0; }
 
-.home { max-width: 780px; margin: 2rem auto 0; }
+/* The reader: the chapters on the left, and one chapter or the whole notebook next to them. */
+.reader { display: grid; grid-template-columns: 290px minmax(0, 1fr); align-items: start; }
+.reader > main { width: 100%; max-width: 948px; min-height: calc(100vh - var(--header)); margin: 0 auto; padding: 0.5rem 1.5rem 2rem; }
+.chapters {
+  position: sticky; top: var(--header);
+  height: calc(100vh - var(--header)); padding: 1.25rem 0.75rem 2rem; overflow-y: auto; overscroll-behavior: contain;
+  border-right: 1px solid var(--line); background: var(--paper);
+  font-size: 0.95rem; line-height: 1.4;
+}
+.chapters ol { list-style: none; margin: 0; padding: 0; }
+.chapters a { display: block; border-radius: 5px; color: var(--ink-soft); text-decoration: none; }
+.chapters a:hover { background: var(--shade); color: var(--ink); }
+.chapter-name { padding: 0.42rem 0.6rem; }
+.chapter-number { display: inline-block; width: 1.75rem; font-variant-numeric: tabular-nums; }
+.chapter.open > .chapter-name { color: var(--ink); font-weight: 700; }
+.chapter > ol { display: none; margin: 0.1rem 0 0.7rem 1.05rem; border-left: 1px solid var(--line); }
+.chapter.open > ol { display: block; }
+.chapter > ol a { margin-left: -1px; padding: 0.3rem 0.6rem 0.3rem 1.2rem; border-left: 2px solid transparent; border-radius: 0 5px 5px 0; font-size: 0.87rem; }
+.chapter > ol a.here { border-left-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+@media (max-width: 1000px) {
+  .menu-button { display: block; }
+  .site-header { padding: 0 1rem; }
+  .site-header nav { gap: 1rem; }
+  .view-chapters .site-name, .view-notebook .site-name { display: none; }
+  .view-home .site-name { font-size: 0.95rem; line-height: 1.2; }
+  .reader { display: block; }
+  .reader > main { padding-inline: 1rem; }
+  .chapters { display: none; position: fixed; inset: var(--header) 0 0; z-index: 30; height: auto; border: 0; font-size: 1.05rem; }
+  .menu-open .chapters { display: block; }
+  .menu-open { overflow: hidden; }
+}
+
+.home { max-width: 812px; margin: 0 auto; padding: 3.5rem 1rem 3rem; }
 .home h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
 .lead { margin: 0 0 1.5rem; font-size: 1.2rem; color: var(--ink-soft); }
 .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 2.5rem; }
@@ -49,11 +89,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-
 .contents-title { display: block; font-weight: 650; }
 .contents-text { display: block; color: var(--ink-soft); font-size: 0.97rem; }
 
-.turns { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
-.turn { max-width: 48%; text-decoration: none; font-weight: 600; }
-.turn:hover { text-decoration: underline; }
-.turn-next { margin-left: auto; text-align: right; }
-.turn-word { display: block; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+.turns { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; }
+.turn { padding: 0.9rem 1.1rem; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font-weight: 600; line-height: 1.35; text-decoration: none; }
+.turn:hover { border-color: var(--ink); background: var(--shade); }
+.turn-next { text-align: right; }
+.turn-word { display: block; margin-bottom: 0.15rem; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+@media (max-width: 600px) { .turns { grid-template-columns: 1fr; } .turn-next { order: -1; } .turns > span { display: none; } }
 
 /* The notebook, exported by Snapshot.jl, takes its colors from these names. */
 .therapy-snapshot-notebook {
@@ -70,11 +111,16 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-
   --color-success: #15803d;
   --color-warning: #b45309;
   --color-error: #b91c1c;
-  --snapshot-toc-top: 5rem;
 }
 .therapy-snapshot-notebook pluto-output { font-family: inherit !important; font-size: 17px !important; line-height: 1.65; }
 .therapy-snapshot-notebook pluto-output :is(h1, h2, h3) { font-family: inherit !important; line-height: 1.25; }
-.lazy-figure { display: grid; place-items: center; width: 100%; background: var(--shade); }
+.therapy-snapshot-notebook pluto-output :is(h1, h2, h3)[id] { scroll-margin-top: 0; }
+.therapy-snapshot-notebook pluto-output :is(td, th) { font-family: inherit !important; font-size: 15px !important; line-height: 1.5; }
+.therapy-snapshot-notebook pluto-output .admonition-title { font-family: inherit !important; }
+
+/* The empty box is as high as the animation and its timeline, so the text does not move when the animation arrives. */
+.lazy-figure { box-sizing: content-box; display: grid; place-items: center; padding-bottom: 37px; background: var(--shade); }
+.looping-figure:not(.lazy-figure) { aspect-ratio: auto !important; }
 .lazy-note { color: var(--ink-soft); }
 
 /* Browsers without the CSS rule @scope do not apply the notebook's own style sheet, so wide output scrolls here. */

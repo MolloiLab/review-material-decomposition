@@ -24,7 +24,6 @@ app = App(;
     title = "Material Decomposition in Computed Tomography",
     output_dir = "dist",
     base_path = ENV["SITE_BASE"],
-    layout = :Layout,
     tailwind = false,
     dark_mode = false,
     view_transitions = false,
@@ -34,23 +33,24 @@ app = App(;
     <link rel="stylesheet" href="$(KATEX)/katex.min.css" crossorigin="anonymous">
     <script defer src="$(KATEX)/katex.min.js" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="$(ENV["SITE_BASE"])/assets/site.css">
-    <script defer src="$(ENV["SITE_BASE"])/assets/figures.js"></script>
+    <script defer src="$(ENV["SITE_BASE"])/assets/site.js"></script>
     """,
 )
 
 Therapy.load_app!(app)
 
-# One page for each section of the notebook.
+# One page for each chapter, and one for the whole notebook.
 let host = isdefined(Main, :TherapyApp) ? Main.TherapyApp : Main
-    for (k, section) in enumerate(host.SECTIONS)
+    for (k, chapter) in enumerate(host.CHAPTERS)
         push!(
             app.routes,
-            "/$(section.slug)/" => () -> Base.invokelatest(host.SectionPage, k),
+            "/$(chapter.slug)/" => () -> Base.invokelatest(host.ChapterPage, k),
         )
     end
+    push!(app.routes, "/notebook/" => () -> Base.invokelatest(host.NotebookPage))
 end
 
 Therapy.staticfiles(app, joinpath(@__DIR__, "assets"), "assets")
-Therapy.staticfiles(app, joinpath(@__DIR__, "notebook", "figures"), "notebook/figures")
+Therapy.staticfiles(app, joinpath(@__DIR__, "notebook", "figures"), "figures")
 
 Therapy.run(app)

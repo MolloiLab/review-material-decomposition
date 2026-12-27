@@ -1,10 +1,11 @@
-# Export material_decomposition.jl for the website: one HTML fragment per section and one file per animation.
+# Export material_decomposition.jl for the website: one HTML fragment per chapter, one of the whole notebook, and one file
+# per animation.
 #
 # Run from repo root:
 #   julia --project=snapshot-build snapshot-build/build_notebook.jl [out_dir]
 #
 # Snapshot.jl runs the notebook and renders its cells to HTML. The result is about 100 MB in one page, nearly all of it recorded
-# animations, so it is divided here. A section page holds the text, and docs/assets/figures.js loads each animation when
+# animations, so it is divided here. A page holds the text, and docs/assets/site.js loads each animation when
 # the reader gets close to it.
 
 const REPO_ROOT = normpath(joinpath(@__DIR__, ".."))
@@ -17,7 +18,7 @@ const OUT_DIR = length(ARGS) >= 1 ?
     abspath(ARGS[1]) :
     joinpath(REPO_ROOT, "docs", "notebook")
 
-# The address of each section page, in the order of the level-1 headings of the notebook.
+# The address of each chapter, in the order of the level-1 headings of the notebook.
 const SLUGS = [
     "introduction",
     "literature",
@@ -67,45 +68,90 @@ function split_figure(cell::AbstractString, dir::AbstractString)
     return cell[1:prevind(cell, first(a))] * box * cell[first(b):end]
 end
 
-function write_sections(html::AbstractString)
+# The website has its own list of chapters, so the table of contents of the notebook is left out.
+function without_contents(head::AbstractString)
+    a = findfirst("<nav class=\"plutoui-toc", head)
+    b = a === nothing ? nothing : findnext("</script>", head, last(a))
+    (b === nothing || !occursin("<div class=\"snap-toc-layout\">", head)) &&
+        error(
+            "the table of contents of the export has a new layout, so snapshot-build/build_notebook.jl has to be adapted",
+        )
+    kept = head[1:prevind(head, first(a))] * head[nextind(head, last(b)):end]
+    return replace(
+        kept,
+        "<div class=\"snap-toc-layout\">" => "<div>",
+        " data-has-toc=\"1\"" => "",
+    )
+end
+
+headings(html, level) = [
+    (m[1], m[2])
+    for m in eachmatch(Regex("<h$level id=\"([^\"]*)\">(.*?)</h$level>", "s"), html)
+]
+
+is_code(cell) = occursin("<pre class=\"pl-code\">", cell)
+
+function write_pages(html::AbstractString)
     rm(OUT_DIR; force = true, recursive = true)
     figures = mkpath(joinpath(OUT_DIR, "figures"))
-    cell_tag = "<div class=\"pl-cell\">"
-    starts = [first(r) for r in findall(cell_tag, html)]
+    starts = [first(r) for r in findall("<div class=\"pl-cell\">", html)]
     stop = findlast("</div>\n</div>\n</div>", html)
     stop === nothing && error("the end of the cells was not found")
-    head = html[1:prevind(html, starts[1])]
+    head = without_contents(html[1:prevind(html, starts[1])])
     # The last cell ends before the two closing tags of the cell list and of the page layout.
     last_end = first(stop) + ncodeunits("</div>\n")
     tail = html[last_end:end]
-    ends = [starts[2:end]; last_end]
-    sections = Vector{Vector{String}}()
-    titles = String[]
-    for (a, b) in zip(starts, ends)
-        cell = html[a:prevind(html, b)]
-        heads = [m[1] for m in eachmatch(r"<h1[^>]*>(.*?)</h1>"s, cell)]
-        # The first cell has the title of the notebook and the title of Section 1.
-        if !isempty(heads)
-            push!(sections, String[])
-            push!(titles, replace(last(heads), "&#58;" => ":"))
-        end
-        push!(last(sections), split_figure(cell, figures))
-    end
-    length(sections) == length(SLUGS) ||
-        error(
-            "the notebook has $(length(sections)) level-1 headings, but $(length(SLUGS)) addresses are listed",
-        )
-    for (slug, cells) in zip(SLUGS, sections)
-        write(joinpath(OUT_DIR, slug * ".fragment.html"), head * join(cells) * tail)
-    end
-    write(
-        joinpath(OUT_DIR, "sections.tsv"),
-        join(("$s\t$t\n" for (s, t) in zip(SLUGS, titles))),
+    cells = [
+        split_figure(html[a:prevind(html, b)], figures)
+        for (a, b) in zip(starts, [starts[2:end]; last_end])
+    ]
+    page(name, parts) = write(
+        joinpath(OUT_DIR, name * ".fragment.html"),
+        head * join(parts) * tail,
     )
+    page("notebook", cells)
+
+    # A chapter starts at each level-1 heading. The first cell has the title of the notebook before that of Section 1.
+    chapters = Vector{Vector{String}}()
+    titles = Tuple{String, String}[]
+    for cell in cells
+        h1 = headings(cell, 1)
+        if !isempty(h1)
+            push!(chapters, String[])
+            push!(titles, last(h1))
+            if length(h1) > 1
+                a = first(findfirst("<h1", cell))
+                b = first(findlast("<h1", cell))
+                cell = cell[1:prevind(cell, a)] * cell[b:end]
+            end
+        end
+        push!(last(chapters), cell)
+    end
+    length(chapters) == length(SLUGS) ||
+        error(
+            "the notebook has $(length(chapters)) level-1 headings, but $(length(SLUGS)) addresses are listed",
+        )
+    # Code between two chapters is shown with the other code in the appendix.
+    for k in 1:(length(chapters) - 1)
+        append!(last(chapters), filter(is_code, chapters[k]))
+        filter!(!is_code, chapters[k])
+    end
+
+    # Lines of `chapters.tsv`: address, level, id, and title of a heading. A chapter without level-2 headings lists level 3.
+    open(joinpath(OUT_DIR, "chapters.tsv"), "w") do io
+        for (slug, parts, (id, title)) in zip(SLUGS, chapters, titles)
+            page(slug, parts)
+            println(io, join((slug, 1, id, title), '\t'))
+            h2 = headings(join(parts), 2)
+            for (i, s) in (isempty(h2) ? headings(join(parts), 3) : h2)
+                println(io, join((slug, 2, i, s), '\t'))
+            end
+        end
+    end
     println(
-        "$(length(SLUGS)) sections and $(length(readdir(figures))) animations in $(OUT_DIR)",
+        "$(length(SLUGS)) chapters and $(length(readdir(figures))) animations in $(OUT_DIR)",
     )
     return nothing
 end
 
-write_sections(export_fragment())
+write_pages(export_fragment())
