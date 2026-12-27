@@ -1,5 +1,6 @@
 # One-step decomposition of Section 6, after Long and Fessler (2014): the maps of all materials are found directly from the
-# photon counts of all rays. Used by generate_one_step.jl.
+# photon counts of all rays. Used by generate_one_step.jl, generate_one_step_chest.jl,
+# and generate_learning.jl.
 #
 # Materials are numbered as in the notebook: 1 air, 2 fat, 3 water (or soft tissue), 4 contrast, 5 calcium. Air attenuates
 # nothing, so only materials 2 to 5 appear in the counts.
@@ -188,8 +189,24 @@ end
 
 # The maps after every round, starting from `F0` (material, voxel). One round uses all angles once, in `n_part` parts. `W` holds
 # the weights between each voxel and its right (1) and upper (2) neighbor. Every update adds a part of the last step, which
-# saves rounds (Nesterov's method). `keep` lists the rounds to return.
-function one_step(F0, A, Y, S, M, W, list, beta, s::Scan, g::Grid; n_round, n_part, keep)
+# saves rounds (Nesterov's method). `keep` lists the rounds to return. With `target`, every voxel is also pulled toward these maps
+# with the strength beta (Eq. 23).
+function one_step(
+    F0,
+    A,
+    Y,
+    S,
+    M,
+    W,
+    list,
+    beta,
+    s::Scan,
+    g::Grid;
+    n_round,
+    n_part,
+    keep,
+    target = nothing,
+)
     F, Z = copy(F0), copy(F0)
     G, H = zeros(size(F)), zeros(10, size(F, 2))
     speed = 1.0
@@ -220,6 +237,12 @@ function one_step(F0, A, Y, S, M, W, list, beta, s::Scan, g::Grid; n_round, n_pa
                     for m in 1:5
                         B[m, m] += 4.0 * beta * w
                         b[m] -= 2.0 * beta * w * (Z[m, v] - Z[m, u])
+                    end
+                end
+                if !isnothing(target)
+                    for m in 1:5
+                        B[m, m] += 2.0 * beta
+                        b[m] -= 2.0 * beta * (Z[m, v] - target[m, v])
                     end
                 end
                 for m in 1:5
