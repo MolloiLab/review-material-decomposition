@@ -2,6 +2,8 @@
 
 Open-source companion repository for the *Medical Physics* review paper on computed tomography (CT) material decomposition ([MolloiLab](https://github.com/MolloiLab)).
 
+Read the animated notebook in the browser: **https://molloilab.github.io/review-material-decomposition/**
+
 ## Layout
 
 - `Project.toml` and `Manifest.toml` — Julia package environment activated explicitly by the notebook.
@@ -13,7 +15,17 @@ Open-source companion repository for the *Medical Physics* review paper on compu
 - `scripts/generate_comparison.jl` — five methods and ten scans of the same patient for Section 9 (six are shown as maps) (about 2 minutes on 12 threads), written to `data/comparison.jl`. The simulated training patients are in `scripts/random_patients.jl`.
 - `scripts/check_search.py` — tests the literature search of Section 2 with the reference lists of six papers of Sections 4 to 8 from OpenAlex, written to `results/literature_search_check.json`.
 - `paper/` — LaTeX manuscript source (`paper/main_clean.tex`) and generated figures (`paper/figures/`). Every figure is a frame of a notebook animation (`make_figures.jl`, then `make_figures.py`), every number of the example comes from the notebook (`make_values.jl`), and `make_mp.py --pdf` builds the PDFs.
+- `docs/` — the website, built with [Therapy.jl](https://github.com/GroupTherapyOrg/Therapy.jl). `snapshot-build/` exports the notebook for it with [Snapshot.jl](https://github.com/GroupTherapyOrg/Snapshot.jl).
 - `fatou.jl` and `fatou.toml` — Fatou formatting and linting setup for standalone Julia files and Pluto notebook cells.
+
+## Website
+
+GitHub Actions runs the notebook and publishes the website after every push to `main` that changes it (`.github/workflows/pages.yml`). To build it locally:
+
+```bash
+julia --project=snapshot-build snapshot-build/build_notebook.jl  # run and export the notebook (about 2 minutes)
+julia --project=docs docs/app.jl dev                             # preview in the browser
+```
 
 ## Formatting and Linting
 

@@ -2,7 +2,7 @@
 
 julia_version = "1.13.1"
 manifest_format = "2.1"
-project_hash = "989de2026ac46bfc390ace472e9b29c7b4e124fb"
+project_hash = "d7e02aed39a3a56500acdc451e58d2c5f20c281c"
 
 [[deps.AbstractPlutoDingetjes]]
 git-tree-sha1 = "e71ee7b4aa06b045259a7d6101e1cb45ad140bce"

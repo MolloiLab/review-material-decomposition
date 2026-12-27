@@ -1,0 +1,82 @@
+:root {
+  --ink: #17202a;
+  --ink-soft: #52606d;
+  --line: #d5dbe1;
+  --paper: #ffffff;
+  --link: #0f5c8c;
+  --shade: #f4f6f8;
+}
+
+* { box-sizing: border-box; }
+html { color-scheme: light; scroll-padding-top: 5rem; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--link); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+
+.site { min-height: 100vh; display: flex; flex-direction: column; }
+.site-header {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  padding: 0.8rem max(1rem, calc((100vw - 1320px) / 2));
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.site-name { color: var(--ink); font-weight: 700; text-decoration: none; }
+.site-header nav { display: flex; gap: 1.25rem; }
+.site-header nav a { text-decoration: none; }
+.site-header a:hover { text-decoration: underline; }
+#page-content { flex: 1; width: 100%; max-width: 1352px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.site-footer { border-top: 1px solid var(--line); padding: 1.25rem 1rem; text-align: center; color: var(--ink-soft); font-size: 0.9rem; }
+.site-footer p { margin: 0; }
+
+.home { max-width: 780px; margin: 2rem auto 0; }
+.home h1 { margin: 0 0 1rem; font-size: clamp(2rem, 5vw, 2.9rem); line-height: 1.12; letter-spacing: -0.02em; text-wrap: balance; }
+.lead { margin: 0 0 1.5rem; font-size: 1.2rem; color: var(--ink-soft); }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 0 0 2.5rem; }
+.button { padding: 0.55rem 1.15rem; border: 1px solid var(--ink); border-radius: 6px; background: var(--ink); color: #fff; font-weight: 600; text-decoration: none; }
+.button:hover { background: #33414e; }
+.button-plain { background: transparent; color: var(--ink); }
+.button-plain:hover { background: var(--shade); }
+.contents { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.contents li { border-bottom: 1px solid var(--line); }
+.contents a { display: block; padding: 0.85rem 0.5rem; color: var(--ink); text-decoration: none; }
+.contents a:hover { background: var(--shade); }
+.contents-title { display: block; font-weight: 650; }
+.contents-text { display: block; color: var(--ink-soft); font-size: 0.97rem; }
+
+.turns { display: flex; justify-content: space-between; gap: 1rem; margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
+.turn { max-width: 48%; text-decoration: none; font-weight: 600; }
+.turn:hover { text-decoration: underline; }
+.turn-next { margin-left: auto; text-align: right; }
+.turn-word { display: block; color: var(--ink-soft); font-size: 0.85rem; font-weight: 400; }
+
+/* The notebook, exported by Snapshot.jl, takes its colors from these names. */
+.therapy-snapshot-notebook {
+  --color-base-100: var(--paper);
+  --color-base-200: var(--shade);
+  --color-base-300: var(--line);
+  --color-base-content: var(--ink);
+  --color-primary: var(--link);
+  --color-primary-content: #ffffff;
+  --color-secondary: var(--link);
+  --color-accent: var(--link);
+  --color-neutral: var(--ink-soft);
+  --color-info: var(--link);
+  --color-success: #15803d;
+  --color-warning: #b45309;
+  --color-error: #b91c1c;
+  --snapshot-toc-top: 5rem;
+}
+.therapy-snapshot-notebook pluto-output { font-family: inherit !important; font-size: 17px !important; line-height: 1.65; }
+.therapy-snapshot-notebook pluto-output :is(h1, h2, h3) { font-family: inherit !important; line-height: 1.25; }
+.lazy-figure { display: grid; place-items: center; width: 100%; background: var(--shade); }
+.lazy-note { color: var(--ink-soft); }
+
+/* Browsers without the CSS rule @scope do not apply the notebook's own style sheet, so wide output scrolls here. */
+.therapy-snapshot-notebook pluto-output { overflow-x: auto; }
+.therapy-snapshot-notebook :is(pre, table) { max-width: 100%; overflow-x: auto; }

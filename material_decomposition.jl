@@ -78,14 +78,14 @@ In a single image, the reader can only guess where the plaque ends and the contr
 Modern CT material decomposition spans five decades of linked hardware and algorithmic advances.
 Alvarez and Macovski (1976) introduced material decomposition in the projection domain (before tomographic reconstruction into CT images) to separate dual-energy line integrals and account for beam hardening, followed by linear decomposition in the image domain (after tomographic reconstruction into CT images) (Brooks, 1977) and anti-correlated noise suppression across decomposed density maps (Kalender, Klotz, and Kostaridou, 1988).
 Scanner capabilities have since broadened from dual-energy CT (DECT, $K = 2$ spectra acquired through dual-source, rapid tube-voltage switching, dual-layer, or split-filter designs) to photon-counting CT (PCCT, $K \ge 2$ energy bins), supporting multi-material and K-edge separation of high-atomic-number contrast agents (Roessl and Proksa, 2007, Schlomka et al., 2008).
-Over the same period, decomposition estimators expanded from two-material calibration to constrained multi-material decomposition ($M > K$) using mass or volume conservation (Liu et al., 2009, Mendonça, Lamb, and Sahani, 2014), joint (one-step) statistical reconstruction combining decomposition and tomographic reconstruction directly from the projection data, at first for two single-energy beams (Sukovic and Clinthorne, 2000) and later with the full spectrum (Cai et al., 2013, Long and Fessler, 2014, Mechlem et al., 2018), multi-energy neural networks across projection-domain, image-domain, and physics-coupled formulations (Zhang et al., 2019, Zimmerman et al., 2020, Fang et al., 2021), and prior-driven single-energy CT (SECT, $K = 1$) estimation (Xue et al., 2021).
+Over the same period, decomposition estimators expanded from two-material calibration to constrained multi-material decomposition ($M > K$) using mass or volume conservation (Liu et al., 2009, Mendonça, Lamb, and Sahani, 2014), joint (one-step) statistical reconstruction combining decomposition and tomographic reconstruction directly from the projection data, at first for two single-energy beams (Sukovic and Clinthorne, 2000) and later with the full spectrum (Cai et al., 2013, Long and Fessler, 2014, Mechlem et al., 2018), multi-energy neural networks across projection-domain, image-domain, and physics-coupled formulations (Zhang et al., 2019, Zimmerman et al., 2020, Fang et al., 2021), and single-energy CT (SECT, $K = 1$) estimation, in which added information takes the place of the second reading in each of these approaches (Xue et al., 2021, Li et al., 2023, Chen et al., 2025, Liu et al., 2025).
 
 Existing consensus reports and surveys cover essential parts of this landscape.
 The American Association of Physicists in Medicine (AAPM) Task Group 291 report (McCollough et al., 2020) summarizes clinical multi-energy CT principles and quality-assurance practice, and recent reviews catalog learning-based spectral reconstruction (Bousse et al., 2024).
 Across the broader methodological literature, however, papers adopt different material parameterizations, such as line-integral thicknesses, mass densities, mass fractions, and volume fractions, and evaluate estimators on different phantoms, noise levels, and scanner geometries.
-Directly comparing bias, noise amplification, beam-hardening behavior, and failure modes across projection-domain, image-domain, joint (one-step), learning-based, and single-energy families therefore remains difficult.
+Directly comparing bias, noise amplification, beam-hardening behavior, and failure modes across projection-domain, image-domain, joint (one-step), and learning-based families, with one or more energies, therefore remains difficult.
 
-This companion notebook pairs a reproducible scoping review of the CT material decomposition literature (Section 2) with one unified physical formulation (Section 3) and executable worked demonstrations across all five decomposition families (Sections 4 through 8).
+This companion notebook pairs a reproducible scoping review of the CT material decomposition literature (Section 2) with one unified physical formulation (Section 3) and executable worked demonstrations of the four decomposition families (Sections 4 through 7) and of single-energy CT, an input that each of the four families can use (Section 8).
 Using material volume fractions as the shared core links naturally to projection-domain path lengths, basis mass densities, and the volume-conservation constraints that are often used when the number of target materials $M$ exceeds the number of spectral measurements $K$.
 Every simulation, table, and animation is produced from open Julia code.
 
@@ -101,7 +101,7 @@ One simplified patient, a water disk with a calcium rod, runs through Sections 3
 | **Section 5** | Image-Domain Decomposition: Rebuild First, Then Solve Each Voxel | From two CT images to two, three, and many materials per voxel, and an iterative solution that reduces the noise |
 | **Section 6** | Joint (One-Step) Material Decomposition | From the photon counts of all rays directly to all maps: guess, predict, compare, and correct, also when no ray is measured twice |
 | **Section 7** | Learning-Based Multi-Energy Material Decomposition | What a network is, how it learns to solve rays, images, or a whole scan from examples, and what happens when a material was missing from the examples |
-| **Section 8** | Single-Energy Material Decomposition | What one CT number per voxel can and cannot say, and which assumptions or examples replace the second energy |
+| **Section 8** | Single-Energy Material Decomposition | One reading in each of the four families, and which information takes the place of the second reading |
 | **Section 9** | Cross-Family Comparison, Clinical Translation, and Discussion | Five methods and six scans of the same patient, the plaque in the chest, which method fits which question, and what changes in a real clinic |
 | **Section 10** | Conclusion | The whole path in three equations and one table |
 """
@@ -110,7 +110,7 @@ One simplified patient, a water disk with a calcium rod, runs through Sections 3
 md"""
 ### Animation 1.2: Where Each Family Solves for the Materials
 
-The patient is drawn in natural tissue colors, because real tissue is more than a few materials. The scanner measures photon counts, and every method in this review estimates material maps from them. The families differ in the route. The maps in the animation are the results of Sections 4 to 8 for the chest.
+The patient is drawn in natural tissue colors, because real tissue is more than a few materials. The scanner measures photon counts, and every method in this review estimates material maps from them. The four families differ in the route. Single-energy CT is not a fifth route. It is one reading in place of two, and each route can use it if other information is added. The maps in the animation are the results of Sections 4 to 8 for the chest.
 """
 
 # ╔═╡ d98203cb-6ebc-49e3-8a31-3c2284a6de98
@@ -570,7 +570,7 @@ md"""
 | **Fast voltage switching** | Nearly | Yes, after interpolation between neighboring angles |
 | **Dual-source** | No | Not directly. Common choices are solving the images (Section 5) or one step (Section 6) |
 | **Split filter** | No | Not directly. Common choices are solving the images (Section 5) or one step (Section 6) |
-| **Single-energy** | Only one reading | Not without extra assumptions (Section 8) |
+| **Single-energy** | Only one reading | With added information (Section 8) |
 
 The example in this section uses the 80 and 140 kVp spectra as if both followed the same line. A real dual-source scanner does not provide such data. The simulation also has no scatter and an ideal detector, so real errors are larger. Section 9.4 adds both.
 
@@ -1200,13 +1200,24 @@ md"""
 
 **Focus paper.** [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) find the fractions ``f_m`` of several materials from **one** kVp image.
 
-Most CT scans use one tube voltage, so this would be very useful. It is also the hardest case of this review. Step 3 of Animation 4.1 showed that one reading leaves a whole line of possible answers. Something else has to choose one point on this line. This section shows what can be chosen, when the choice is safe, and when it is not.
+Most CT scans use one tube voltage, so this would be very useful. **Single energy is an input, not a fifth family.** Methods of all four families have been adapted to one reading. Step 3 of Animation 4.1 showed that one reading leaves a whole line of possible answers, so each method adds information that picks one point on this line:
+
+| Family | What Takes the Place of the Second Reading | Published Example | Here |
+| :--- | :--- | :--- | :--- |
+| **Rays first** (Section 4) | The known thickness of the patient, or training with energy-resolved projections | [Liu et al. (2025)](https://doi.org/10.3390/s25195960) | 8.1 |
+| **Voxels first** (Section 5) | The sum rule, at most two materials per voxel, and neighbors | [Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503), [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | 8.1 and 8.2 |
+| **One step** (Section 6) | Materials that follow from the density, regions with known materials, or the change of the spectrum in the patient | [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314), [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789), [Wu et al. (2025)](https://doi.org/10.48550/arXiv.2505.08123) | 8.3 |
+| **Learning-based** (Section 7) | Training patients with dual-energy scans | [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128), [Li et al. (2023)](https://doi.org/10.1002/mp.16352) | 8.4 |
+
+This is not special to one energy. Sections 5 to 7 used the same kinds of information for a third material.
 
 **Example.** Our patient again, but only the scan at 80 kVp. The scan at 140 kVp is not used.
 
-## 8.1 One Number per Voxel (Eq. 24)
+## 8.1 One Number per Ray, One Number per Voxel (Eq. 24)
 
-Each voxel now has one CT number. The straight mixing model of Section 5 (Eq. 11) still holds: the CT number of a mixture is the sum of its parts. If a voxel contains only two materials ``a`` and ``b``, and the fractions add up to 1, its CT number lies on the line between them. The place on the line is the fraction:
+**One ray.** The central ray is 10.15 cm long in the patient. If this length is known, for example from the outline of the patient, water and calcium add up to 10.15 cm. This is a second line, like that of a second reading, and it gives 0.15 cm of calcium, the true value. The answer is as good as the added information. A length that is 1 mm too large gives 0.136 cm, and a ray through the iodine rod gives 0.25 cm of calcium, because the two materials have to be known, too (`KNOWN_THICKNESS` in the Appendix).
+
+**One voxel.** Each voxel now has one CT number. The straight mixing model of Section 5 (Eq. 11) still holds: the CT number of a mixture is the sum of its parts. If a voxel contains only two materials ``a`` and ``b``, and the fractions add up to 1, its CT number lies on the line between them. The place on the line is the fraction:
 
 ```math
 f_b = \frac{\mu - \mu_a}{\mu_b - \mu_a}, \qquad f_a = 1 - f_b \qquad \text{(Eq. 24)}
@@ -1244,19 +1255,21 @@ Our example uses the first guess of this method, the lever rule with the closest
 md"""
 **Without contrast agent, one energy works.** Only calcium makes a voxel of this patient brighter than water, so the pair is known. The result is 0.048, compared with a true value of 0.050.
 
-**With contrast agent, no list is right everywhere.** If contrast is allowed, the calcium rod becomes contrast. If it is not allowed, the iodine rod becomes calcium. A shorter list helps only when it is true for the patient.
+**With contrast agent, each list suits one of the two rods.** If contrast is allowed, the calcium rod becomes contrast. If it is not allowed, the iodine rod becomes calcium. A shorter list helps only when it is true for the patient.
 
 Xue et al. found the same limit with numbers. In a simulated phantom, two materials were separated well (95% correct volume) when their attenuations differed by at least 7.1%. In their tests with four and five materials, the correct volume was 98.8% and 95.6%, but the materials had fixed concentrations that were known before. The authors state that one energy cannot replace two, and that two materials with the same attenuation cannot be separated.
 
 ## 8.3 Two Patients, One Scan
 
-Sections 6 and 7 used the photon counts as a judge: predict the scan, and compare. Can the counts also tell the two answers of the calcium rod apart?
+Sections 6 and 7 used the photon counts as a judge: predict the scan, and compare. Can the counts also tell the two answers of the calcium rod apart? A one-step method for one energy uses this information.
 
 ### Animation 8.3: Nearly the Same Photons
 """
 
 # ╔═╡ ad0ac4b4-5e47-40d5-821f-d774d678c2be
 md"""
+The difference is small, so one-step methods for one energy often add information about the patient. [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314) let the density of a voxel decide its shares of water and bone, so each voxel has one unknown. [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789) divide the image into regions with at most two known materials and add the sum rule. In a measured phantom, the average iodine errors were at most 0.74 mg/mL with one scan and at most 0.47 mg/mL with two.
+
 ## 8.4 Learned Methods for One Energy
 
 If the image does not contain the answer, a learned method has to take it from its training patients. We trained the network of Section 7.3 with the 80 kVp image alone, three times. The three groups of training patients differ only in how often a bright rod was calcium.
@@ -1276,7 +1289,9 @@ This does not make learned methods useless. In a real patient, a voxel has a pla
 - [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128) train a network that turns an image at 140 kVp into images at 80 and 110 keV and then solve three materials per voxel, as in Eq. (13). The errors of the keV images were below 2% in tests with two patients. The authors do not expect the network to separate materials with nearly the same attenuation and structure.
 - [Wu et al. (2025)](https://doi.org/10.48550/arXiv.2505.08123), a preprint, find the maps and the spectrum together from the raw data of one scan, in one step and without training patients. The simulated patients had fat, muscle, bone, and air, but no contrast agent. The method uses the small effect of Section 8.3, so it needs an accurate model of the scan.
 
-An answer that comes from training patients is likely, not measured. It is least certain for the unusual patient, and disease is often unusual.
+- [Li et al. (2023)](https://doi.org/10.1002/mp.16352) train with dual-energy scans of the chest and also compare the maps with the measured projections. In 13 test patients, the median error of the iodine maps from 140 kVp images was 0.73 mg/mL compared with dual-energy CT. A second network marks possible errors.
+
+An answer that comes from training patients is an estimate that depends on these patients. It is less certain for a patient who differs from them. A check with the measured projections can reduce this risk.
 
 ## 8.5 In a Chest
 
@@ -1294,17 +1309,18 @@ At 80 kVp, the plaque has 354 HU and the blood 559 HU. With all materials in the
 | **Calcium, no contrast agent** | Often enough | Only calcium is bright if urate, fresh blood, and metal can be excluded, as in the usual coronary calcium score |
 | **Fat and soft tissue, no contrast agent** | Often enough for averages over a region | The two CT numbers differ, but the noise is large compared with the difference |
 | **Iodine, when a scan without contrast agent also exists** | Often enough | The difference between the two scans is the iodine, if the patient did not move and both scans use the same tube voltage and reconstruction |
-| **Calcium next to contrast agent** | Not enough when the CT numbers overlap | Two answers for one number (Animation 8.1) |
-| **Fat and contrast agent in the same voxel** | Not enough | Both effects can cancel |
+| **Calcium next to contrast agent** | Limited when the CT numbers overlap | Two answers for one number (Animation 8.1) |
+| **Fat and contrast agent in the same voxel** | Limited | Both effects can cancel |
 
-### All Five Families
+### The Four Families, With Two Readings and With One
 
-| | Section 4 | Section 5 | Section 6 | Section 7 | Section 8 |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Solves** | Each ray | Each voxel | All rays and voxels | A learned rule | Each voxel, one reading |
-| **Materials from the readings alone** | Two, and one more per K-edge | Two, and one more per K-edge | Two, and one more per K-edge | Two, and one more per K-edge | One |
-| **What supplies the others** | | Sum rule and list | Sum rule and list | Training examples | List or training examples |
-| **Typical failure** | Rays that differ between the readings, noise | Beam hardening, wrong list | Wrong spectrum, poor start | A patient unlike the training | Wrong material |
+| | Rays First (Section 4) | Voxels First (Section 5) | One Step (Section 6) | Learning-Based (Section 7) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Solves** | Each ray | Each voxel | All rays and voxels | A learned rule |
+| **Two readings separate** | Two materials, and one more per K-edge with enough bins | The same | The same | The same |
+| **What supplies the others** | | Sum rule and list | Sum rule and list | Training examples |
+| **With one reading, add** | Thickness or training examples | Sum rule and a short list | Density, regions, or change of the spectrum | Training examples |
+| **Typical reasons for errors** | Rays that differ between the readings, noise | Beam hardening, unsuitable list | Inexact spectrum, poor start | A patient unlike the training |
 
 ### The Papers of This Section
 
@@ -1318,14 +1334,14 @@ At 80 kVp, the plaque has 354 HU and the blood 559 HU. With all materials in the
 A further paper of this family: [Koike et al. (2024)](https://doi.org/10.1007/s11548-023-03058-y).
 
 !!! tip "Checkpoint"
-    One reading gives one number per voxel. The lever rule (Eq. 24) turns it into a fraction, if the two materials are known. Rules about the patient (Eq. 25) or training examples can choose the materials, but one image cannot confirm the choice. Without contrast agent, this is often good enough. **Next:** Section 9 compares all five families and asks which one fits which clinical question.
+    One reading gives one number per voxel. The lever rule (Eq. 24) turns it into a fraction, if the two materials are known. Rules about the patient (Eq. 25) or training examples can choose the materials, but one image cannot confirm the choice. Without contrast agent, this is often good enough. The same is true for rays, one-step methods, and networks: each can use one reading if the added information is right. **Next:** Section 9 compares the methods and asks which one fits which clinical question.
 """
 
 # ╔═╡ 17c20fac-2ce8-4659-b319-05db94a75db1
 md"""
 # 9. Comparison, Clinical Use, and Discussion
 
-Sections 4 to 8 solved the same equations in five ways, each with its own scan. This section puts the five methods side by side, first with our disk and then with the plaque in the chest. It then asks what changes in a real clinic: **which method fits which clinical question, and what must be checked before a map is trusted?**
+Sections 4 to 7 solved the same equations in four ways, and Section 8 used one reading in place of two. This section puts five methods side by side, one of each family and one for a single energy, first with our disk and then with the plaque in the chest. It then asks what changes in a real clinic: **which method fits which clinical question, and what must be checked before a map is trusted?**
 
 ## 9.1 One Patient, Five Methods, Six Scans
 
@@ -1342,7 +1358,7 @@ Both readings follow the same rays in these scans, so that all five methods can 
 | **Voxels first** | Image domain (Section 5) | 80 and 140 kVp images, then the same list with neighbors |
 | **One step** | One step (Section 6) | All maps from the photon counts, starting from the list on the kVp images |
 | **Network** | Learning-based (Section 7) | The image network of Section 7.3 on the kVp images |
-| **One energy** | Single-energy (Section 8) | The two-material rule of Section 8.2 on the 80 kVp image, with contrast agent and calcium both in the list |
+| **One energy** | Image domain with one reading (Section 8) | The two-material rule of Section 8.2 on the 80 kVp image, with contrast agent and calcium both in the list |
 
 ### Animation 9.1: Six Scans of the Same Patient
 """
@@ -1368,7 +1384,7 @@ The clinical question comes first. It decides whether a **difference** is enough
 | **Only the reconstructed images are available** | Voxels first (Section 5) | Needs no raw data, and the materials can be chosen after the scan | Materials in the list, beam hardening near bone and dense contrast agent |
 | **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses every photon and needs no shared rays | Spectrum, movement between readings, number of rounds |
 | **Many similar scans on one scanner, little computing time** | Network (Section 7) | Fast once trained, with little noise | Every setting and patient group that was not in the training |
-| **One energy, no contrast agent, one bright material** | One energy (Section 8) | Only one material is unknown | Whether a second bright material can be present |
+| **One energy, no contrast agent, one bright material** | Voxels first with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present |
 
 The families can also be combined. The one-step method of Section 6 started from the list of Section 5, and the last network of Section 7 learned a rule inside the one-step method.
 
@@ -1403,8 +1419,8 @@ These choices keep every number in this notebook open to inspection. A reader ca
 
 ## 9.7 Open Questions
 
-1. **A warning when the answer is uncertain.** In scan 6 the wrong map looked as clean as a correct one. Predicted photon counts (Eq. 3) can be compared with the measured ones, also after a network. A large difference would show that the map does not explain the scan.
-2. **Shared test data.** Most papers use their own phantoms and patients. Open raw data with known materials would allow a fair comparison of all five families.
+1. **A warning when the answer is uncertain.** In scan 6, the map of the network had an error that its low noise did not show. Predicted photon counts (Eq. 3) can be compared with the measured ones, also after a network. A large difference would show that the map does not explain the scan.
+2. **Shared test data.** Most papers use their own phantoms and patients. Open raw data with known materials would allow a fair comparison of all methods.
 3. **More than two readings.** Photon-counting scanners offer more energy bins. How well they separate a contrast agent with a K-edge at a clinical dose depends on the noise (Sections 4.4 and 4.5).
 4. **Studies that end with the patient.** Agreement of two scores is a first step. The next steps are decisions and outcomes.
 
@@ -1436,9 +1452,9 @@ They differ in the order of the steps and in what supplies the missing informati
 | **Voxels first** (Section 5) | Rebuild the images, then solve each voxel with the sum rule and a list | The list is right and beam hardening is small |
 | **One step** (Section 6) | Change the maps until they explain all photons | The model of the scanner is right |
 | **Network** (Section 7) | Learn the way from readings to maps from examples | The patient and the setting resemble the examples |
-| **One energy** (Section 8) | Read one fraction from one number | Only one bright material can be present |
+| **One energy** (Section 8) | Any of the four, with added information in place of the second reading | The added information describes the patient, such as a single bright material |
 
-Energy separates two materials, and one more for each contrast agent with a K-edge inside the detected spectrum. Every further material comes from a rule, a list, or an example. Neighbors lower the noise, but they do not add a material. **To judge a material map, ask which materials were measured and which were assumed.**
+Energy generally separates two materials, and one more for each contrast agent with a K-edge inside the detected spectrum. Further materials come from a rule, a list, or an example. Neighbors lower the noise, but they do not add a material. **To judge a material map, ask which materials were measured and which were assumed.**
 
 A map becomes useful for a patient when three things are true: it is accurate for this body size and this scanner setting, it separates the disease from its surroundings, and it changes a decision. The first can be tested with a phantom, the second with images like those in this notebook, and the third only in clinical studies.
 """
@@ -8904,6 +8920,36 @@ ROUTE_PICTURES = let
     )
 end;
 
+# ╔═╡ 2caf3e3f-9c6a-4ad6-a42c-88bdcc826359
+# One reading and a known thickness (Section 8.1). The count of the central ray at 80 kVp leaves a line of water and calcium. The
+# known length of the ray in the patient (cm) picks one point on it. `more` uses a length that is 1 mm too large, `iodine` is the ray
+# through the iodine rod, solved for water and calcium, and `sd` is the noise of the calcium (cm) for 1.5 million photons.
+KNOWN_THICKNESS = let
+    d = SEC3B_DATA
+    tb, mu = scan_tables(d), mix_tables(d)
+    left(w, c) = survive(tb.S1, tb.mw, tb.mc, w, c)
+    # More calcium in the same thickness lets fewer photons through, so the search halves the interval in every step.
+    solve(share, cm) = begin
+        lo, hi = 0.0, 2.0
+        for _ in 1:50
+            c = 0.5 * (lo + hi)
+            left(cm - c, c) > share ? (lo = c) : (hi = c)
+        end
+        0.5 * (lo + hi)
+    end
+    share = left(10.0, 0.15)
+    ix = eachindex(tb.S1)
+    contrast = sum(tb.S1 .* exp.(-(9.25 .* mu[3][ix] .+ 0.9 .* mu[4][ix])))
+    slope = (left(10.0 - 1.0e-4, 0.15 + 1.0e-4) - left(10.0 + 1.0e-4, 0.15 - 1.0e-4)) /
+        2.0e-4
+    (;
+        calcium = solve(share, 10.15),
+        more = solve(share, 10.25),
+        iodine = solve(contrast, 10.15),
+        sd = sqrt(share / 1.5e6) / abs(slope),
+    )
+end
+
 # ╔═╡ e558ade3-d82a-456a-882c-f149cea278b8
 # One CT number between two materials. Step 1: the voxel. Step 2: water and contrast. Step 3: water and calcium. Step 4: the fatty
 # rod, where fat and contrast cancel.
@@ -9997,7 +10043,7 @@ let
 end
 
 # ╔═╡ ffc05890-129f-4194-a1dd-533730d89cce
-# Animation 1.2: from the patient to the photon counts, and five ways from the photon counts to an estimate of the patient. Each step
+# Animation 1.2: from the patient to the photon counts, and the routes from the photon counts to an estimate of the patient. Each step
 # has three pictures (`:still`) and two arrows that grow with `u` (`:moving`).
 function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol)
     H, mid_y = 560, 290.0
@@ -10063,7 +10109,7 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol)
             "3. Image Domain: Reconstruct, Then Solve",
             "4. One Step: Both at the Same Time",
             "5. Learning-Based: A Network Replaces a Step",
-            "6. Single-Energy: One Reading and Assumptions",
+            "6. One Energy: Each Route With Added Information",
         )[step_no],
         (
             "Real tissue is complex. The maps describe it with only a few chosen materials.",
@@ -10071,7 +10117,7 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol)
             "The counts of each reading give one CT image. Each voxel is then solved (Section 5).",
             "The maps are corrected until they explain all photon counts (Section 6).",
             "The network learns the step from examples with known answers (Section 7).",
-            "One image cannot separate two materials. Assumptions fill the gap (Section 8).",
+            "One reading is used. Here, assumptions about the voxel take the place of the second one (Section 8).",
         )[step_no],
         step_no,
         6,
@@ -11582,6 +11628,7 @@ end
 # ╠═13a93b6d-e29e-4922-9683-de8e46fe199d
 # ╠═588fbcb0-4fd6-4347-bf8c-0028fc57bf34
 # ╠═588166c1-4fc5-4f0d-9998-e848fec4d931
+# ╠═2caf3e3f-9c6a-4ad6-a42c-88bdcc826359
 # ╠═e558ade3-d82a-456a-882c-f149cea278b8
 # ╠═8c398028-249a-4f02-8357-1bfdff58dc74
 # ╠═b97e726d-c949-4c20-89db-f67c94ff2110

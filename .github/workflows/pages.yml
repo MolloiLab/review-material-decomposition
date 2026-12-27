@@ -1,0 +1,61 @@
+name: Website
+
+# Runs the notebook, exports it with Snapshot.jl, builds the website with Therapy.jl, and publishes the
+# website on GitHub Pages. No generated page is stored in the repository.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "material_decomposition.jl"
+      - "Project.toml"
+      - "Manifest.toml"
+      - "data/**"
+      - "results/**"
+      - "snapshot-build/**"
+      - "docs/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.13"
+      - uses: julia-actions/cache@v2
+      - name: Install the packages
+        run: |
+          for env in . snapshot-build docs; do
+            julia --startup-file=no --project=$env -e 'using Pkg; Pkg.instantiate()'
+          done
+      - name: Run and export the notebook
+        run: julia --startup-file=no --project=snapshot-build snapshot-build/build_notebook.jl
+      - name: Build the site
+        run: julia --startup-file=no --project=docs docs/app.jl build
+      - uses: actions/configure-pages@v4
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

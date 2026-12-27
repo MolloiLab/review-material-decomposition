@@ -33,3 +33,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .ipynb_checkpoints/
+
+# Website
+docs/dist/
+docs/notebook/
