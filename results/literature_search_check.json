@@ -1,0 +1,564 @@
+{
+ "source": "OpenAlex",
+ "date": "2026-12-27",
+ "papers": {
+  "Roessl 2007": "10.1088/0031-9155/52/15/020",
+  "Mendonca 2014": "10.1109/tmi.2013.2281719",
+  "Niu 2014": "10.1118/1.4866386",
+  "Long 2014": "10.1109/tmi.2014.2320284",
+  "Mechlem 2018": "10.1109/tmi.2017.2726687",
+  "Xue 2021": "10.1109/tmi.2021.3051416"
+ },
+ "references": 278,
+ "on_topic": 140,
+ "found": 31,
+ "named_decomposition": 26,
+ "named_found": 16,
+ "missed": [
+  {
+   "year": 1979,
+   "title": "Noise considerations in dual energy CT scanning",
+   "doi": "https://doi.org/10.1118/1.594520"
+  },
+  {
+   "year": 1979,
+   "title": "A Comparison of Noise and Dose in Conventional and Energy Selective Computed Tomography",
+   "doi": "https://doi.org/10.1109/tns.1979.4330549"
+  },
+  {
+   "year": 1979,
+   "title": "Tissue Signatures with Dual-Energy Computed Tomography",
+   "doi": "https://doi.org/10.1148/131.2.521"
+  },
+  {
+   "year": 1979,
+   "title": "A Technique for Simultaneous Dual Energy S",
+   "doi": "https://doi.org/10.1097/00004728-197912000-00028"
+  },
+  {
+   "year": 1980,
+   "title": "Split-Filter Computed Tomography: A Simple Technique for Dual Energy Scanning",
+   "doi": "https://doi.org/10.1097/00004728-198008000-00019"
+  },
+  {
+   "year": 1981,
+   "title": "Dual-energy projection radiography: initial clinical experience",
+   "doi": "https://doi.org/10.2214/ajr.137.2.201"
+  },
+  {
+   "year": 1981,
+   "title": "A Framework for Spectral Artifact Corrections in X-Ray CT",
+   "doi": "https://doi.org/10.1109/tbme.1981.324786"
+  },
+  {
+   "year": 1981,
+   "title": "Initial results with prereconstruction dual-energy computed tomography (PREDECT).",
+   "doi": "https://doi.org/10.1148/radiology.140.2.7255718"
+  },
+  {
+   "year": 1985,
+   "title": "Detector for dual-energy digital radiography.",
+   "doi": "https://doi.org/10.1148/radiology.156.2.4011921"
+  },
+  {
+   "year": 1985,
+   "title": "Theoretical optimization of dual‐energy x‐ray imaging with application to mammography",
+   "doi": "https://doi.org/10.1118/1.595766"
+  },
+  {
+   "year": 1985,
+   "title": "A beam-hardening correction using dual-energy computed tomography",
+   "doi": "https://doi.org/10.1088/0031-9155/30/11/007"
+  },
+  {
+   "year": 1986,
+   "title": "Energy-Selective Radiography A Review",
+   "doi": "https://doi.org/10.1007/978-1-4684-5068-2_7"
+  },
+  {
+   "year": 1987,
+   "title": "Breast imaging: dual-energy projection radiography with digital radiography.",
+   "doi": "https://doi.org/10.1148/radiology.164.3.3303124"
+  },
+  {
+   "year": 1989,
+   "title": "Noise correlations in images acquired simultaneously with a dual‐energy sandwich detector",
+   "doi": "https://doi.org/10.1118/1.596311"
+  },
+  {
+   "year": 1990,
+   "title": "An accurate method for direct dual‐energy calibration and decomposition",
+   "doi": "https://doi.org/10.1118/1.596512"
+  },
+  {
+   "year": 1991,
+   "title": "Value of dual-energy CT in differentiating focal fatty infiltration of the liver from low-density masses.",
+   "doi": "https://doi.org/10.2214/ajr.157.4.1892025"
+  },
+  {
+   "year": 1994,
+   "title": "X‐ray tube potential, filtration, and detector considerations in dual‐energy chest radiography",
+   "doi": "https://doi.org/10.1118/1.597373"
+  },
+  {
+   "year": 1995,
+   "title": "Recent progress in noise reduction and scatter correction in dual-energy imaging",
+   "doi": "https://doi.org/10.1117/12.208330"
+  },
+  {
+   "year": 1995,
+   "title": "Beam hardening errors in post‐processing dual energy quantitative computed tomography",
+   "doi": "https://doi.org/10.1118/1.597590"
+  },
+  {
+   "year": 1996,
+   "title": "Active energy selective image detector for dual‐energy computed radiography",
+   "doi": "https://doi.org/10.1118/1.597831"
+  },
+  {
+   "year": 1998,
+   "title": "A readout chip for a 64×64 pixel matrix with 15-bit single photon counting",
+   "doi": "https://doi.org/10.1109/23.682629"
+  },
+  {
+   "year": 1998,
+   "title": "Dual-energy CT in the diagnosis and quantification of fatty liver: limited clinical value in comparison to ultrasound scan and single-energy CT, with special reference to iron overload",
+   "doi": "https://doi.org/10.1016/s0168-8278(98)80228-6"
+  },
+  {
+   "year": 1998,
+   "title": "Data weighted vs. non-data weighted dual energy reconstructions for X-ray tomography",
+   "doi": "https://doi.org/10.1109/nssmic.1998.773844"
+  },
+  {
+   "year": 1999,
+   "title": "Basis material decomposition using triple-energy X-ray computed tomography",
+   "doi": "https://doi.org/10.1109/imtc.1999.776097"
+  },
+  {
+   "year": 2000,
+   "title": "A photon counting pixel chip with energy windowing",
+   "doi": "https://doi.org/10.1109/23.856711"
+  },
+  {
+   "year": 2000,
+   "title": "Penalized weighted least-squares image reconstruction for dual energy X-ray transmission tomography",
+   "doi": "https://doi.org/10.1109/42.896783"
+  },
+  {
+   "year": 2002,
+   "title": "Medipix2: A 64-k pixel readout chip with 55-μm square elements working in single photon counting mode",
+   "doi": "https://doi.org/10.1109/tns.2002.803788"
+  },
+  {
+   "year": 2002,
+   "title": "Signal evaluation of a novel dual-energy multimedia imaging sensor",
+   "doi": "https://doi.org/10.1109/tim.2002.806036"
+  },
+  {
+   "year": 2003,
+   "title": "Quantitative Diagnosis of Fatty Liver With Dual-Energy CT. An experimental study in rabbits",
+   "doi": "https://doi.org/10.1258/rsmacta.44.1.92"
+  },
+  {
+   "year": 2003,
+   "title": "Quantitative evaluation of noise reduction strategies in dual-energy imaging",
+   "doi": "https://doi.org/10.1118/1.1538232"
+  },
+  {
+   "year": 2003,
+   "title": "Segmentation-free statistical image reconstruction for polyenergetic x-ray computed tomography with experimental validation",
+   "doi": "https://doi.org/10.1088/0031-9155/48/15/314"
+  },
+  {
+   "year": 2004,
+   "title": "Comparison of dual energy detector system performance",
+   "doi": "https://doi.org/10.1118/1.1645679"
+  },
+  {
+   "year": 2004,
+   "title": "Single photon counting X-ray imaging with Si and CdTe single chip pixel detectors and multichip pixel modules",
+   "doi": "https://doi.org/10.1109/tns.2004.832610"
+  },
+  {
+   "year": 2004,
+   "title": "Impact of polychromatic x-ray sources on helical, cone-beam computed tomography and dual-energy methods",
+   "doi": "https://doi.org/10.1088/0031-9155/49/11/012"
+  },
+  {
+   "year": 2006,
+   "title": "On two‐parameter models of photon cross sections: Application to dual‐energy CT imaging",
+   "doi": "https://doi.org/10.1118/1.2349688"
+  },
+  {
+   "year": 2006,
+   "title": "Dual Energy CT Attenuation Correction Methods for Quantitative Assessment of Response to Cancer Therapy with PET/CT Imaging",
+   "doi": "https://doi.org/10.1177/153303460600500403"
+  },
+  {
+   "year": 2007,
+   "title": "Multiecho reconstruction for simultaneous water‐fat decomposition and T2* estimation",
+   "doi": "https://doi.org/10.1002/jmri.21090"
+  },
+  {
+   "year": 2007,
+   "title": "Noninvasive Differentiation of Uric Acid versus Non–Uric Acid Kidney Stones Using Dual-Energy CT",
+   "doi": "https://doi.org/10.1016/j.acra.2007.09.016"
+  },
+  {
+   "year": 2007,
+   "title": "On the influence of noise correlations in measurement data on basis image noise in dual‐energylike x‐ray imaging",
+   "doi": "https://doi.org/10.1118/1.2514058"
+  },
+  {
+   "year": 2008,
+   "title": "Experimental feasibility of multi-energy photon-counting K-edge imaging in pre-clinical computed tomography",
+   "doi": "https://doi.org/10.1088/0031-9155/53/15/002"
+  },
+  {
+   "year": 2008,
+   "title": "Multienergy Photon-counting K-edge Imaging: Potential for Improved Luminal Depiction in Vascular Imaging",
+   "doi": "https://doi.org/10.1148/radiol.2492080560"
+  },
+  {
+   "year": 2008,
+   "title": "Evaluation of non-linear blending in dual-energy computed tomography",
+   "doi": "https://doi.org/10.1016/j.ejrad.2008.09.017"
+  },
+  {
+   "year": 2008,
+   "title": "Abdominal Aorta: Evaluation with Dual-Source Dual-Energy Multidetector CT after Endovascular Repair of Aneurysms—Initial Observations",
+   "doi": "https://doi.org/10.1148/radiol.2492080359"
+  },
+  {
+   "year": 2008,
+   "title": "Dual energy CT: preliminary observations and potential clinical applications in the abdomen",
+   "doi": "https://doi.org/10.1007/s00330-008-1122-7"
+  },
+  {
+   "year": 2008,
+   "title": "Dual-energy CT of the heart for diagnosing coronary artery stenosis and myocardial ischemia-initial experience",
+   "doi": "https://doi.org/10.1007/s00330-008-1022-x"
+  },
+  {
+   "year": 2009,
+   "title": "Dual-Energy CT in Patients Suspected of Having Renal Masses: Can Virtual Nonenhanced Images Replace True Nonenhanced Images?",
+   "doi": "https://doi.org/10.1148/radiol.2522080557"
+  },
+  {
+   "year": 2009,
+   "title": "Dual-energy CT iodine overlay technique for characterization of renal masses as cyst or solid: a phantom feasibility study",
+   "doi": "https://doi.org/10.1007/s00330-008-1273-6"
+  },
+  {
+   "year": 2009,
+   "title": "Dual-energy CT Discrimination of Iodine and Calcium: Experimental results and implications for lower extremity CT angiography",
+   "doi": "https://doi.org/10.1016/j.acra.2008.09.004"
+  },
+  {
+   "year": 2009,
+   "title": "Pre-reconstruction three-material decomposition in dual-energy CT",
+   "doi": "https://doi.org/10.1117/12.813686"
+  },
+  {
+   "year": 2009,
+   "title": "Advanced material separation technique based on dual energy CT scanning",
+   "doi": "https://doi.org/10.1117/12.811703"
+  },
+  {
+   "year": 2009,
+   "title": "Quantification of hepatic steatosis with MRI: The effects of accurate fat spectral modeling",
+   "doi": "https://doi.org/10.1002/jmri.21751"
+  },
+  {
+   "year": 2009,
+   "title": "Dual-Energy CT Angiography in the Evaluation of Intracranial Aneurysms: Image Quality, Radiation Dose, and Comparison With 3D Rotational Digital Subtraction Angiography",
+   "doi": "https://doi.org/10.2214/ajr.08.2290"
+  },
+  {
+   "year": 2009,
+   "title": "Clinical evaluation of dual-energy bone removal in CT angiography of the head and neck: comparison with conventional bone-subtraction CT angiography",
+   "doi": "https://doi.org/10.1016/j.crad.2009.01.007"
+  },
+  {
+   "year": 2009,
+   "title": "Improved dual‐energy material discrimination for dual‐source CT by means of additional spectral filtration",
+   "doi": "https://doi.org/10.1118/1.3083567"
+  },
+  {
+   "year": 2009,
+   "title": "Compositional breast imaging using a dual‐energy mammography protocol",
+   "doi": "https://doi.org/10.1118/1.3259715"
+  },
+  {
+   "year": 2009,
+   "title": "Dual-energy performance of dual kVp in comparison to dual-layer and quantum-counting CT system concepts",
+   "doi": "https://doi.org/10.1117/12.811517"
+  },
+  {
+   "year": 2009,
+   "title": "Model-based image reconstruction for dual-energy X-ray CT with fast KVP switching",
+   "doi": "https://doi.org/10.1109/isbi.2009.5193050"
+  },
+  {
+   "year": 2009,
+   "title": "Preliminary results of a Multi-Energy CT system for small animals",
+   "doi": "https://doi.org/10.1088/1748-0221/4/06/p06011"
+  },
+  {
+   "year": 2009,
+   "title": "Mapping lead distribution in bones by dual-energy computed microtomography with synchrotron radiation",
+   "doi": "https://doi.org/10.1109/nssmic.2009.5401790"
+  },
+  {
+   "year": 2009,
+   "title": "Dual energy CT material decomposition from inconsistent rays (MDIR)",
+   "doi": "https://doi.org/10.1109/nssmic.2009.5401784"
+  },
+  {
+   "year": 2009,
+   "title": "Fast kVp-switching dual energy CT for PET attenuation correction",
+   "doi": "https://doi.org/10.1109/nssmic.2009.5402036"
+  },
+  {
+   "year": 2010,
+   "title": "Single-Phase Dual-Energy CT Allows for Characterization of Renal Masses as Benign or Malignant",
+   "doi": "https://doi.org/10.1097/rli.0b013e3181e33189"
+  },
+  {
+   "year": 2010,
+   "title": "Image Quality of Virtual Noncontrast Images Derived from Dual-energy CT Angiography after Endovascular Aneurysm Repair",
+   "doi": "https://doi.org/10.1016/j.jvir.2009.10.040"
+  },
+  {
+   "year": 2010,
+   "title": "Genitourinary Applications of Dual-Energy CT",
+   "doi": "https://doi.org/10.2214/ajr.10.4404"
+  },
+  {
+   "year": 2010,
+   "title": "Performance of Dual-Energy CT with Tin Filter Technology for the Discrimination of Renal Cysts and Enhancing Masses",
+   "doi": "https://doi.org/10.1016/j.acra.2009.11.007"
+  },
+  {
+   "year": 2010,
+   "title": "Multi-material decomposition of spectral CT images",
+   "doi": "https://doi.org/10.1117/12.844531"
+  },
+  {
+   "year": 2010,
+   "title": "Liver virtual non-enhanced CT with dual-source, dual-energy CT: a preliminary study",
+   "doi": "https://doi.org/10.1007/s00330-010-1778-7"
+  },
+  {
+   "year": 2010,
+   "title": "Physically meaningful virtual unenhanced image reconstruction from dual-energy CT",
+   "doi": "https://doi.org/10.1109/isbi.2010.5490051"
+  },
+  {
+   "year": 2010,
+   "title": "Appropriate Patient Selection at Abdominal Dual-Energy CT Using 80 kV: Relationship between Patient Size, Image Noise, and Image Quality",
+   "doi": "https://doi.org/10.1148/radiol.10092016"
+  },
+  {
+   "year": 2010,
+   "title": "Dual-energy attenuation coefficient decomposition with differential filtration and application to a microCT scanner",
+   "doi": "https://doi.org/10.1088/0031-9155/55/4/016"
+  },
+  {
+   "year": 2010,
+   "title": "Dual Energy CT in Clinical Practice",
+   "doi": "https://doi.org/10.1007/978-3-642-01740-7"
+  },
+  {
+   "year": 2011,
+   "title": "Distinguishing Enhancing From Nonenhancing Renal Lesions With Fast Kilovoltage-Switching Dual-Energy CT",
+   "doi": "https://doi.org/10.2214/ajr.11.6812"
+  },
+  {
+   "year": 2011,
+   "title": "Automated bone removal in CT angiography: Comparison of methods based on single energy and dual energy scans",
+   "doi": "https://doi.org/10.1118/1.3651475"
+  },
+  {
+   "year": 2011,
+   "title": "Liver fat quantification using fast kVp-switching dual energy CT",
+   "doi": "https://doi.org/10.1117/12.878206"
+  },
+  {
+   "year": 2011,
+   "title": "Initial evaluation of virtual un-enhanced imaging derived from fast kVp-switching dual energy contrast enhanced CT for the abdomen",
+   "doi": "https://doi.org/10.1117/12.878565"
+  },
+  {
+   "year": 2011,
+   "title": "Feasibility and Accuracy of Dual-Source Dual-Energy CT for Noninvasive Determination of Hepatic Iron Accumulation",
+   "doi": "https://doi.org/10.1148/radiol.11110060"
+  },
+  {
+   "year": 2011,
+   "title": "Virtual Monochromatic Spectral Imaging with Fast Kilovoltage Switching: Improved Image Quality as Compared with That Obtained with Conventional 120-kVp CT",
+   "doi": "https://doi.org/10.1148/radiol.11100978"
+  },
+  {
+   "year": 2011,
+   "title": "Reduced Iodine Load at CT Pulmonary Angiography with Dual-Energy Monochromatic Imaging: Comparison with Standard CT Pulmonary Angiography—A Prospective Randomized Trial",
+   "doi": "https://doi.org/10.1148/radiol.11110648"
+  },
+  {
+   "year": 2011,
+   "title": "Iodine Quantification With Dual-Energy CT: Phantom Study and Preliminary Experience With Renal Masses",
+   "doi": "https://doi.org/10.2214/ajr.10.5541"
+  },
+  {
+   "year": 2011,
+   "title": "Targeted dual-energy single-source CT for characterisation of urinary calculi: experimental and clinical experience",
+   "doi": "https://doi.org/10.1007/s00330-011-2231-2"
+  },
+  {
+   "year": 2011,
+   "title": "Iodine removal in intravenous dual-energy CT-cholangiography: Is virtual non-enhanced imaging effective to replace true non-enhanced imaging?",
+   "doi": "https://doi.org/10.1016/j.ejrad.2011.01.087"
+  },
+  {
+   "year": 2011,
+   "title": "MicroCT with energy-resolved photon-counting detectors",
+   "doi": "https://doi.org/10.1088/0031-9155/56/9/011"
+  },
+  {
+   "year": 2011,
+   "title": "Iterative image reconstruction for dual-energy X-ray CT using regularized material sinogram estimates",
+   "doi": "https://doi.org/10.1109/isbi.2011.5872688"
+  },
+  {
+   "year": 2011,
+   "title": "Virtual monochromatic imaging in dual‐source dual‐energy CT: Radiation dose and image quality",
+   "doi": "https://doi.org/10.1118/1.3658568"
+  },
+  {
+   "year": 2011,
+   "title": "Estimator for photon counting energy selective x-ray imaging with multibin pulse height analysis",
+   "doi": "https://doi.org/10.1118/1.3570658"
+  },
+  {
+   "year": 2012,
+   "title": "Virtual non-contrast in second-generation, dual-energy computed tomography: Reliability of attenuation values",
+   "doi": "https://doi.org/10.1016/j.ejrad.2011.12.011"
+  },
+  {
+   "year": 2012,
+   "title": "Design of spectral filtering for tissue classification",
+   "doi": "https://doi.org/10.1117/12.911195"
+  },
+  {
+   "year": 2012,
+   "title": "Dual-Energy CT–Based Monochromatic Imaging",
+   "doi": "https://doi.org/10.2214/ajr.12.9121"
+  },
+  {
+   "year": 2012,
+   "title": "Single-Energy Material Decomposition Using X-Ray Path Length Estimation",
+   "doi": "https://doi.org/10.1097/rct.0b013e318267ab96"
+  },
+  {
+   "year": 2013,
+   "title": "Multi-energy performance of a research prototype CT scanner with small-pixel counting detector",
+   "doi": "https://doi.org/10.1117/12.2006747"
+  },
+  {
+   "year": 2013,
+   "title": "In vivo characterization of tumor vasculature using iodine and gold nanoparticles and dual energy micro-CT",
+   "doi": "https://doi.org/10.1088/0031-9155/58/6/1683"
+  },
+  {
+   "year": 2013,
+   "title": "Dimensionality and noise in energy selective x‐ray imaging",
+   "doi": "https://doi.org/10.1118/1.4824057"
+  },
+  {
+   "year": 2013,
+   "title": "Iodine quantification with dual-energy CT: phantom study and preliminary experience with VX2 residual tumour in rabbits after radiofrequency ablation",
+   "doi": "https://doi.org/10.1259/bjr.20130143"
+  },
+  {
+   "year": 2013,
+   "title": "Single-scan energy-selective imaging on cone-beam CT: a preliminary study",
+   "doi": "https://doi.org/10.1117/12.2008027"
+  },
+  {
+   "year": 2013,
+   "title": "Model-Based Iterative Reconstruction for Dual-Energy X-Ray CT Using a Joint Quadratic Likelihood Model",
+   "doi": "https://doi.org/10.1109/tmi.2013.2282370"
+  },
+  {
+   "year": 2013,
+   "title": "Vision 20/20: Single photon counting x‐ray detectors in medical imaging",
+   "doi": "https://doi.org/10.1118/1.4820371"
+  },
+  {
+   "year": 2014,
+   "title": "Proximal ADMM for Multi-Channel Image Reconstruction in Spectral X-ray CT",
+   "doi": "https://doi.org/10.1109/tmi.2014.2321098"
+  },
+  {
+   "year": 2016,
+   "title": "Human Imaging With Photon Counting–Based Computed Tomography at Clinical Dose Levels: Contrast-to-Noise Ratio and Cadaver Studies",
+   "doi": "https://doi.org/10.1097/rli.0000000000000251"
+  },
+  {
+   "year": 2016,
+   "title": "An algorithm for constrained one-step inversion of spectral CT data",
+   "doi": "https://doi.org/10.1088/0031-9155/61/10/3784"
+  },
+  {
+   "year": 2016,
+   "title": "Dual energy CT with one full scan and a second sparse-view scan using structure preserving iterative reconstruction (SPIR)",
+   "doi": "https://doi.org/10.1088/0031-9155/61/18/6684"
+  },
+  {
+   "year": 2017,
+   "title": "Image reconstruction and scan configurations enabled by optimization-based algorithms in multispectral CT",
+   "doi": "https://doi.org/10.1088/1361-6560/aa8a4b"
+  },
+  {
+   "year": 2017,
+   "title": "A Feasibility Study of Low-Dose Single-Scan Dual-Energy Cone-Beam CT in Many-View Under-Sampling Framework",
+   "doi": "https://doi.org/10.1109/tmi.2017.2765760"
+  },
+  {
+   "year": 2018,
+   "title": "Pseudo dual energy CT imaging using deep learning-based framework: basic material estimation",
+   "doi": "https://doi.org/10.1117/12.2293237"
+  },
+  {
+   "year": 2018,
+   "title": "Single-Scan Dual-Energy CT Using Primary Modulation",
+   "doi": "https://doi.org/10.1109/tmi.2018.2796858"
+  },
+  {
+   "year": 2018,
+   "title": "Material elemental decomposition in dual and multi‐energy CT via a sparsity‐dictionary approach for proton stopping power ratio calculation",
+   "doi": "https://doi.org/10.1002/mp.12796"
+  },
+  {
+   "year": 2018,
+   "title": "Multienergy element‐resolved cone beam CT (MEER‐CBCT) realized on a conventional CBCT platform",
+   "doi": "https://doi.org/10.1002/mp.13169"
+  },
+  {
+   "year": 2019,
+   "title": "Accurate Multi-Material Decomposition in Dual-Energy CT: A Phantom Study",
+   "doi": "https://doi.org/10.1109/tci.2019.2909192"
+  },
+  {
+   "year": 2019,
+   "title": "A deep learning approach for dual-energy CT imaging using a single-energy CT data",
+   "doi": "https://doi.org/10.1117/12.2534433"
+  },
+  {
+   "year": 2020,
+   "title": "Feasibility of achieving spectral CT imaging from a single KV acquisition and deep learning method",
+   "doi": "https://doi.org/10.1117/12.2549611"
+  }
+ ]
+}
