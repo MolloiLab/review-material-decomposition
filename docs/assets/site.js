@@ -37,7 +37,16 @@
   const far = new IntersectionObserver((entries) => {
     for (const e of entries) if (!e.isIntersecting) unload(e.target);
   }, { rootMargin: "4000px 0px" });
-  document.querySelectorAll(".lazy-figure").forEach((box) => { near.observe(box); far.observe(box); });
+  const seen = new WeakSet();
+  function watch() {
+    for (const box of document.querySelectorAll(".lazy-figure")) {
+      if (seen.has(box)) continue;
+      seen.add(box); near.observe(box); far.observe(box);
+    }
+  }
+  watch();
+  // Pluto writes the cells of the notebook page after the page is loaded.
+  if (document.querySelector("pluto-editor")) new MutationObserver(watch).observe(document.body, { childList: true, subtree: true });
 
   // The list of chapters: opens as a menu on a small screen, and marks the place of the reader.
   const side = document.querySelector(".chapters");
@@ -55,7 +64,6 @@
   const places = links
     .map((link) => ({ link, target: document.getElementById(decodeURIComponent(link.hash.slice(1))) }))
     .filter((p) => p.target);
-  const tab = document.querySelector(".tab-chapters");
   let now = null;
   function mark() {
     let here = null;
@@ -64,11 +72,6 @@
     now = here;
     for (const p of places) p.link.classList.toggle("here", p === here);
     if (!here) return;
-    const chapter = here.link.closest(".chapter");
-    if (side.dataset.view === "notebook") {
-      side.querySelectorAll(".chapter").forEach((c) => c.classList.toggle("open", c === chapter));
-      tab.href = chapter.dataset.page; // the other view opens at the same chapter
-    }
     const a = here.link.getBoundingClientRect(), b = side.getBoundingClientRect();
     if (a.top < b.top + 20 || a.bottom > b.bottom - 20) side.scrollTop += a.top - b.top - b.height / 3;
   }

@@ -1,0 +1,28 @@
+/* The header and the animations, on the pages of the site and on the Pluto page of the notebook. */
+:root {
+  --ink: #17202a;
+  --ink-soft: #52606d;
+  --line: #d5dbe1;
+  --paper: #ffffff;
+  --link: #0f5c8c;
+  --shade: #f4f6f8;
+  --header: 3.5rem;
+}
+
+.site-header {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 1rem;
+  height: var(--header); padding: 0 1.5rem;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.site-name { color: var(--ink); font-weight: 700; text-decoration: none; }
+.site-header nav { display: flex; align-self: stretch; gap: 1.5rem; margin-left: auto; }
+.tab { display: flex; align-items: center; border-block: 3px solid transparent; color: var(--ink-soft); text-decoration: none; }
+.tab:hover { color: var(--ink); }
+.tab[aria-current] { border-bottom-color: var(--ink); color: var(--ink); font-weight: 600; }
+
+/* The empty box is as high as the animation and its timeline, so the text does not move when the animation arrives. */
+.lazy-figure { box-sizing: content-box; display: grid; place-items: center; padding-bottom: 37px; background: var(--shade); }
+.looping-figure:not(.lazy-figure) { aspect-ratio: auto !important; }
+.lazy-note { color: var(--ink-soft); }

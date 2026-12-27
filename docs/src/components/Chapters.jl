@@ -1,4 +1,4 @@
-# The chapters of the notebook, the page of one chapter, and the page of the whole notebook.
+# The chapters of the notebook and the page of one chapter.
 
 const EXPORT_DIR = normpath(joinpath(@__DIR__, "..", "..", "notebook"))
 
@@ -69,22 +69,19 @@ const CHAPTERS = let
     ]
 end
 
-# The list of chapters on the left. In the view "chapters", chapter `current` is open and the other names lead to other pages.
-# In the view "notebook", every name leads to a place on the same page.
-function ChapterList(view, current)
-    here = view == "notebook"
+# The list of chapters on the left. Chapter `current` is open, and the other names lead to other pages.
+function ChapterList(current)
     item(k, c) = Li(
         :class => k == current ? "chapter open" : "chapter",
-        Symbol("data-page") => site_link(c.slug * "/"),
         A(
-            :href => here || k == current ? "#" * c.id : site_link(c.slug * "/"),
+            :href => k == current ? "#" * c.id : site_link(c.slug * "/"),
             :class => "chapter-name",
-            (k == current && !here ? (Symbol("aria-current") => "page",) : ())...,
+            (k == current ? (Symbol("aria-current") => "page",) : ())...,
             Span(:class => "chapter-number", c.number),
             c.name,
         ),
         (
-            (here || k == current) && !isempty(c.parts) ?
+            k == current && !isempty(c.parts) ?
                 (Ol([Li(A(:href => "#" * p.id, p.title)) for p in c.parts]...),) :
                 ()
         )...,
@@ -92,7 +89,6 @@ function ChapterList(view, current)
     return Nav(
         :class => "chapters",
         :id => "chapters",
-        Symbol("data-view") => view,
         Symbol("aria-label") => "Chapters",
         Ol([item(k, c) for (k, c) in enumerate(CHAPTERS)]...),
     )
@@ -116,7 +112,7 @@ function ChapterPage(k::Int)
     return Page(
         Div(
             :class => "reader",
-            ChapterList("chapters", k),
+            ChapterList(k),
             MainEl(
                 notebook_html(c.slug),
                 Nav(
@@ -131,16 +127,5 @@ function ChapterPage(k::Int)
         "chapters";
         chapters = c.slug * "/",
         notebook = "notebook/#" * c.id,
-    )
-end
-
-function NotebookPage()
-    return Page(
-        Div(
-            :class => "reader",
-            ChapterList("notebook", 1),
-            MainEl(notebook_html("notebook"), SiteFooter()),
-        ),
-        "notebook",
     )
 end

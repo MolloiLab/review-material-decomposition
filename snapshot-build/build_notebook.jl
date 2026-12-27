@@ -1,5 +1,5 @@
-# Export material_decomposition.jl for the website: one HTML fragment per chapter, one of the whole notebook, and one file
-# per animation.
+# Export material_decomposition.jl for the website: Pluto's own page of the notebook, one HTML fragment per chapter, and
+# one file per animation.
 #
 # Run from repo root:
 #   julia --project=snapshot-build snapshot-build/build_notebook.jl [out_dir]
@@ -12,6 +12,7 @@ const REPO_ROOT = normpath(joinpath(@__DIR__, ".."))
 push!(LOAD_PATH, REPO_ROOT)
 
 using Snapshot
+using Snapshot: Pluto
 
 const NB_PATH = joinpath(REPO_ROOT, "material_decomposition.jl")
 const OUT_DIR = length(ARGS) >= 1 ?
@@ -33,18 +34,32 @@ const SLUGS = [
     "code",
 ]
 
-# The whole notebook as one HTML fragment.
-function export_fragment()
-    dir = mktempdir()
-    Snapshot.export_notebook(NB_PATH;
-        output_dir = dir,
-        islands = false, # no sliders, so nothing is compiled
-        theme_picker = false,
-        fragment = true,
-        fragment_dependencies = :host,
-        assets_base = "__PI_ASSETS_BASE__",
-    )
-    return read(joinpath(dir, "material_decomposition.fragment.html"), String)
+const NAME = "material_decomposition"
+
+# Exports the notebook twice at the same time: Pluto's own page for the Notebook tab, and plain HTML for the chapters.
+function export_both()
+    pluto_dir, chapter_dir = mktempdir(), mktempdir()
+    # The notebook has no sliders, so no islands are compiled.
+    @sync begin
+        @async Snapshot.export_notebook(
+            NB_PATH;
+            output_dir = pluto_dir,
+            islands = false,
+            therapy = false,
+            baked_state = false,
+            baked_notebookfile = false,
+        )
+        @async Snapshot.export_notebook(
+            NB_PATH;
+            output_dir = chapter_dir,
+            islands = false,
+            theme_picker = false,
+            fragment = true,
+            fragment_dependencies = :host,
+            assets_base = "__PI_ASSETS_BASE__",
+        )
+    end
+    return pluto_dir, read(joinpath(chapter_dir, NAME * ".fragment.html"), String)
 end
 
 # Moves the animation of a cell into its own file and leaves a box of the same shape in its place.
@@ -63,9 +78,49 @@ function split_figure(cell::AbstractString, dir::AbstractString)
         joinpath(dir, id[1] * ".html"),
         SubString(cell, last(a) + 1, prevind(cell, first(b))),
     )
-    box = "<div class=\"looping-figure lazy-figure\" style=\"position:relative;aspect-ratio:$(size_[1])/$(size_[2])\" " *
-        "data-src=\"__PI_ASSETS_BASE__/figures/$(id[1]).html\"><p class=\"lazy-note\">Loading the animation</p>"
+    box = lazy_box("__PI_ASSETS_BASE__", id[1], size_)
     return cell[1:prevind(cell, first(a))] * box * cell[first(b):end]
+end
+
+# The empty box of an animation, without its closing tag.
+lazy_box(
+    base,
+    id,
+    size_,
+) = "<div class=\"looping-figure lazy-figure\" style=\"position:relative;aspect-ratio:$(size_[1])/$(size_[2])\" " *
+    "data-src=\"$(base)/figures/$(id).html\"><p class=\"lazy-note\">Loading the animation</p>"
+
+# Pluto's own page reads the cells from a state file. The animations are taken out of it, which leaves 1 MB of 90 MB.
+function write_pluto(dir::AbstractString, chapter_html::AbstractString)
+    out = mkpath(joinpath(OUT_DIR, "pluto"))
+    state = Pluto.unpack(read(joinpath(dir, NAME * ".plutostate")))
+    n = 0
+    for (id, cell) in state["cell_results"]
+        body = cell["output"]["body"]
+        (
+            body isa AbstractString && startswith(body, "<div class=\"looping-figure\"")
+        ) || continue
+        size_ = match(r"canvas2d_setup_hidpi\(top, (\d+), (\d+)\)", body)
+        isfile(joinpath(OUT_DIR, "figures", id * ".html")) ||
+            error("the animation of cell $(id) is missing in the chapters")
+        cell["output"]["body"] = lazy_box("..", id, size_) * "</div>"
+        foreach(k -> delete!(state["published_objects"], k), cell["published_object_keys"])
+        empty!(cell["published_object_keys"])
+        n += 1
+    end
+    n == length(readdir(joinpath(OUT_DIR, "figures"))) ||
+        error("the Pluto page and the chapters have different animations")
+    write(joinpath(out, NAME * ".plutostate"), Pluto.pack(state))
+    # The files of the animations were exported for the chapters and call the functions of this script.
+    script = match(
+        r"<script data-therapy-rerun=\"blocking\">(.*?__snapMountRun.*?)</script>"s,
+        chapter_html,
+    )
+    script === nothing && error("the script that starts the animations was not found")
+    write(joinpath(out, "figures.js"), script[1])
+    cp(joinpath(dir, NAME * ".jl"), joinpath(out, NAME * ".jl"); force = true)
+    cp(joinpath(dir, NAME * ".html"), joinpath(out, "index.html"); force = true)
+    return nothing
 end
 
 # The website has its own list of chapters, so the table of contents of the notebook is left out.
@@ -109,7 +164,6 @@ function write_pages(html::AbstractString)
         joinpath(OUT_DIR, name * ".fragment.html"),
         head * join(parts) * tail,
     )
-    page("notebook", cells)
 
     # A chapter starts at each level-1 heading. The first cell has the title of the notebook before that of Section 1.
     chapters = Vector{Vector{String}}()
@@ -154,4 +208,6 @@ function write_pages(html::AbstractString)
     return nothing
 end
 
-write_pages(export_fragment())
+pluto_dir, chapter_html = export_both()
+write_pages(chapter_html)
+write_pluto(pluto_dir, chapter_html)

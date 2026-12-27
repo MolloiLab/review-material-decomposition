@@ -32,6 +32,7 @@ app = App(;
     <meta name="description" content="An animated notebook on material decomposition in computed tomography, companion to a review paper by MolloiLab.">
     <link rel="stylesheet" href="$(KATEX)/katex.min.css" crossorigin="anonymous">
     <script defer src="$(KATEX)/katex.min.js" crossorigin="anonymous"></script>
+    <link rel="stylesheet" href="$(ENV["SITE_BASE"])/assets/shared.css">
     <link rel="stylesheet" href="$(ENV["SITE_BASE"])/assets/site.css">
     <script defer src="$(ENV["SITE_BASE"])/assets/site.js"></script>
     """,
@@ -39,7 +40,7 @@ app = App(;
 
 Therapy.load_app!(app)
 
-# One page for each chapter, and one for the whole notebook.
+# One page for each chapter, and Pluto's own page of the whole notebook.
 let host = isdefined(Main, :TherapyApp) ? Main.TherapyApp : Main
     for (k, chapter) in enumerate(host.CHAPTERS)
         push!(
@@ -47,7 +48,15 @@ let host = isdefined(Main, :TherapyApp) ? Main.TherapyApp : Main
             "/$(chapter.slug)/" => () -> Base.invokelatest(host.ChapterPage, k),
         )
     end
-    push!(app.routes, "/notebook/" => () -> Base.invokelatest(host.NotebookPage))
+    load(path) = endswith(path, ".html") ?
+        Base.invokelatest(host.with_header, read(path, String)) :
+        read(path)
+    Therapy.staticfiles(
+        app,
+        joinpath(@__DIR__, "notebook", "pluto"),
+        "notebook";
+        loadfile = load,
+    )
 end
 
 Therapy.staticfiles(app, joinpath(@__DIR__, "assets"), "assets")

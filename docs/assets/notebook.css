@@ -1,0 +1,21 @@
+/* The Pluto page of the notebook, which keeps Pluto's own style. Only the header of the site is added above it. */
+html { scroll-padding-top: calc(var(--header) + 1rem); }
+#site { display: contents; font: 17px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+#site .site-header { box-sizing: border-box; }
+
+/* As in Pluto, the eye next to a folded cell opens its code (see notebook.js), so the button "View code" is not needed. */
+pluto-editor.disable_ui pluto-cell.code_folded > pluto-shoulder { display: flex !important; cursor: auto; pointer-events: none; }
+pluto-editor.disable_ui pluto-cell.code_folded > pluto-shoulder > button { opacity: 0.35; pointer-events: auto; }
+pluto-editor.disable_ui pluto-cell.code_folded:hover > pluto-shoulder > button { opacity: 0.8; }
+pluto-editor.disable_ui pluto-cell.code_folded.show_input > pluto-input { opacity: 1; }
+.edit_or_run { display: none !important; }
+.plutoui-toc.aside { top: calc(var(--header) + 1rem) !important; }
+
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #e8eaed; --ink-soft: #a6adb5; --line: #45484c; --paper: #1f1f1f; --link: #7fb8dc; --shade: #2a2c2f; }
+}
+@media (max-width: 1000px) {
+  #site .site-header { padding: 0 1rem; }
+  #site .site-header nav { gap: 1rem; }
+}
+@media (max-width: 600px) { #site .site-name { display: none; } #site .site-header nav { margin-left: 0; } }
