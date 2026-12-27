@@ -352,7 +352,7 @@ A CT number mixes everything in a voxel into one value. A material map ``\hat{f}
 | **Plan treatment** | Tissue properties that set the range of [proton and ion beams](https://doi.org/10.1088/1361-6560/acabfa) |
 | **Make other images** | Virtual monoenergetic and virtual non-contrast images (Eq. 5) |
 
-**The benefit depends on the disease and the scan.** Dual-energy CT detects established gout well, but its sensitivity is lower in the first weeks of the disease ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)). For acute pulmonary embolism, a meta-analysis found no substantial advantage over single-energy CT ([Monti et al., 2021](https://doi.org/10.1007/s00330-020-07633-8)). For liver fat, material decomposition did not improve on the ordinary CT number ([Kramer et al., 2017](https://doi.org/10.2214/AJR.16.16565)). Each use therefore needs its own evidence, which Section 9 will discuss.
+**The benefit depends on the disease and the scan.** Dual-energy CT detects established gout well, but its sensitivity is lower in the first weeks of the disease ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)). In the lung, an iodine map can show reduced perfusion without any embolism: it did in 40 of 67 patients with COVID-19 and in 21 of 79 patients with other pneumonias ([Le Berre et al., 2021](https://doi.org/10.1186/s13244-021-00972-0)). An iodine map alone therefore does not name the cause. For liver fat, material decomposition did not improve on the ordinary CT number ([Kramer et al., 2017](https://doi.org/10.2214/AJR.16.16565)). Each use therefore needs its own evidence, which Section 9 will discuss.
 
 **From a map to an amount.** The concentration of a material is ``\hat{f}_m`` times the density of the pure material, so ``\hat{f}_{\mathrm{Ca}} = 0.05`` means `159 mg/mL` of calcium mineral.
 
@@ -583,7 +583,7 @@ The example in this section uses the 80 and 140 kVp spectra as if both followed 
 !!! tip "Section 4 Checkpoint"
     - **Two counts became two path lengths.** From 107,826 and 230,969 photons we found 10.0 cm of water and 0.15 cm of calcium.
     - **The answer is where two lines cross.** Spectra that differ more make the crossing sharper.
-    - **Energy separates two materials, and one more for each K-edge inside the spectrum.** Any other material needs an extra assumption.
+    - **Energy separates two materials, and one more for each K-edge inside the detected spectrum.** Any other material needs an extra assumption.
     - **Next:** in dual-source CT the two readings follow different lines, so one ray does not give a crossing directly. Section 5 rebuilds two CT images first and solves the same patient voxel by voxel.
 """
 
@@ -1434,7 +1434,7 @@ They differ in the order of the steps and in what supplies the missing informati
 | **Network** (Section 7) | Learn the way from readings to maps from examples | The patient and the setting resemble the examples |
 | **One energy** (Section 8) | Read one fraction from one number | Only one bright material can be present |
 
-Energy separates two materials, and one more for each contrast agent with a K-edge inside the spectrum. Every further material comes from a rule, a list, or an example. Neighbors lower the noise, but they do not add a material. **To judge a material map, ask which materials were measured and which were assumed.**
+Energy separates two materials, and one more for each contrast agent with a K-edge inside the detected spectrum. Every further material comes from a rule, a list, or an example. Neighbors lower the noise, but they do not add a material. **To judge a material map, ask which materials were measured and which were assumed.**
 
 A map becomes useful for a patient when three things are true: it is accurate for this body size and this scanner setting, it separates the disease from its surroundings, and it changes a decision. The first can be tested with a phantom, the second with images like those in this notebook, and the third only in clinical studies.
 """
@@ -9350,7 +9350,7 @@ let
         " |"
     Markdown.parse(
         """
-    **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the spectrum adds one more. More bins lower the noise, but they do not add a third material: the fat in this ray has a typical error of `$(@sprintf("%.0f", t.with_fat[3])) cm` with four bins and still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measured every photon energy exactly. Fat therefore needs the extra rule of Section 5.
+    **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the detected spectrum adds one more. More bins lower the noise, but they do not add a third material: the fat in this ray has a typical error of `$(@sprintf("%.0f", t.with_fat[3])) cm` with four bins and still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measured every photon energy exactly. Fat therefore needs the extra rule of Section 5.
 
     **Which two?** Two materials describe all others only approximately. The table shows the CT numbers at 70 and 140 keV of the three rods when each ray is solved for one pair, without noise.
 
