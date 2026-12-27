@@ -1,5 +1,5 @@
-# The chest of the review: the phantom, the scan, and the reconstruction. Used by generate_chest.jl (Section 5) and
-# generate_one_step_chest.jl (Section 6).
+# The chest of the review: the phantom, the scan, and the reconstruction. Used by generate_chest.jl (Section 5),
+# generate_one_step_chest.jl (Section 6), and generate_routes.jl (Section 2).
 #
 # The blood holds 12 mg/mL of iodine, and a calcified plaque (5% calcium mineral by volume, 159 mg/mL, in soft tissue) lies
 # on the wall of the descending aorta. These are the concentrations of the two rods in the disk. Every tissue keeps the attenuation of its own
@@ -149,6 +149,32 @@ function scan(; shift = 0.0)
         end
     end
     return counts
+end
+
+# One ray solved for water and iodine (the crossing of Section 4).
+# Newton steps: the slopes of the two readings say how to correct the two lengths.
+function solve_ray(l1, l2)
+    w = max(-log(l1 / SENT[1]) / 0.25, 0.0)
+    q = 0.0
+    for _ in 1:12
+        c1 = c2 = j11 = j12 = j21 = j22 = 0.0
+        for e in axes(S, 2)
+            m2 = 4.93 * MU_I[e]
+            left = exp(-(w * MU_W[e] + q * m2))
+            a, b = S[1, e] * left, S[2, e] * left
+            c1 += a
+            c2 += b
+            j11 += a * MU_W[e]
+            j12 += a * m2
+            j21 += b * MU_W[e]
+            j22 += b * m2
+        end
+        r1, r2 = c1 * log(c1 / l1), c2 * log(c2 / l2)
+        det = j11 * j22 - j12 * j21
+        w += (r1 * j22 - j12 * r2) / det
+        q += (j11 * r2 - r1 * j21) / det
+    end
+    return (w, q)
 end
 
 # --- reconstruction (Kak and Slaney, Section 3.4), on a clinical matrix: 512 voxels over 36 cm, or 0.7 mm -------------------------------------------------

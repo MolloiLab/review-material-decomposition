@@ -14,32 +14,7 @@ const COUNTS = scan()
 
 kvp = kvp_images(COUNTS)
 
-# Every ray solved for water and iodine (the crossing of Section 4), then two maps and two images at one energy.
-# Newton steps: the slopes of the two readings say how to correct the two lengths.
-function solve_ray(l1, l2)
-    w = max(-log(l1 / SENT[1]) / 0.25, 0.0)
-    q = 0.0
-    for _ in 1:12
-        c1 = c2 = j11 = j12 = j21 = j22 = 0.0
-        for e in axes(S, 2)
-            m2 = 4.93 * MU_I[e]
-            left = exp(-(w * MU_W[e] + q * m2))
-            a, b = S[1, e] * left, S[2, e] * left
-            c1 += a
-            c2 += b
-            j11 += a * MU_W[e]
-            j12 += a * m2
-            j21 += b * MU_W[e]
-            j22 += b * m2
-        end
-        r1, r2 = c1 * log(c1 / l1), c2 * log(c2 / l2)
-        det = j11 * j22 - j12 * j21
-        w += (r1 * j22 - j12 * r2) / det
-        q += (j11 * r2 - r1 * j21) / det
-    end
-    return (w, q)
-end
-
+# Every ray solved for water and iodine, then two maps and two images at one energy.
 A = zeros(SCAN.n_v, SCAN.n_c, 2)
 @threads for c in 1:SCAN.n_c
     for v in 1:SCAN.n_v

@@ -64,11 +64,15 @@ How much each use adds to conventional CT depends on the clinical task, the scan
 
 ### Animation 1.1: Why One CT Image Is Not Enough
 
-The slice shows a realistic chest (the XCAT phantom) after a contrast injection. A calcified plaque lies on the wall of the aorta. The yellow box is enlarged on the right.
+The slice shows a realistic chest (the XCAT phantom) after a contrast injection. A calcified plaque lies on the wall of the aorta. The marked square is enlarged on the right.
+
+**One color, one meaning.** The patient is drawn in natural tissue colors. Materials are blue (water), yellow (fat), brown (calcium), and purple (iodine or contrast agent). Orange is the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray are models, guesses, and equipment.
 """
 
 # ╔═╡ 9efc28ac-a120-49f4-b6f7-1b0d0e266b5c
 md"""
+**A map is an estimate, not the patient.** Real tissue contains many molecules and structures. A material map describes each voxel with the volume fractions of a few chosen materials. Good maps can describe the tissue closely, but only if the chosen materials represent it well.
+
 In a single image, the reader can only guess where the plaque ends and the contrast agent begins. The two maps answer this question directly. This is the reason for material decomposition, and the rest of the review explains how the maps are made.
 
 Modern CT material decomposition spans five decades of linked hardware and algorithmic advances.
@@ -85,7 +89,7 @@ This companion notebook pairs a reproducible scoping review of the CT material d
 Using material volume fractions as the shared core links naturally to projection-domain path lengths, basis mass densities, and the volume-conservation constraints that are often used when the number of target materials $M$ exceeds the number of spectral measurements $K$.
 Every simulation, table, and animation is produced from open Julia code.
 
-One small patient, a water disk with a calcium rod, runs through Sections 3 to 8, so that each section continues the example of the section before. Where a third material is needed, the same patient receives an iodine contrast agent. Where more than three are needed, a rod of fatty tissue is added.
+One simplified patient, a water disk with a calcium rod, runs through Sections 3 to 8, so that each section continues the example of the section before. Where a third material is needed, the same patient receives an iodine contrast agent. Where more than three are needed, a rod of fatty tissue is added.
 
 ### Structure of This Review
 
@@ -106,7 +110,7 @@ One small patient, a water disk with a calcium rod, runs through Sections 3 to 8
 md"""
 ### Animation 1.2: Where Each Family Solves for the Materials
 
-The scanner turns the patient into photon counts: first the materials of each ray add up, and then each photon energy is attenuated. Every method in this review travels back from the counts to the maps. The families differ in the route.
+The patient is drawn in natural tissue colors, because real tissue is more than a few materials. The scanner measures photon counts, and every method in this review estimates material maps from them. The families differ in the route. The maps in the animation are the results of Sections 4 to 8 for the chest.
 """
 
 # ╔═╡ d98203cb-6ebc-49e3-8a31-3c2284a6de98
@@ -254,12 +258,12 @@ An X-ray passes through many tissues on its way to the detector. The detector ca
 
 ### Animation 3.1: What One Ray Crosses
 
-The first two steps follow one ray through a chest. The last two steps do the same with the simple patient that is used from here on. The rod with calcium stands for the plaque, and later rods stand for a vessel with contrast agent and for a fatty liver.
+The first two steps follow one ray through a chest. Each tissue is assigned to a material, for example muscle to soft tissue. This is already a simplification. The last two steps do the same with the simplified patient that is used from here on. The rod with calcium stands for the plaque, and later rods stand for a vessel with contrast agent and for a fatty liver.
 """
 
 # ╔═╡ fa9f42ab-fc51-4ee3-bc15-943380437e68
 md"""
-### The Symbols of the Simple Patient
+### The Symbols of the Simplified Patient
 
 Our patient is `10.15 cm` wide. The rod is `3 cm` wide, and calcium fills 5% of the rod by volume. Water fills the rest. "Calcium" means calcium mineral (hydroxyapatite) in every section, because this is the form of calcium in bone and in plaque.
 
@@ -296,7 +300,7 @@ A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 
 
 ### Animation 3.2: From One Centimeter of Water to the Full Equation
 
-The height of the beam is the share of photons that is left. Each step adds one piece to the equation, marked in yellow. Step 4 draws three energies as layers, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray, as in the spectrum of step 5. Every animation can be paused, and its timeline can be dragged to any moment.
+The height of the beam is the share of photons that is left. Each step adds one piece to the equation, marked in gray. Step 4 draws three energies as layers, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray, as in the spectrum of step 5. Every animation can be paused, and its timeline can be dragged to any moment.
 """
 
 # ╔═╡ 6de69738-ef22-4764-b78e-1d595827b598
@@ -454,7 +458,7 @@ For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140
 md"""
 ### Animation 4.2: Every Ray, Then the Images
 
-The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two maps in the middle. The yellow cell and the yellow points belong to the same ray.
+The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two maps in the middle. The orange cell and the orange points belong to the same ray.
 """
 
 # ╔═╡ a239435a-3ed6-4727-80d8-78e98f117739
@@ -811,7 +815,7 @@ Here ``d_k`` is the misfit of image ``k``, counted in units of its noise. With `
 
 ### Animation 5.8: The Whole Section in One Picture
 
-The first row is the true patient, and each new row is one stop of this section. A white map means that the method found nothing.
+The first row shows the true materials, and each new row is one stop of this section. A white map means that the method found nothing.
 """
 
 # ╔═╡ 4ba10ebb-eec8-4047-a311-fe78b2f942c9
@@ -1389,7 +1393,7 @@ We add three of these effects to our own scan, one at a time. No method is told 
 
 ### Animation 9.3: Nine Scans in One Picture
 
-The rods and the methods are those of Animation 9.1. The last three rows are the new effects.
+The rods and the methods are those of Animation 9.1. The last three rows are the new effects. The numbers are errors in percent of the true value. The false fat should be zero and is given in percent of the volume.
 """
 
 # ╔═╡ f0254568-62a2-4c66-bd19-5b8ae6649ed7
@@ -1605,14 +1609,21 @@ let
 end
 
 # ╔═╡ f1a9c2d4-3b7e-48a1-9c2f-1d5e8a7b4c01
+# One color has one meaning in every animation and figure. Materials: water, fat, calcium, and iodine. X-rays: `ray` for the low
+# energy and `high` for the high energy. `answer` is a solution or a true value, and `danger` is an error. Black and gray are models and equipment.
 const FIG_STYLE = (
-    water = "#2563eb",
-    iodine = "#9333ea",
-    calcium = "#b45309",
-    answer = "#15803d",
-    ray = "#ea580c",
-    danger = "#dc2626",
-    bin3 = "#0c6b78",
+    water = "#2f6fe0",
+    fat = "#f2b705",
+    calcium = "#74391c",
+    iodine = "#8e3bd6",
+    body = "#cfe0fb", # water of the patient
+    rod = "#c3a79a",  # water with 5% calcium
+    ray = "#f26a1b",
+    high = "#0d8a8f",
+    answer = "#1c9a50",
+    danger = "#d4183d",
+    tube = "#4a5568",
+    cell = "#d9dfe7",
     muted = "#bcc4ce",
     gray_dark = "#52606d",
     gray_light = "#d8dee6",
@@ -1816,7 +1827,7 @@ function Base.show(io::IO, mime::MIME"text/html", lf::LoopingFigure)
           if (last < 0 || String(ticks[k]) !== String(ticks[last])) draw(ticks[k], c);
           line.value = k;
           const part = 100 * k / Math.max(ticks.length - 1, 1);
-          line.style.background = "linear-gradient(to right, #ea580c " + part + "%, #e2e8f0 " + part + "%)";
+          line.style.background = "linear-gradient(to right, #1f2933 " + part + "%, #e2e8f0 " + part + "%)";
           last = k;
         };
         top.onclick = () => play(!playing);
@@ -1846,6 +1857,201 @@ circle_pts(cx, cy, r; n = 61) = [
     (cx + r * cos(t), cy + r * sin(t))
     for t in range(0.0, 2.0 * pi; length = n)
 ]
+
+# ╔═╡ 812914c6-b191-4db1-8436-06890157bd24
+# A color between two others: `t` = 0 gives `a`, and `t` = 1 gives `b`.
+function blend(a::String, b::String, t::Float64)
+    part(k) = parse(Int, a[k:(k + 1)]; base = 16) * (1.0 - t) +
+        parse(Int, b[k:(k + 1)]; base = 16) * t
+    return "#" * join(string(round(Int, part(k)); base = 16, pad = 2) for k in (2, 4, 6))
+end
+
+# ╔═╡ ca6f9042-9920-4900-aa95-3c161a4441f9
+# A flat shape becomes a solid: its edges are drawn back by `depth`, and the light comes from the upper left. The front stays exact, so
+# that rays and lengths can be read from it. `pts` is a convex polygon. With several solids side by side, all sides are drawn first.
+function put_solid!(
+    ax::Axis,
+    pts,
+    depth::Tuple{Float64, Float64},
+    col::String;
+    sides::Bool = true,
+    front::Bool = true,
+    width::Float64 = 2.0,
+)
+    m = length(pts)
+    turn = sum(
+        pts[i][1] * pts[mod1(i + 1, m)][2] - pts[mod1(i + 1, m)][1] * pts[i][2]
+        for i in 1:m
+    )
+    ink = blend(col, "#000000", 0.5)
+    round_ = m > 8 # many short sides: one smooth surface with one outline
+    outline = Vector{Tuple{Float64, Float64}}[]
+    seen = falses(m)
+    for i in 1:(sides ? m : 0)
+        p, q = pts[i], pts[mod1(i + 1, m)]
+        long = hypot(q[1] - p[1], q[2] - p[2])
+        long < 1.0e-9 && continue
+        nx = sign(turn) * (q[2] - p[2]) / long
+        ny = sign(turn) * (p[1] - q[1]) / long
+        nx * depth[1] + ny * depth[2] > 0.0 || continue
+        seen[i] = true
+        light = 0.85 * ny - 0.5 * nx
+        shade = light > 0.0 ?
+            blend(col, "#ffffff", 0.35 * light) :
+            blend(col, "#000000", (round_ ? 0.0 : 0.12) - 0.45 * light)
+        poly!(
+            ax,
+            [p, q, q .+ depth, p .+ depth];
+            color = shade,
+            strokecolor = round_ ? shade : ink,
+            strokewidth = round_ ? 1.5 : width,
+        )
+        round_ && push!(outline, [p .+ depth, q .+ depth])
+    end
+    if round_
+        for i in 1:m
+            # the two edges where the surface turns away
+            seen[i] != seen[mod1(i - 1, m)] && push!(outline, [pts[i], pts[i] .+ depth])
+        end
+        for line in outline
+            lines!(ax, first.(line), last.(line); color = ink, linewidth = width)
+        end
+    end
+    front && poly!(ax, pts; color = col, strokecolor = ink, strokewidth = width)
+    return nothing
+end
+
+# ╔═╡ d3272db3-34d2-4d95-81db-cab063a07c62
+# The depth of the tube, the slabs, and the detector in the side views, in pixels.
+const DEPTH = (28.0, 18.0)
+
+# ╔═╡ cb6f9ce4-5e4c-4427-b1a0-ae1d68663158
+# The patient as a cylinder that lies along the table. The front is the slice of the scan, and `rods` holds (x, y, color) of each rod.
+function put_patient!(
+    ax::Axis,
+    x::Float64,
+    y::Float64,
+    r::Float64,
+    depth::Tuple{Float64, Float64};
+    rods = (),
+    r_rod::Float64 = 0.0,
+)
+    put_solid!(ax, circle_pts(x, y, r; n = 91)[1:90], depth, FIG_STYLE.body; width = 3.0)
+    for (x_r, y_r, col) in rods
+        poly!(
+            ax,
+            circle_pts(x_r, y_r, r_rod);
+            color = col,
+            strokecolor = blend(col, "#000000", 0.5),
+            strokewidth = 3,
+        )
+    end
+    return nothing
+end
+
+# ╔═╡ 24c48661-4b13-4772-bee8-814ba041cd17
+# A mark on an image: a line in its color on a wider white line, so that it is visible on black, on white, and on every map.
+function put_mark!(ax::Axis, pts, col::String = "#000000")
+    lines!(ax, first.(pts), last.(pts); color = "#ffffff", linewidth = 9)
+    lines!(ax, first.(pts), last.(pts); color = col, linewidth = 4)
+    return nothing
+end
+
+# ╔═╡ 97a46395-1b10-4b95-83c0-8951a4efd918
+# A small network: columns of nodes, and a line from every node to every node of the next column.
+function put_network!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64)
+    sizes = (3, 5, 5, 2)
+    at(k, i) = (
+        l + (r - l) * (k - 1) / 3.0,
+        0.5 * (b + t) + (t - b) * (i - 0.5 * (sizes[k] + 1)) / 5.0,
+    )
+    for k in 1:3, i in 1:sizes[k], j in 1:sizes[k + 1]
+        p, q = at(k, i), at(k + 1, j)
+        lines!(ax, [p[1], q[1]], [p[2], q[2]]; color = FIG_STYLE.muted, linewidth = 2)
+    end
+    for k in 1:4, i in 1:sizes[k]
+        x, y = at(k, i)
+        s = 0.075 * (t - b)
+        for (c, d, f) in (
+                (0.0, 1.0, FIG_STYLE.gray_dark),
+                (0.22, 0.62, "#7d8a98"),
+                (0.35, 0.25, "#c8d0d9"),
+            )
+            poly!(ax, circle_pts(x - c * s, y + c * s, d * s); color = f, strokewidth = 0)
+        end
+    end
+    return nothing
+end
+
+# ╔═╡ 3b73c678-b3da-47c2-afb4-d09c000cc3d7
+# The colors of real tissue, by the label of the chest phantom: fluid, muscle, lung, spine, rib, fat, blood, heart, cartilage, and
+# plaque. A picture in these colors is a patient. A picture in the colors of `MIX` is an estimate or a list of materials.
+const TISSUE = (
+    skin = "#dcae8e",
+    colors = (
+        "#dba79b",
+        "#b9776a",
+        "#e6cbc6",
+        "#efe6d0",
+        "#f5eedd",
+        "#ecd3a4",
+        "#8a3b41",
+        "#a45a57",
+        "#d3d6cb",
+        "#b9ab93",
+    ),
+)
+
+# ╔═╡ 2fc822eb-6b2f-4aad-a2c8-9c6d781af228
+# A slice of the chest phantom in the colors of real tissue, drawn as a solid. `x`, `y` is the lower left corner of the image, and `w` its width.
+function put_body!(
+    fig::Figure,
+    c,
+    x::Int,
+    y::Int,
+    w::Int,
+    stage::Tuple{Int, Int};
+    depth::Tuple{Float64, Float64} = (30.0, 22.0),
+)
+    n_x, n_y = size(c.label)
+    px = w / n_x
+    # the outline of the body: the farthest voxel in each direction from the middle
+    far = zeros(120)
+    for I in findall(>(0), c.label)
+        dx, dy = I[1] - 0.5 - n_x / 2, I[2] - 0.5 - n_y / 2
+        q = mod(floor(Int, atan(dy, dx) / (2.0 * pi) * 120), 120) + 1
+        far[q] = max(far[q], hypot(dx, dy))
+    end
+    # three neighbors averaged, for a smooth outline
+    far = [(far[mod1(q - 1, 120)] + far[q] + far[mod1(q + 1, 120)]) / 3.0 for q in 1:120]
+    skin = [
+        (
+            x + px * (n_x / 2 + (r + 1.5) * cos(2.0 * pi * (q - 0.5) / 120)),
+            y + px * (n_y / 2 + (r + 1.5) * sin(2.0 * pi * (q - 0.5) / 120)),
+        )
+        for (q, r) in enumerate(far)
+    ]
+    full = (0.0, Float64(stage[1])), (0.0, Float64(stage[2]))
+    back = stage_axis(fig, 0, stage[1], 0, stage[2], full...)
+    put_solid!(back, skin, depth, TISSUE.skin)
+    heatmap!(
+        stage_axis(
+            fig,
+            x,
+            x + w,
+            y,
+            y + round(Int, px * n_y),
+            (0.5, n_x + 0.5),
+            (0.5, n_y + 0.5),
+        ),
+        Float64.(1:n_x),
+        Float64.(1:n_y),
+        Float64.(c.label);
+        colormap = ["#ffffff00", (t * "ff" for t in TISSUE.colors)...],
+        colorrange = (0.0, 10.0),
+    )
+    return nothing
+end
 
 # ╔═╡ 1656ba05-7de9-4321-aadc-aa7a7e1c7beb
 # Distances along a ray (from (x0, y0), direction (ux, uy)) at which it enters and leaves a circle.
@@ -1951,15 +2157,14 @@ function put_text!(
     left::Bool = false,
     bold::Bool = true,
 )
-    text!(
-        ax,
-        x,
-        y;
+    text!(ax, x, y;
         text = s,
         align = (left ? :left : :center, :center),
         fontsize = fs,
         font = bold ? :bold : :regular,
-        color = col,
+        color = col == FIG_STYLE.fat ?
+            blend(col, "#000000", 0.3) :
+            col, # yellow is hard to read
     )
     return nothing
 end
@@ -1978,7 +2183,7 @@ function put_headline!(
     put_text!(ax, 20.0, h - 78.0, line, FIG_STYLE.subtitle, 26; left = true, bold = false)
     for k in 1:(n_step > 1 ? n_step : 0)
         col = k == step_no ?
-            FIG_STYLE.ray :
+            FIG_STYLE.text :
             k < step_no ? FIG_STYLE.gray_dark : FIG_STYLE.gray_light
         poly!(
             ax,
@@ -1992,6 +2197,39 @@ end
 
 # ╔═╡ 5a1e2ede-bfb3-45c2-9160-bd9b7eff3d7b
 box_pts(l::Float64, r::Float64, b::Float64, t::Float64) = [(l, b), (r, b), (r, t), (l, t)]
+
+# ╔═╡ 29cd86f4-5e43-44b5-9fbd-60cbd8223317
+# A picture as a card with a little depth, on its own axes, so that cards can lie on top of each other.
+function put_card!(
+    fig::Figure,
+    x::Int,
+    y::Int,
+    size::Int,
+    M,
+    map_,
+    range;
+    depth::Tuple{Float64, Float64} = (12.0, 9.0),
+    stage::Tuple{Int, Int} = (1200, 850),
+    tall::Int = size,
+)
+    W, H = stage
+    pts = box_pts(Float64(x), Float64(x + size), Float64(y), Float64(y + tall))
+    back = stage_axis(fig, 0, W, 0, H, (0.0, Float64(W)), (0.0, Float64(H)))
+    put_solid!(back, pts, depth, FIG_STYLE.cell; width = 1.5)
+    poly!(back, pts; color = "#ffffff", strokewidth = 0)
+    nx, ny = Base.size(M)
+    im_ax = stage_axis(fig, x, x + size, y, y + tall, (0.5, nx + 0.5), (0.5, ny + 0.5))
+    heatmap!(im_ax, Float64.(1:nx), Float64.(1:ny), M; colormap = map_, colorrange = range)
+    front = stage_axis(fig, 0, W, 0, H, (0.0, Float64(W)), (0.0, Float64(H)))
+    lines!(
+        front,
+        first.(vcat(pts, pts[1:1])),
+        last.(vcat(pts, pts[1:1]));
+        color = FIG_STYLE.spine,
+        linewidth = 2,
+    )
+    return im_ax
+end
 
 # ╔═╡ 46c0c820-df37-4bd9-98e8-f89dcf4795fe
 # The exponent of Eq. (3) for water and calcium, in colors. `x` is the left edge, and the width is 9.04 times the font size.
@@ -2055,7 +2293,7 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
     S_all = decode_mat18(d.dect_S)
     k = tube == "low" ? 1 : 2
     nE = length(E)
-    c_tube, c_det = FIG_STYLE.ray, FIG_STYLE.bin3
+    c_tube = k == 1 ? FIG_STYLE.ray : FIG_STYLE.high
 
     u = 2.3 # drawing units per cm
     xs, xp, xd, yb = 22.0, 79.0, 124.0, 22.5
@@ -2081,7 +2319,7 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
     n_in, n_out = sum(S_in), sum(S_out)
 
     W, H = 1200, 660
-    scene(fig) = stage_axis(fig, 16, 1184, 150, 542, (0.0, 146.0), (-2.0, 47.0))
+    scene(fig) = stage_axis(fig, 16, 1184, 150, 562, (0.0, 146.0), (-2.0, 49.5))
     fig = Figure(
         size = (W, H),
         fontsize = FIG_STYLE.base_fs,
@@ -2101,65 +2339,61 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
             1,
         )
         ax = scene(fig)
+        cells = [
+            box_pts(xd, xd + 3.0, yb - fan + (j - 1) * ch, yb - fan + j * ch)
+            for j in 1:n_cell
+        ]
+        for front in (false, true), pts in cells
+            put_solid!(
+                ax,
+                pts,
+                (4.5, 3.0),
+                FIG_STYLE.cell;
+                front,
+                sides = !front,
+                width = 1.5,
+            )
+        end
         poly!(
             ax,
             [(xs, yb), (xd, yb + fan), (xd, yb - fan)];
-            color = (c_tube, 0.07),
+            color = (c_tube, 0.13),
             strokewidth = 0,
         )
-        poly!(
+        put_patient!(
             ax,
-            circle_pts(xp, yb, r_p);
-            color = "#dbeafe",
-            strokecolor = FIG_STYLE.water,
-            strokewidth = 3,
+            xp,
+            yb,
+            r_p,
+            (6.0, 4.0);
+            rods = ((c_ca..., FIG_STYLE.rod),),
+            r_rod = r_r,
         )
-        poly!(
+        lines!(ax, [xs, xd], [yb, hit]; color = (c_tube, 0.45), linewidth = 2)
+        put_solid!(
             ax,
-            circle_pts(c_ca[1], c_ca[2], r_r);
-            color = "#e6c8b0",
-            strokecolor = FIG_STYLE.calcium,
-            strokewidth = 3,
-        )
-        for j in 1:n_cell
-            y0 = yb - fan + (j - 1) * ch
-            poly!(
-                ax,
-                [(xd, y0), (xd + 3.0, y0), (xd + 3.0, y0 + ch), (xd, y0 + ch)];
-                color = "#e2e8f0",
-                strokecolor = FIG_STYLE.gray_dark,
-                strokewidth = 1.5,
-            )
-        end
-        lines!(ax, [xs, xd], [yb, hit]; color = (c_tube, 0.4), linewidth = 2)
-        poly!(
-            ax,
-            [(xs - 10.0, yb - 5.0), (xs, yb - 5.0), (xs, yb + 5.0), (xs - 10.0, yb + 5.0)];
-            color = "#334155",
-            strokecolor = "#0f172a",
-            strokewidth = 2,
+            box_pts(
+                xs - 12.7,
+                xs - 1.7,
+                yb - 6.1,
+                yb + 3.9,
+            ), # the ray leaves the middle of the side
+            (3.4, 2.2),
+            FIG_STYLE.tube,
         )
         poly!(ax, circle_pts(xs, yb, 1.1); color = c_tube, strokewidth = 0)
-        put_text!(ax, xs - 5.0, yb + 11.0, "X-Ray Tube", c_tube, 30)
-        put_text!(
-            ax,
-            xs - 5.0,
-            yb + 7.6,
-            k == 1 ? "80 kVp" : "140 kVp + Tin",
-            FIG_STYLE.subtitle,
-            24;
-            bold = false,
-        )
-        put_text!(ax, xp, yb - 16.6, "Patient", FIG_STYLE.water, 30)
-        put_text!(ax, xd + 5.0, yb + 1.6, "Detector", c_det, 30; left = true)
+        put_text!(ax, xs - 5.0, yb + 10.4, "X-Ray Tube", FIG_STYLE.tube, 30)
+        put_text!(ax, xs - 7.2, yb - 1.1, k == 1 ? "80 kVp" : "140 kVp", "#ffffff", 21)
+        put_text!(ax, xp, yb - 16.6, "Simplified Patient", FIG_STYLE.water, 30)
+        put_text!(ax, xd + 15.0, yb + 10.4, "Detector", FIG_STYLE.tube, 26)
         lines!(
             ax,
-            [c_ca[1] + 1.8, 95.0],
-            [yb + 3.0, yb + 18.6];
+            [c_ca[1] + 1.4, 98.0],
+            [yb + 2.6, yb + 18.6];
             color = FIG_STYLE.calcium,
             linewidth = 2.5,
         )
-        put_text!(ax, 97.0, yb + 21.0, "Calcium Rod", FIG_STYLE.calcium, 28)
+        put_text!(ax, 100.0, yb + 21.0, "Calcium Rod", FIG_STYLE.calcium, 28)
 
         # Bottom: the equation, each factor under its part and its live value under each factor.
         eq = stage_axis(fig, 16, 1184, 10, 140, (0.0, 146.0), (0.0, 13.5))
@@ -2192,8 +2426,8 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
             22;
             bold = false,
         )
-        put_text!(eq, 126.0, top_y, L"\lambda_k", c_det, 50; bold = false)
-        put_text!(eq, 126.0, low_y, commas(n_out) * " Arrive", c_det, 26)
+        put_text!(eq, 126.0, top_y, L"\lambda_k", c_tube, 50; bold = false)
+        put_text!(eq, 126.0, low_y, commas(n_out) * " Arrive", c_tube, 26)
     end
     layer === :base && return fig
 
@@ -2253,14 +2487,24 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
             end
         end
     end
-    isempty(px) || scatter!(fx, px, py; color = c_tube, markersize = 11)
+    if !isempty(px)
+        scatter!(fx, px, py; color = c_tube, markersize = 14)
+        scatter!(
+            fx,
+            px .- 0.2,
+            py .+ 0.2;
+            color = blend(c_tube, "#ffffff", 0.7),
+            markersize = 5,
+        )
+    end
     y0 = yb - fan + (cell - 1) * ch
-    poly!(
+    put_solid!(
         fx,
-        [(xd, y0), (xd + 3.0, y0), (xd + 3.0, y0 + ch), (xd, y0 + ch)];
-        color = lit > 0.0 ? "#facc15" : "#fef9c3",
-        strokecolor = FIG_STYLE.gray_dark,
-        strokewidth = 1.5,
+        box_pts(xd, xd + 3.0, y0, y0 + ch),
+        (4.5, 3.0),
+        blend(c_tube, "#ffffff", lit > 0.0 ? 0.0 : 0.55);
+        sides = false,
+        width = 1.5,
     )
     return fig
 end
@@ -2278,15 +2522,9 @@ end
 # ╔═╡ cb386624-16cf-472a-9720-64611b0cf3ca
 # Tube, center ray, and detector of a scanner seen from above, turned by th radians (th = 0: tube on the left,
 # detector on the right). R is the distance from the tube to the center and D to the detector, both in cm.
-function put_scanner!(
-    ax::Axis,
-    th::Float64,
-    R::Float64,
-    D::Float64,
-    half::Float64,
-    col::String,
-    fan::Bool,
-    layers::Int,
+function put_scanner!(ax::Axis, th::Float64, R::Float64, D::Float64, half::Float64, col::String, fan::Bool, layers::Int;
+    patient = () -> nothing,
+    hit = FIG_STYLE.ray, # the color of the reading in the cell of the ray
 )
     st = sin(th + 0.5 * pi)
     ct = cos(th + 0.5 * pi)
@@ -2299,32 +2537,42 @@ function put_scanner!(
         for i in 0:14
             push!(pts, at(D, -half + 2.0 * half * i / 14.0))
         end
-        poly!(ax, pts; color = (col, 0.12), strokewidth = 0)
+        poly!(ax, pts; color = (col, 0.16), strokewidth = 0)
     end
+    patient() # on top of the fan, so that it keeps its color
     n_cell = 15
-    for m in 1:layers, j in 1:n_cell
+    depth = (1.3, 0.9)
+    for front in (false, true), m in 1:layers, j in 1:n_cell
         a0 = -half + 2.0 * half * (j - 1) / n_cell
         a1 = -half + 2.0 * half * j / n_cell
         r0 = D + 1.2 * (m - 1)
-        poly!(
+        put_solid!(
             ax,
-            [at(r0, a0), at(r0, a1), at(r0 + 1.2, a1), at(r0 + 1.2, a0)];
-            color = j == 8 ? "#facc15" : "#e2e8f0",
-            strokecolor = FIG_STYLE.gray_dark,
-            strokewidth = 1.2,
+            [at(r0, a0), at(r0, a1), at(r0 + 1.2, a1), at(r0 + 1.2, a0)],
+            depth,
+            j != 8 ? FIG_STYLE.cell : m == 2 ? FIG_STYLE.high : hit;
+            front,
+            sides = !front,
+            width = 1.2,
         )
     end
     p0 = at(0.0, 0.0)
     p1 = at(D, 0.0)
-    lines!(ax, [p0[1], p1[1]], [p0[2], p1[2]]; color = col, linewidth = 5)
-    q(a::Float64, b::Float64) = (p0[1] + a * st + b * ct, p0[2] - a * ct + b * st)
-    poly!(
-        ax,
-        [q(-2.6, -1.7), q(0.0, -1.7), q(0.0, 1.7), q(-2.6, 1.7)];
-        color = "#334155",
-        strokewidth = 0,
+    # The tube is moved so that the ray leaves the middle of its window. When the window faces away, the tube hides it.
+    facing = st * depth[1] - ct * depth[2]
+    move = facing > 0.0 ? 0.5 * min(facing / 0.9, 1.0) : 0.0
+    q(a::Float64, b::Float64) = (
+        p0[1] + a * st + b * ct - move * depth[1],
+        p0[2] - a * ct + b * st - move * depth[2],
     )
-    scatter!(ax, [p0[1]], [p0[2]]; color = col, markersize = 20)
+    put_solid!(
+        ax,
+        [q(-2.6, -1.7), q(0.0, -1.7), q(0.0, 1.7), q(-2.6, 1.7)],
+        depth,
+        FIG_STYLE.tube,
+    )
+    lines!(ax, [p0[1], p1[1]], [p0[2], p1[2]]; color = col, linewidth = 5)
+    scatter!(ax, [p0[1]], [p0[2]]; color = col, markersize = 14)
     return nothing
 end
 
@@ -2465,13 +2713,13 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
     heatmap!(ct, gs, gs, hu; colormap = :grays, colorrange = (-150.0, 700.0))
     put_text!(fx, 1065.0, 98.0, @sprintf("E = %d keV", energy), FIG_STYLE.text, 38)
     for (q, name, col, x) in (
-            (rods[1], "Calcium Rod, 159 mg/mL", "#f59e0b", 40.0),
-            (rods[2], "Iodine Rod, 12 mg/mL", "#c084fc", 640.0),
+            (rods[1], "Calcium Rod, 159 mg/mL", FIG_STYLE.calcium, 40.0),
+            (rods[2], "Iodine Rod, 12 mg/mL", FIG_STYLE.iodine, 640.0),
         )
-        lines!(ct, circle_pts(q[1], q[2], 17.5); color = col, linewidth = 5)
+        put_mark!(ct, circle_pts(q[1], q[2], 17.5), col)
         if step_no == 2
             for map_ax in (tile(310, 540, 150, 380), tile(600, 830, 150, 380))
-                lines!(map_ax, circle_pts(q[1], q[2], 17.5); color = col, linewidth = 5)
+                put_mark!(map_ax, circle_pts(q[1], q[2], 17.5), col)
             end
         end
         number = hu[round(Int, q[1]), round(Int, q[2])]
@@ -2510,40 +2758,76 @@ end
 # The beam of Animation 3.2, shared by the scenes of Section 4: a tube, slabs of material, and a detector. The height
 # of the beam is the share of photons that is left. `parts` lists what the beam crosses, in order: (cm, material).
 function put_tube!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64, name::String)
-    poly!(ax, box_pts(l, r, b, t); color = "#334155", strokewidth = 0)
+    put_solid!(ax, box_pts(l, r, b, t), DEPTH, FIG_STYLE.tube)
     put_text!(ax, 0.5 * (l + r), 0.5 * (b + t), name, "#ffffff", 25)
     return nothing
 end
 
 # ╔═╡ 42b86819-9f8a-46c8-afb7-76d5547fa770
 function put_detector!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64)
-    poly!(
-        ax,
-        box_pts(l, r, b, t);
-        color = "#fde68a",
-        strokecolor = FIG_STYLE.gray_dark,
-        strokewidth = 2,
-    )
+    put_solid!(ax, box_pts(l, r, b, t), DEPTH, FIG_STYLE.cell)
     return nothing
 end
 
 # ╔═╡ 432a912c-6a0a-467d-b8ef-d5a727b58599
-function put_slabs!(ax::Axis, parts, x0::Float64, px::Float64, b::Float64, t::Float64)
+# What the beam crosses, as clear blocks. The beam runs inside them, so they are drawn in two parts: the inside before the beam
+# (`glass` = false), and the clear front, the top, and the far face after it (`glass` = true).
+function put_slabs!(
+    ax::Axis,
+    parts,
+    x0::Float64,
+    px::Float64,
+    b::Float64,
+    t::Float64,
+    glass::Bool,
+    tint::Float64 = 0.32,
+)
     x = x0
-    for (cm, what) in parts
-        cm > 0.0 || continue
-        col = what === :water ? FIG_STYLE.water : FIG_STYLE.calcium
-        poly!(
-            ax,
-            box_pts(x, x + px * cm, b, t);
-            color = what === :water ? "#dbeafe" : what === :rod ? "#f0dccb" : "#d9a884",
-            strokecolor = col,
-            strokewidth = 2,
-        )
-        for j in 1:(what === :water ? ceil(Int, cm) - 1 : 0)
-            lines!(ax, [x + px * j, x + px * j], [b, t]; color = col, linewidth = 1.5)
+    blocks = [(cm, what) for (cm, what) in parts if cm > 0.0]
+    for (i, (cm, what)) in enumerate(blocks)
+        col = what === :water ?
+            FIG_STYLE.body :
+            what === :rod ?
+                FIG_STYLE.rod :
+                what === :unknown ? FIG_STYLE.gray_light : FIG_STYLE.calcium
+        x1 = x + px * cm
+        ink = blend(col, "#000000", 0.5)
+        if !glass
+            poly!(ax, box_pts(x, x1, b, t); color = col, strokewidth = 0)
+        else
+            up, side = [(x, t), (x1, t)], [(x1, b), (x1, t)]
+            for (pts, shade) in (
+                    (up, blend(col, "#ffffff", 0.4)),
+                    (side, blend(col, "#000000", 0.18)),
+                )
+                pts === side && i < length(blocks) && continue # hidden by the next block
+                poly!(
+                    ax,
+                    vcat(pts, [q .+ DEPTH for q in reverse(pts)]);
+                    color = shade,
+                    strokecolor = ink,
+                    strokewidth = 2,
+                )
+            end
+            for j in 1:(what === :water ? ceil(Int, cm) - 1 : 0)
+                a = x + px * j # one line at every centimeter
+                lines!(
+                    ax,
+                    [a, a, a + DEPTH[1]],
+                    [b, t, t + DEPTH[2]];
+                    color = blend(FIG_STYLE.body, FIG_STYLE.water, 0.45),
+                    linewidth = 1.5,
+                )
+            end
+            poly!(
+                ax,
+                box_pts(x, x1, b, t);
+                color = (col, what === :unknown ? 1.0 : tint),
+                strokecolor = ink,
+                strokewidth = 2,
+            )
         end
-        x += px * cm
+        x = x1
     end
     return x
 end
@@ -2562,32 +2846,86 @@ function crossed(parts, cm::Float64)
 end
 
 # ╔═╡ 7899c742-a0e4-4f9d-8b52-5677f337e1a3
-# Draw the beam from the tube to `front` and return the share that is left there.
+# A piece of a beam between `x_a` and `x_b`. The beam runs through the middle of the blocks, so it is moved back by half of their depth.
+# `half` gives half of its height at x, and the ellipse at each end is its cross-section. A `plain` beam is one flat color.
 function put_beam!(
     ax::Axis,
-    S::Vector{Float64},
-    tb,
-    parts,
-    x_t::Float64,
-    x0::Float64,
-    px::Float64,
-    front::Float64,
+    half,
+    x_a::Float64,
+    x_b::Float64,
     yc::Float64,
-    h::Float64,
-    col::String,
+    col::String;
+    plain::Bool = false,
 )
-    up, dn = Tuple{Float64, Float64}[], Tuple{Float64, Float64}[]
-    g = 1.0
-    for j in 0:44
-        x = x_t + (front - x_t) * j / 44.0
-        w, c = crossed(parts, max(x - x0, 0.0) / px)
-        g = survive(S, tb.mw, tb.mc, w, c)
-        push!(up, (x, yc + max(h * g, 1.5)))
-        push!(dn, (x, yc - max(h * g, 1.5)))
+    x_b > x_a + 0.5 || return nothing
+    n = clamp(ceil(Int, (x_b - x_a) / 14.0), 2, 40)
+    xs = [x_a + (x_b - x_a) * i / n for i in 0:n]
+    hs = half.(xs)
+    dx, dy = 0.5 .* DEPTH
+    fill = plain ? col : blend(col, "#ffffff", 0.12)
+    ink = blend(col, "#000000", 0.25)
+    ring(x, h) = [
+        (
+            x + dx + 0.62 * dx * h / hs[1] * sin(a),
+            yc + dy + h * cos(a) + 0.3 * dy * h / hs[1] * sin(a),
+        )
+        for a in range(0.0, 2.0 * pi; length = 41)
+    ]
+    edge(s) = [(x + dx, yc + dy + s * h) for (x, h) in zip(xs, hs)]
+    poly!(
+        ax,
+        ring(x_a, hs[1]);
+        color = fill,
+        strokecolor = ink,
+        strokewidth = plain ? 0 : 1.5,
+    )
+    poly!(ax, vcat(edge(1.0), reverse(edge(-1.0))); color = fill, strokewidth = 0)
+    plain ||
+        poly!(
+            ax,
+            vcat(edge(0.62), reverse(edge(0.12)));
+            color = blend(col, "#ffffff", 0.35),
+            strokewidth = 0,
+        )
+    if !plain
+        for s in (1.0, -1.0)
+            lines!(ax, first.(edge(s)), last.(edge(s)); color = ink, linewidth = 1.5)
+        end
     end
-    front > x_t + 1.0 &&
-        poly!(ax, vcat(up, reverse(dn)); color = (col, 0.8), strokewidth = 0)
-    return g
+    poly!(
+        ax,
+        ring(x_b, hs[end]);
+        color = plain ? col : blend(col, "#ffffff", 0.55),
+        strokecolor = ink,
+        strokewidth = plain ? 0 : 1.5,
+    )
+    return nothing
+end
+
+# ╔═╡ 19fb2993-ecba-45e0-91a3-62d0f6571723
+# The share of the photons of a spectrum that is left after `cm` centimeters of the blocks.
+share_left(S, tb, parts, cm::Float64) = survive(S, tb.mw, tb.mc, crossed(parts, cm)...)
+
+# ╔═╡ d683820b-708a-4c58-b38e-0c05d3b34283
+# Beams on their way from the tube at `x_t` through the blocks to the detector at `x_d`, in the order in which they hide each other:
+# the inside of the blocks, the beam in them, their clear front, the beam behind them, and the detector. Each beam is
+# (share left after so many cm, position of its front, its height in the picture, half of its height at the tube, color).
+function put_beams!(ax::Axis, beams, parts, x_t::Float64, x0::Float64, px::Float64, x_d::Float64, b::Float64, t::Float64;
+    wall::Float64 = 40.0, # the width of the detector, and 0 for none
+    plain::Bool = false,
+)
+    put_slabs!(ax, parts, x0, px, b, t, false)
+    x_e = x0 + px * sum(first, parts)
+    half(left, h) = x -> max(h * left(clamp((x - x0) / px, 0.0, (x_e - x0) / px)), 1.5)
+    for (left, front, yc, h, col) in beams
+        put_beam!(ax, half(left, h), x_t, min(front, x_e), yc, col; plain)
+    end
+    put_slabs!(ax, parts, x0, px, b, t, true, plain ? 0.15 : 0.32)
+    for (left, front, yc, h, col) in beams
+        put_beam!(ax, half(left, h), x_e, front, yc, col; plain)
+    end
+    wall > 0.0 && put_detector!(ax, x_d, x_d + wall, b, t)
+    return nothing
 end
 
 # ╔═╡ 7810caa2-f92b-4772-9378-b5038ab2f921
@@ -2650,30 +2988,25 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
     R, D, half = 12.5, 23.0, 0.3
     r_p, r_rod = 5.075, 1.5
     x_rod = 0.5 * r_p
-    c1, c2 = FIG_STYLE.ray, FIG_STYLE.bin3
+    c1, c2 = FIG_STYLE.ray, FIG_STYLE.high
     th2 = kind == 1 ? -0.5 * pi : kind == 2 ? -0.14 : 0.0
     fig, fx = beam_figure(H, layer)
-    ax = stage_axis(fig, 0, 560, 10, 570, (-15.5, 13.5), (-13.5, 15.5))
-    x_t, x0, px, x_d = 645.0, 668.0, 36.0, 1062.0
+    ax = stage_axis(fig, 0, 580, 10, 585, (-16.3, 14.536), (-13.9, 16.671))
+    x_t, x0, px, x_d = 640.0, 676.0, 34.5, 1060.0
     rows = (450.0, 235.0)
     if layer === :base
         lines!(ax, circle_pts(0.0, 0.0, R); color = FIG_STYLE.gray_light, linewidth = 3)
-        poly!(
+        put_patient!(
             ax,
-            circle_pts(0.0, 0.0, r_p);
-            color = "#dbeafe",
-            strokecolor = FIG_STYLE.water,
-            strokewidth = 3,
+            0.0,
+            0.0,
+            r_p,
+            (2.2, 1.5);
+            rods = ((x_rod, 0.0, FIG_STYLE.rod),),
+            r_rod,
         )
-        poly!(
-            ax,
-            circle_pts(x_rod, 0.0, r_rod);
-            color = "#f0dccb",
-            strokecolor = FIG_STYLE.calcium,
-            strokewidth = 3,
-        )
-        put_text!(ax, -7.4, 4.6, "Patient", FIG_STYLE.water, 26)
-        put_text!(ax, 6.9, 2.7, "Rod", FIG_STYLE.calcium, 26)
+        put_text!(ax, -7.6, 4.6, "Patient", FIG_STYLE.water, 26)
+        put_text!(ax, x_rod, 2.4, "Rod", FIG_STYLE.calcium, 26)
         put_text!(
             fx,
             600.0,
@@ -2712,8 +3045,9 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             3,
         )
         if kind != 2
-            put_scanner!(ax, 0.0, R, D, half, "#cbd5e1", false, kind == 3 ? 2 : 1)
-            kind == 1 && put_scanner!(ax, th2, R, D, half, "#cbd5e1", false, 1)
+            put_scanner!(ax, 0.0, R, D, half, FIG_STYLE.muted, false, kind == 3 ? 2 : 1)
+            kind == 1 &&
+                put_scanner!(ax, th2, R, D, half, FIG_STYLE.muted, false, 1; hit = c2)
         end
         if kind == 1
             put_text!(ax, -13.9, 0.0, "A", "#ffffff", 32)
@@ -2729,7 +3063,7 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             name = m == 1 ?
                 ("Beam A, 80 kVp", "80 kVp", "Low-Energy Reading")[kind] :
                 ("Beam B, 140 kVp", "140 kVp", "High-Energy Reading")[kind]
-            put_text!(fx, 600.0, y + 78.0, name, col, 28; left = true)
+            put_text!(fx, 600.0, y + 84.0, name, col, 28; left = true)
             put_tube!(
                 fx,
                 600.0,
@@ -2738,13 +3072,11 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
                 y + 48.0,
                 kind == 1 ? (m == 1 ? "A" : "B") : "",
             )
-            put_slabs!(fx, parts, x0, px, y - 48.0, y + 48.0)
-            put_detector!(fx, x_d, x_d + 24.0, y - 48.0, y + 48.0)
             if length(parts) > 1
                 put_text!(
                     fx,
                     x0 + px * (parts[1][1] + 1.5),
-                    y + 72.0,
+                    y + 84.0,
                     "Rod",
                     FIG_STYLE.calcium,
                     25,
@@ -2786,13 +3118,22 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             color = (c2, 0.4),
             linewidth = 2,
         )
-        put_scanner!(ax, s < 0.5 ? 0.0 : th2, R, D, half, "#cbd5e1", false, 1)
+        put_scanner!(
+            ax,
+            s < 0.5 ? 0.0 : th2,
+            R,
+            D,
+            half,
+            FIG_STYLE.muted,
+            false,
+            1;
+            hit = s < 0.5 ? c1 : c2,
+        )
     end
     tb = scan_tables(d_scan)
     dl = decode_mat18(d_scan.dl_S)
     for m in 1:2
         u = min(1.15 * now[m], 1.0)
-        u > 0.0 || continue
         th = m == 1 ? 0.0 : th2
         col = m == 1 ? c1 : c2
         # The same distance from the tube, on the scanner and in the slabs.
@@ -2806,7 +3147,22 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
         S = kind < 3 ?
             (m == 1 ? tb.S1 : tb.S2) :
             Float64[dl[m, i] for i in 1:241] ./ sum(dl[m, :])
-        share = put_beam!(fx, S, tb, along(th), x_t, x0, px, x, rows[m], 40.0, col)
+        parts = along(th)
+        left(cm) = share_left(S, tb, parts, cm)
+        put_beams!(
+            fx,
+            [(left, x, rows[m], 36.0, col)],
+            parts,
+            x_t,
+            x0,
+            px,
+            x_d,
+            rows[m] - 48.0,
+            rows[m] + 48.0;
+            wall = 24.0,
+        )
+        u > 0.0 || continue
+        share = left(2.0 * r_p)
         side = kind == 3 ? (m == 1 ? 0.3 : -0.3) : 0.0
         if kind != 2 || (m == 1) == (s < 0.5)
             lines!(
@@ -2830,14 +3186,14 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
         if u >= 1.0
             put_text!(
                 fx,
-                1096.0,
+                1118.0,
                 rows[m] + 14.0,
                 @sprintf("%.1f%%", 100.0 * share),
                 col,
-                30;
+                27;
                 left = true,
             )
-            put_text!(fx, 1096.0, rows[m] - 20.0, "Left", col, 27; left = true)
+            put_text!(fx, 1118.0, rows[m] - 18.0, "Left", col, 25; left = true)
         end
     end
     if s >= 0.99
@@ -2890,7 +3246,7 @@ function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
     H = 800
     fig, ax = beam_figure(H, layer)
     layer === :base && return fig
-    c_lo, c_hi, ink = FIG_STYLE.ray, FIG_STYLE.bin3, FIG_STYLE.text
+    c_lo, c_hi, ink = FIG_STYLE.ray, FIG_STYLE.high, FIG_STYLE.text
     tb = scan_tables(d)
     E = decode_vec(d.E)
     mw = decode_vec(d.mu_water)
@@ -2936,7 +3292,7 @@ function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
             poly!(
                 ax,
                 box_pts(l, r, b0, t);
-                color = "#f8fafc",
+                color = "#ffffff",
                 strokecolor = FIG_STYLE.gray_light,
                 strokewidth = 2,
             )
@@ -3040,22 +3396,13 @@ function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
                 put_text!(
                     ax,
                     20.0,
-                    y + 98.0,
+                    y + 106.0,
                     k == 1 ? "80 kVp" : "140 kVp",
                     col,
                     28;
                     left = true,
                 )
                 put_tube!(ax, 20.0, 100.0, y - 65.0, y + 65.0, "Tube")
-                put_slabs!(
-                    ax,
-                    [(10.0, :water), (0.15, :calcium)],
-                    130.0,
-                    34.0,
-                    y - 65.0,
-                    y + 65.0,
-                )
-                put_detector!(ax, 510.0, 540.0, y - 65.0, y + 65.0)
                 put_text!(
                     ax,
                     20.0,
@@ -3110,18 +3457,19 @@ function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
     done = u > 0.99
     for k in 1:2
         y = k == 1 ? 560.0 : 260.0
-        put_beam!(
+        parts = [(10.0, :water), (0.15, :calcium)]
+        left(cm) = share_left(k == 1 ? tb.S1 : tb.S2, tb, parts, cm)
+        put_beams!(
             ax,
-            k == 1 ? tb.S1 : tb.S2,
-            tb,
-            [(10.0, :water), (0.15, :calcium)],
+            [(left, 100.0 + 415.0 * u, y, 50.0, k == 1 ? c_lo : c_hi)],
+            parts,
             100.0,
-            130.0,
-            34.0,
-            100.0 + 410.0 * u,
-            y,
-            52.0,
-            k == 1 ? c_lo : c_hi,
+            142.0,
+            33.0,
+            515.0,
+            y - 65.0,
+            y + 65.0;
+            wall = 30.0,
         )
         done &&
             put_text!(
@@ -3176,7 +3524,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
     H = 900
     fig, ax = beam_figure(H, layer)
     x0, px, x_t, x_d = 190.0, 50.0, 130.0, 860.0
-    ink, c_lo, c_hi = FIG_STYLE.text, FIG_STYLE.ray, FIG_STYLE.bin3
+    ink, c_lo, c_hi = FIG_STYLE.text, FIG_STYLE.ray, FIG_STYLE.high
     fx, fy = put_plot!(
         ax,
         (0.0, 14.0),
@@ -3190,7 +3538,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
     if layer === :base
         put_tube!(ax, 20.0, x_t, 550.0, 750.0, "Tube")
         put_detector!(ax, x_d, x_d + 40.0, 550.0, 750.0)
-        put_text!(ax, x_d + 20.0, 775.0, "Detector", ink, 25)
+        put_text!(ax, x_d + 26.0, 786.0, "Detector", ink, 25)
         lines!(
             ax,
             [20.0, 1180.0],
@@ -3272,11 +3620,11 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
     arrived = front >= x_d - 0.5
     parts = [(w, :water), (c, :calcium)]
     if step_no > 1 && live
-        x_e = put_slabs!(ax, parts, x0, px, 550.0, 750.0)
+        x_e = x0 + px * (w + c)
         put_text!(
             ax,
             x0 + 0.5 * px * w,
-            775.0,
+            786.0,
             @sprintf("%.1f cm Water", w),
             FIG_STYLE.water,
             27,
@@ -3292,28 +3640,36 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
             )
     end
     share = 1.0
-    for k in (both ? (1, 2) : step_no == 4 ? (2,) : (1,))
+    shown = both ? (1, 2) : step_no == 4 ? (2,) : (1,)
+    live &&
+        put_beams!(
+            ax,
+            [
+                (
+                    cm -> share_left(k == 1 ? tb.S1 : tb.S2, tb, parts, cm),
+                    front,
+                    both ? (k == 1 ? 695.0 : 600.0) : 650.0,
+                    both ? 38.0 : 80.0,
+                    k == 1 ? c_lo : c_hi,
+                )
+                for k in shown
+            ],
+            step_no == 1 ? [(w + c, :unknown)] : parts,
+            x_t,
+            x0,
+            px,
+            x_d,
+            550.0,
+            750.0,
+        )
+    for k in shown
         S = k == 1 ? tb.S1 : tb.S2
-        yc = both ? (k == 1 ? 700.0 : 600.0) : 650.0
-        share = live ?
-            put_beam!(
-                ax,
-                S,
-                tb,
-                parts,
-                x_t,
-                x0,
-                px,
-                front,
-                yc,
-                both ? 40.0 : 80.0,
-                k == 1 ? c_lo : c_hi,
-            ) :
-            1.0
+        yc = both ? (k == 1 ? 695.0 : 600.0) : 650.0
+        share = share_left(S, tb, parts, w + c)
         still &&
             put_text!(
                 ax,
-                920.0,
+                940.0,
                 yc + 22.0,
                 k == 1 ? "80 kVp" : "140 kVp",
                 k == 1 ? c_lo : c_hi,
@@ -3324,7 +3680,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
             live &&
             put_text!(
                 ax,
-                920.0,
+                940.0,
                 yc - 14.0,
                 @sprintf("%.1f%% Left", 100.0 * share),
                 ink,
@@ -3333,15 +3689,8 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
             )
     end
     if step_no == 1 && live
-        poly!(
-            ax,
-            box_pts(x0, 790.0, 540.0, 760.0);
-            color = "#e2e8f0",
-            strokecolor = FIG_STYLE.gray_dark,
-            strokewidth = 3,
-        )
-        put_text!(ax, 490.0, 672.0, "?", FIG_STYLE.gray_dark, 110)
-        put_text!(ax, 490.0, 585.0, "Unknown Patient", FIG_STYLE.gray_dark, 28)
+        put_text!(ax, 444.0, 672.0, "?", FIG_STYLE.gray_dark, 110)
+        put_text!(ax, 444.0, 585.0, "Unknown Patient", FIG_STYLE.gray_dark, 28)
     end
 
     # Right of the plot: what the picture means.
@@ -3584,14 +3933,14 @@ function turn_scene(v::Int, layer::Symbol)
             poly!(
                 bx,
                 box_pts(510.0, 830.0, y - 125.0, y + 125.0);
-                color = "#f1f5f9",
+                color = "#ffffff",
                 strokecolor = col,
                 strokewidth = 4,
             )
             poly!(
                 bx,
                 box_pts(935.0, 1185.0, y - 125.0, y + 125.0);
-                color = "#f1f5f9",
+                color = "#ffffff",
                 strokecolor = col,
                 strokewidth = 4,
             )
@@ -3618,22 +3967,8 @@ function turn_scene(v::Int, layer::Symbol)
             24;
             bold = false,
         )
-        ax = stage_axis(fig, 0, 470, 95, 565, (-15.5, 15.5), (-15.5, 15.5))
+        ax = stage_axis(fig, 0, 480, 85, 575, (-16.3, 16.6), (-16.79, 16.79))
         lines!(ax, circle_pts(0.0, 0.0, R); color = FIG_STYLE.gray_light, linewidth = 3)
-        poly!(
-            ax,
-            circle_pts(0.0, 0.0, r_p);
-            color = ("#93c5fd", 0.45),
-            strokecolor = FIG_STYLE.water,
-            strokewidth = 3,
-        )
-        poly!(
-            ax,
-            circle_pts(x_rod, 0.0, r_rod);
-            color = ("#b45309", 0.35),
-            strokecolor = FIG_STYLE.calcium,
-            strokewidth = 3,
-        )
     end
     layer === :base && return fig
 
@@ -3645,14 +3980,32 @@ function turn_scene(v::Int, layer::Symbol)
         done ? "Each Material Has Its Own Image" : "Now Solve Every Ray",
         done ?
             "The rays were already split, so each image holds only one material." :
-            "The fan at one angle fills one column. The yellow dot is the center ray.",
+            "The fan at one angle fills one column. The orange dot is the center ray.",
         done ? 2 : 1,
         2,
     )
 
     # The scanner at this angle: tube, fan, center ray, and detector cells turn together.
-    sx_ax = stage_axis(fig, 0, 470, 95, 565, (-15.5, 15.5), (-15.5, 15.5))
-    put_scanner!(sx_ax, 2.0 * pi * (v - 1) / n_v, R, D, half, FIG_STYLE.ray, true, 1)
+    sx_ax = stage_axis(fig, 0, 480, 85, 575, (-16.3, 16.6), (-16.79, 16.79))
+    put_scanner!(
+        sx_ax,
+        2.0 * pi * (v - 1) / n_v,
+        R,
+        D,
+        half,
+        FIG_STYLE.ray,
+        true,
+        1;
+        patient = () -> put_patient!(
+            sx_ax,
+            0.0,
+            0.0,
+            r_p,
+            (2.2, 1.5);
+            rods = ((x_rod, 0.0, FIG_STYLE.rod),),
+            r_rod,
+        ),
+    )
 
     # Solved path lengths up to this angle, and the images rebuilt from them.
     for m in 1:2
@@ -3678,13 +4031,13 @@ function turn_scene(v::Int, layer::Symbol)
         end
         lines!(mx, [x_v, x_v], [0.5, n_c + 0.5]; color = FIG_STYLE.ray, linewidth = 5)
         scatter!(
-            mx,
+            stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 750.0)),
             [x_v],
-            [0.5 * (n_c + 1)];
-            color = "#facc15",
-            strokecolor = FIG_STYLE.gray_dark,
-            strokewidth = 1.5,
-            markersize = 22,
+            [Float64(y)];
+            color = FIG_STYLE.ray,
+            strokecolor = "#ffffff",
+            strokewidth = 3,
+            markersize = 24,
         )
         im = fan_image(P, v, R, half, n_g, 6.0)
         gx = stage_axis(fig, 935, 1185, y - 125, y + 125, (-6.0, 6.0), (-6.0, 6.0))
@@ -3735,7 +4088,7 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
     if layer === :base
         put_tube!(ax, 20.0, x_t, 550.0, 750.0, "Tube")
         put_detector!(ax, x_d, x_d + 40.0, 550.0, 750.0)
-        put_text!(ax, x_d + 20.0, 775.0, "Detector", ink, 25)
+        put_text!(ax, x_d + 26.0, 786.0, "Detector", ink, 25)
         lines!(
             ax,
             [20.0, 1180.0],
@@ -3776,8 +4129,8 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
         step_no == 2 ? x_d : x_t + (x_d - x_t) * min(2.5 * v, 1.0)
     arrived = front >= x_d - 0.5
     parts = [(10.0, :water), (c, :calcium)]
-    x_e = put_slabs!(ax, parts, x0, px, 550.0, 750.0)
-    put_text!(ax, x0 + 250.0, 775.0, "10 cm Water", FIG_STYLE.water, 27)
+    x_e = x0 + px * (10.0 + c)
+    put_text!(ax, x0 + 250.0, 786.0, "10 cm Water", FIG_STYLE.water, 27)
     put_text!(
         ax,
         x_e - 0.5 * px * c,
@@ -3788,19 +4141,21 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
         FIG_STYLE.calcium,
         27,
     )
-    share = put_beam!(ax, tb.S1, tb, parts, x_t, x0, px, front, 650.0, 80.0, col)
+    left(cm) = share_left(tb.S1, tb, parts, cm)
+    share = left(10.0 + c)
+    put_beams!(ax, [(left, front, 650.0, 80.0, col)], parts, x_t, x0, px, x_d, 550.0, 750.0)
     p = reading(c)
     if arrived
         put_text!(
             ax,
-            920.0,
+            940.0,
             672.0,
             @sprintf("%.1f%% Left", 100.0 * share),
             ink,
             36;
             left = true,
         )
-        put_text!(ax, 920.0, 628.0, @sprintf("Reading p = %.2f", p), col, 29; left = true)
+        put_text!(ax, 940.0, 628.0, @sprintf("Reading p = %.2f", p), col, 29; left = true)
     end
 
     # The dots of the plates, the line, and the way from a reading to an answer.
@@ -3812,8 +4167,9 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
             ax,
             [fx(p_a), fx(p_b)],
             [fy(0.0), fy(formula(p_b))];
-            color = col,
+            color = FIG_STYLE.gray_dark,
             linewidth = 6,
+            linestyle = :dash,
         )
     end
     if step_no == 4 && v > 0.6
@@ -3822,7 +4178,7 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
             ax,
             [fx(reading(q)) for q in cs],
             fy.(cs);
-            color = FIG_STYLE.answer,
+            color = FIG_STYLE.text,
             linewidth = 6,
         )
     end
@@ -3842,18 +4198,19 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
             ax,
             [fx(p), fx(p)],
             [95.0, 95.0 + (y1 - 95.0) * min(2.0 * g, 1.0)];
-            color = ink,
-            linewidth = 4,
+            color = FIG_STYLE.muted,
+            linewidth = 5,
         )
         g > 0.5 &&
             lines!(
                 ax,
                 [fx(p), fx(p) - (fx(p) - 135.0) * (2.0 * g - 1.0)],
                 [y1, y1];
-                color = ink,
-                linewidth = 4,
+                color = FIG_STYLE.muted,
+                linewidth = 5,
             )
-        scatter!(ax, [fx(p)], [95.0]; color = ink, markersize = 22)
+        scatter!(ax, [fx(p)], [95.0]; color = col, markersize = 22)
+        g > 0.5 && scatter!(ax, [fx(p)], [fy(c)]; color = FIG_STYLE.answer, markersize = 28)
     end
 
     x = 700.0
@@ -3880,15 +4237,38 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
         end
         put_text!(ax, x, 125.0, "p = -ln(Share Left)", FIG_STYLE.subtitle, 27; left = true)
     elseif step_no == 2
-        put_text!(ax, x, 420.0, "The Formula Is This Line", col, 30; left = true)
-        put_text!(ax, x + 165.0, 350.0, L"\hat{A}_{Ca} = c_0 + c_1\,p", col, 48)
+        put_text!(
+            ax,
+            x,
+            420.0,
+            "The Formula Is This Line",
+            FIG_STYLE.gray_dark,
+            30;
+            left = true,
+        )
+        put_text!(
+            ax,
+            x + 165.0,
+            350.0,
+            L"\hat{A}_{Ca} = c_0 + c_1\,p",
+            FIG_STYLE.gray_dark,
+            48,
+        )
         put_text!(ax, x, 270.0, "The dots end at 0.25 cm.", ink, 28; left = true)
         put_text!(ax, x, 230.0, "The line goes on without them.", ink, 28; left = true)
     elseif arrived && v > 0.6
-        put_text!(ax, x, 420.0, "The Line Says", col, 28; left = true)
-        put_text!(ax, x, 376.0, @sprintf("%.2f cm", formula(p)), col, 40; left = true)
-        put_text!(ax, x, 306.0, "The Truth", ink, 28; left = true)
-        put_text!(ax, x, 262.0, @sprintf("%.2f cm", c), ink, 40; left = true)
+        put_text!(ax, x, 420.0, "The Line Says", FIG_STYLE.gray_dark, 28; left = true)
+        put_text!(
+            ax,
+            x,
+            376.0,
+            @sprintf("%.2f cm", formula(p)),
+            FIG_STYLE.gray_dark,
+            40;
+            left = true,
+        )
+        put_text!(ax, x, 306.0, "The Truth", FIG_STYLE.answer, 28; left = true)
+        put_text!(ax, x, 262.0, @sprintf("%.2f cm", c), FIG_STYLE.answer, 40; left = true)
         if step_no == 3
             put_text!(
                 ax,
@@ -3905,19 +4285,11 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 x,
                 192.0,
                 "The Physics Model (Eq. 3)",
-                FIG_STYLE.answer,
+                FIG_STYLE.text,
                 28;
                 left = true,
             )
-            put_text!(
-                ax,
-                x,
-                148.0,
-                @sprintf("%.2f cm", c),
-                FIG_STYLE.answer,
-                40;
-                left = true,
-            )
+            put_text!(ax, x, 148.0, @sprintf("%.2f cm", c), FIG_STYLE.text, 40; left = true)
         end
     end
     return fig
@@ -4162,7 +4534,7 @@ function spectrum_step!(fx, d, u::Float64, w::Float64, c::Float64, shade, layer:
                 push!(pts, (fe(q, 19.0 + j), fy(q, v[j])), (fe(q, 20.0 + j), fy(q, v[j])))
             end
             push!(pts, (fe(q, 20.0 + n), b))
-            poly!(fx, pts; color = (FIG_STYLE.ray, 0.6), strokewidth = 0)
+            poly!(fx, pts; color = blend(FIG_STYLE.ray, "#ffffff", 0.3), strokewidth = 0)
         end
         i = 1:(2 * n + 1)
         lines!(
@@ -4248,8 +4620,13 @@ function spectrum_step!(fx, d, u::Float64, w::Float64, c::Float64, shade, layer:
     put_text!(fx, 405.0, 440.0, L"\times", ink, 60)
     put_text!(fx, 790.0, 440.0, L"=", ink, 60)
     y = 160.0
-    poly!(fx, box_pts(332.0, 408.0, 112.0, 208.0); color = "#fde68a", strokewidth = 0)
-    put_text!(fx, 262.0, y, L"\lambda_k\;=", FIG_STYLE.bin3, 52)
+    poly!(
+        fx,
+        box_pts(332.0, 408.0, 112.0, 208.0);
+        color = FIG_STYLE.gray_light,
+        strokewidth = 0,
+    )
+    put_text!(fx, 262.0, y, L"\lambda_k\;=", FIG_STYLE.ray, 52)
     put_text!(fx, 434.0, y, L"\Sigma_E\;S_k(E)", FIG_STYLE.ray, 50)
     put_exponent!(fx, 557.0, y, 50, ink, FIG_STYLE.water, FIG_STYLE.calcium)
     return nothing
@@ -4262,7 +4639,7 @@ end
 # and `u` in [0, 1] is the position of the beam front.
 function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, layer::Symbol)
     W, H = 1200, 720
-    ink, hl = FIG_STYLE.text, "#fde68a"
+    ink, hl = FIG_STYLE.text, FIG_STYLE.gray_light
     x0, px = 190.0, 58.0
     x_c = x0 + px * w
     x_e = x_c + px * c
@@ -4270,7 +4647,11 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
     m_w = decode_vec(d.mu_water)
     m_c = decode_vec(d.mu_ca_mass)
     n_beam = stage == 4 ? 3 : 1
-    shade = ("#fdba74", "#ea580c", "#7c2d12") # 60, 40, and 30 keV: three shades of one beam
+    shade = (
+        "#ffb784",
+        FIG_STYLE.ray,
+        "#c44e08",
+    ) # 60, 40, and 30 keV: three shades of one beam
     fig = Figure(
         size = (W, H),
         fontsize = FIG_STYLE.base_fs,
@@ -4282,7 +4663,7 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
         poly!(
             bx,
             box_pts(10.0, 1190.0, 10.0, 230.0);
-            color = "#f8fafc",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.gray_light,
             strokewidth = 2,
         )
@@ -4295,17 +4676,10 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
     end
 
     if layer !== :live
-        poly!(fx, box_pts(20.0, 130.0, 320.0, 560.0); color = "#334155", strokewidth = 0)
+        put_tube!(fx, 20.0, 130.0, 320.0, 560.0, "")
         put_text!(fx, 75.0, 456.0, "X-Ray", "#ffffff", 25)
         put_text!(fx, 75.0, 426.0, "Tube", "#ffffff", 25)
-        poly!(
-            fx,
-            box_pts(x_d, x_d + 40.0, 320.0, 560.0);
-            color = hl,
-            strokecolor = FIG_STYLE.gray_dark,
-            strokewidth = 2,
-        )
-        put_text!(fx, x_d + 20.0, 585.0, "Detector", ink, 25)
+        put_text!(fx, x_d + 34.0, 594.0, "Detector", ink, 25)
         put_headline!(
             fx,
             720.0,
@@ -4330,32 +4704,12 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
             stage,
             5,
         )
-        # The slabs.
-        n_slab = stage == 1 ? 1 : w
-        for j in 1:n_slab
-            poly!(
-                fx,
-                box_pts(x0 + px * (j - 1), x0 + px * j, 320.0, 560.0);
-                color = "#dbeafe",
-                strokecolor = FIG_STYLE.water,
-                strokewidth = 2,
-            )
-        end
-        if stage >= 3 && c > 0.0
-            poly!(
-                fx,
-                box_pts(x_c, x_e, 320.0, 560.0);
-                color = (FIG_STYLE.calcium, 0.45),
-                strokecolor = FIG_STYLE.calcium,
-                strokewidth = 2,
-            )
-        end
-        stage == 1 && put_text!(fx, x0 + 0.5 * px, 585.0, "1 cm Water", FIG_STYLE.water, 25)
+        stage == 1 && put_text!(fx, x0 + 0.5 * px, 594.0, "1 cm Water", FIG_STYLE.water, 25)
         stage >= 2 &&
             put_text!(
                 fx,
                 x0 + 0.5 * px * w,
-                585.0,
+                594.0,
                 @sprintf("%d cm Water", w),
                 FIG_STYLE.water,
                 25,
@@ -4437,35 +4791,40 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
     end
 
     if layer !== :still
-        front = 130.0 + u * (x_d - 130.0)
-        for b in 1:n_beam
-            e = n_beam == 1 ? kev : b == 1 ? 60 : b == 2 ? 40 : 30
-            i = 2 * (e - 20) + 1
-            a_w = m_w[i]
-            a_c = d.rho_ca * m_c[i]
-            yc, h = 440.0, 105.0
-            ww = stage == 1 ? 1.0 : Float64(w)
-            cc = stage >= 3 ? c : 0.0
-            left(x::Float64) = exp(
-                -a_w * clamp((x - x0) / px, 0.0, ww) - a_c * clamp((x - x_c) / px, 0.0, cc),
-            )
-            up = Tuple{Float64, Float64}[]
-            dn = Tuple{Float64, Float64}[]
-            n_pt = 60
-            for j in 0:n_pt
-                x = 130.0 + (front - 130.0) * j / n_pt
-                g = max(h * left(x), 1.0)
-                push!(up, (x, yc + g))
-                push!(dn, (x, yc - g))
-            end
-            if front > 131.0
-                poly!(
-                    fx,
-                    vcat(up, reverse(dn));
-                    color = n_beam == 1 ? (FIG_STYLE.ray, 0.75) : shade[b],
-                    strokewidth = 0,
+        x_t = 130.0
+        front = x_t + u * (x_d - x_t)
+        ww = stage == 1 ? 1.0 : Float64(w)
+        cc = stage >= 3 ? c : 0.0
+        energy(b::Int) = n_beam == 1 ? kev : (60, 40, 30)[b]
+        # the share of one energy that is left after `cm` centimeters of the blocks
+        left(e::Int, cm::Float64) = exp(
+            -m_w[2 * (e - 20) + 1] * min(cm, ww) -
+                d.rho_ca * m_c[2 * (e - 20) + 1] * clamp(cm - ww, 0.0, cc),
+        )
+        put_beams!(
+            fx,
+            [
+                (
+                    cm -> left(energy(b), cm),
+                    front,
+                    440.0,
+                    102.0,
+                    n_beam == 1 ? FIG_STYLE.ray : shade[b],
                 )
-            end
+                for b in 1:n_beam
+            ],
+            [(ww, :water), (cc, :calcium)],
+            x_t,
+            x0,
+            px,
+            x_d,
+            320.0,
+            560.0;
+            plain = n_beam > 1,
+        )
+        for b in 1:n_beam
+            e = energy(b)
+            share = left(e, ww + cc)
             if stage == 2
                 for j in 1:w
                     x = x0 + px * j
@@ -4474,7 +4833,7 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                             fx,
                             x - 0.5 * px,
                             298.0,
-                            @sprintf("%.0f%%", 100.0 * exp(-a_w * j)),
+                            @sprintf("%.0f%%", 100.0 * left(e, Float64(j))),
                             ink,
                             25,
                         )
@@ -4484,9 +4843,9 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                 if n_beam == 1
                     put_text!(
                         fx,
-                        x_d + 55.0,
-                        yc,
-                        @sprintf("%.0f%% Left", 100.0 * left(x_d)),
+                        x_d + 82.0,
+                        440.0,
+                        @sprintf("%.0f%% Left", 100.0 * share),
                         ink,
                         42;
                         left = true,
@@ -4495,13 +4854,13 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                     y = 530.0 - 75.0 * (b - 1)
                     poly!(
                         fx,
-                        box_pts(x_d + 60.0, x_d + 82.0, y - 11.0, y + 11.0);
+                        box_pts(x_d + 82.0, x_d + 104.0, y - 11.0, y + 11.0);
                         color = shade[b],
                         strokewidth = 0,
                     )
                     put_text!(
                         fx,
-                        x_d + 94.0,
+                        x_d + 116.0,
                         y,
                         @sprintf("%d keV", e),
                         ink,
@@ -4510,9 +4869,9 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                     )
                     put_text!(
                         fx,
-                        x_d + 94.0,
+                        x_d + 116.0,
                         y - 31.0,
-                        @sprintf("%.0f%% Left", 100.0 * left(x_d)),
+                        @sprintf("%.0f%% Left", 100.0 * share),
                         ink,
                         26;
                         left = true,
@@ -4553,7 +4912,13 @@ md"""
 # water that holds 40 mg/mL of iodine, because Mendonça et al. use the diluted contrast agent and not pure iodine.
 const MIX = (
     names = ("Air", "Fat", "Water", "Contrast", "Calcium"),
-    colors = ("#94a3b8", "#ca8a04", "#2563eb", "#9333ea", "#b45309"),
+    colors = (
+        "#94a3b8",
+        FIG_STYLE.fat,
+        FIG_STYLE.water,
+        FIG_STYLE.iodine,
+        FIG_STYLE.calcium,
+    ),
 )
 
 # ╔═╡ eb3183a3-f0b4-4b43-b56d-6fd0894b8045
@@ -5264,7 +5629,7 @@ function put_plane!(
         poly!(
             ax,
             box_pts(l, r, b, t);
-            color = "#f8fafc",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.gray_light,
             strokewidth = 2,
         )
@@ -5307,7 +5672,7 @@ function put_plane!(
             rotation = 0.5 * pi,
             fontsize = 26,
             font = :bold,
-            color = FIG_STYLE.bin3,
+            color = FIG_STYLE.high,
         )
     end
     return (fx, fy)
@@ -5408,7 +5773,7 @@ function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
     im = s.im[1]
     places = ((60, 410), (60, 45))
     names = ("80 kVp Image", "140 kVp Image")
-    cols = (FIG_STYLE.ray, FIG_STYLE.bin3)
+    cols = (FIG_STYLE.ray, FIG_STYLE.high)
     if layer === :base
         for k in 1:2
             put_image!(
@@ -5459,12 +5824,15 @@ function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
         for k in 1:2
             x = places[k][1] + 290.0 * (i - 0.5) / N_G
             y = places[k][2] + 290.0 * (j - 0.5) / N_G
-            lines!(
+            put_mark!(
                 ax,
-                [x - 9, x + 9, x + 9, x - 9, x - 9],
-                [y - 9, y - 9, y + 9, y + 9, y - 9];
-                color = "#facc15",
-                linewidth = 5,
+                [
+                    (x - 9, y - 9),
+                    (x + 9, y - 9),
+                    (x + 9, y + 9),
+                    (x - 9, y + 9),
+                    (x - 9, y - 9),
+                ],
             )
             put_text!(
                 ax,
@@ -5483,9 +5851,9 @@ function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
             ax,
             [x],
             [y];
-            color = "#facc15",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.text,
-            strokewidth = 2,
+            strokewidth = 6,
             markersize = 26,
         )
     else
@@ -5680,7 +6048,7 @@ function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
                 955.0,
                 520.0,
                 L"\mu_2 = f_w\,\mu_{w,2} + f_{Ca}\,\mu_{Ca,2}",
-                FIG_STYLE.bin3,
+                FIG_STYLE.high,
                 36,
             )
         end
@@ -5821,7 +6189,7 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
                 760.0,
                 560.0,
                 "Rule 2: The 140 kVp Image",
-                FIG_STYLE.bin3,
+                FIG_STYLE.high,
                 29;
                 left = true,
             )
@@ -5830,11 +6198,11 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
                 760.0,
                 500.0,
                 "Rule 3: Fractions Add Up to 1",
-                FIG_STYLE.answer,
+                FIG_STYLE.text,
                 29;
                 left = true,
             )
-            put_text!(ax, 965.0, 425.0, L"f_w + f_K + f_{Ca} = 1", FIG_STYLE.answer, 42)
+            put_text!(ax, 965.0, 425.0, L"f_w + f_K + f_{Ca} = 1", FIG_STYLE.text, 42)
             put_text!(
                 ax,
                 760.0,
@@ -5978,9 +6346,9 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
             ax,
             [p[1]],
             [p[2]];
-            color = step_no == 4 ? cols[2] : "#facc15",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.text,
-            strokewidth = 3,
+            strokewidth = 6,
             markersize = 28,
         )
         rows = [(MIX.names[mats[m]], f[m], cols[mats[m]]) for m in 1:3]
@@ -6031,7 +6399,7 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
     H = 850
     fig, ax = beam_figure(H, layer)
     layer === :base && return fig
-    c_lo, c_one = FIG_STYLE.ray, FIG_STYLE.answer
+    c_lo, c_one = FIG_STYLE.ray, FIG_STYLE.gray_dark
     if layer === :still
         put_headline!(
             ax,
@@ -6067,10 +6435,9 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
         end
         one = s.U[4][1]
         if layer === :still
-            put_tube!(ax, 20.0, 130.0, 530.0, 740.0, "Tube")
-            put_slabs!(ax, ((cm, :water),), x0, px, 530.0, 740.0)
-            put_text!(ax, 720.0, 687.0, "80 kVp: Many Energies", c_lo, 29; left = true)
-            put_text!(ax, 720.0, 582.0, "70 keV: One Energy", c_one, 29; left = true)
+            put_tube!(ax, 20.0, 130.0, 515.0, 725.0, "Tube")
+            put_text!(ax, 730.0, 672.0, "80 kVp: Many Energies", c_lo, 29; left = true)
+            put_text!(ax, 730.0, 567.0, "70 keV: One Energy", c_one, 29; left = true)
             lines!(
                 ax,
                 [x0, x0, fx(cm)],
@@ -6109,8 +6476,24 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
         S_one = zeros(length(tb.S1))
         e = argmin(abs.(tb.mw .- s.mu_w[1])) # 70 keV
         S_one[e] = 1.0
-        put_beam!(ax, tb.S1, tb, ((cm, :water),), 130.0, x0, px, fx(z), 687.0, 45.0, c_lo)
-        put_beam!(ax, S_one, tb, ((cm, :water),), 130.0, x0, px, fx(z), 582.0, 45.0, c_one)
+        water = ((cm, :water),)
+        dx = 0.5 *
+            DEPTH[1] # so that the middle of the block lies above the axis of the plot
+        put_beams!(
+            ax,
+            [
+                (q -> share_left(tb.S1, tb, water, q), fx(z) - dx, 662.0, 45.0, c_lo),
+                (q -> share_left(S_one, tb, water, q), fx(z) - dx, 560.0, 45.0, c_one),
+            ],
+            water,
+            130.0,
+            x0 - dx,
+            px,
+            fx(cm),
+            515.0,
+            725.0;
+            wall = 0.0,
+        )
         zs = [z * j / 40.0 for j in 0:40]
         lines!(ax, fx.(zs), fy.(value.(zs)); color = c_lo, linewidth = 7)
         lines!(ax, fx.(zs), fy.(fill(one, 41)); color = c_one, linewidth = 7)
@@ -6161,7 +6544,7 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
     end
 
     if step_no == 2 || step_no == 3
-        iodine = "#9333ea"
+        iodine = FIG_STYLE.iodine
         tile, y_top, y_low = 270, 400, 60
         if layer === :still
             put_text!(ax, 165.0, y_top + tile + 28.0, "Water Map", FIG_STYLE.water, 30)
@@ -6246,10 +6629,10 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
                     1035.0,
                     y_low + tile + 28.0,
                     "140 keV Image",
-                    FIG_STYLE.bin3,
+                    FIG_STYLE.high,
                     30,
                 )
-                for (k, y, col) in ((1, 535.0, FIG_STYLE.ray), (2, 195.0, FIG_STYLE.bin3))
+                for (k, y, col) in ((1, 535.0, FIG_STYLE.ray), (2, 195.0, FIG_STYLE.high))
                     E = decode_vec(d.E)
                     m_i = 4.93 * decode_vec(d.mu_i_mass)[argmin(abs.(E .- KEV[k]))]
                     put_text!(
@@ -6284,7 +6667,7 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
         end
         if step_no == 3
             n = max(round(Int, N_G * v), 1)
-            for (k, y, col) in ((1, y_top, FIG_STYLE.ray), (2, y_low, FIG_STYLE.bin3))
+            for (k, y, col) in ((1, y_top, FIG_STYLE.ray), (2, y_low, FIG_STYLE.high))
                 M = [p <= n ? s.kev[k][p, q] : -300.0 for p in 1:N_G, q in 1:N_G]
                 put_image!(fig, ax, 900, y, tile, M, :grays, (-300.0, 450.0), col)
             end
@@ -6302,7 +6685,7 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
         col = m == 2 ? FIG_STYLE.iodine : FIG_STYLE.calcium
         put_text!(ax, 60.0, y + 70.0, title, col, 32; left = true)
         for (i, (name, f, c)) in enumerate((
-                ("True", full, FIG_STYLE.gray_dark),
+                ("True", full, FIG_STYLE.answer),
                 ("kVp Images", three(s.dot(3, q), s.V)[m], c_lo),
                 ("keV Images", three(s.kev_dot(q), s.U)[m], c_one),
             ))
@@ -6404,7 +6787,7 @@ function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
         poly!(
             ax,
             box_pts(l, r, b, t);
-            color = "#f8fafc",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.gray_light,
             strokewidth = 2,
         )
@@ -6549,7 +6932,7 @@ function final_scene(s, row::Int, layer::Symbol)
         ax,
         Float64(H),
         (
-            "1. The True Patient",
+            "1. The True Materials",
             "2. Three Materials: The Fat Is Missing",
             "3. Mendonça's List: The Fat Appears, With Noise",
             "4. List and Neighbors: Less Noise",
@@ -6577,7 +6960,7 @@ function final_scene(s, row::Int, layer::Symbol)
             ax,
             20.0,
             y_of(r) + 90.0,
-            ("Patient", "Materials (kVp)", "List (keV)", "Neighbors (keV)")[r],
+            ("Materials", "Materials (kVp)", "List (keV)", "Neighbors (keV)")[r],
             FIG_STYLE.text,
             28;
             left = true,
@@ -6629,11 +7012,11 @@ end
 # ╔═╡ 8707f327-2166-438e-bdc1-b5076454034f
 # The colors of the triplets of the list, and the four voxels of the tour below. All of them use the keV images.
 const LIST_COLORS = (
-    "#0c6b78",
-    "#db2777",
+    FIG_STYLE.iodine,
+    FIG_STYLE.calcium,
     "#64748b",
-    "#ea580c",
-) # none of them is the color of a material
+    FIG_STYLE.calcium,
+) # the material that a triplet has and the others do not
 
 # ╔═╡ 35058539-432b-4cbb-8087-366adcc94902
 function list_cases(s)
@@ -6732,8 +7115,8 @@ function list_scene(s, case::Int, k::Int, layer::Symbol)
         poly!(
             ax,
             box_pts(725.0, 1185.0, row_y(r) - 27.0, row_y(r) + 27.0);
-            color = won ? "#dcfce7" : now ? "#fef3c7" : "#f8fafc",
-            strokecolor = won ? FIG_STYLE.answer : FIG_STYLE.gray_light,
+            color = won || now ? "#eef1f5" : "#ffffff",
+            strokecolor = won ? FIG_STYLE.text : FIG_STYLE.gray_light,
             strokewidth = won ? 4 : 2,
         )
         poly!(
@@ -6766,9 +7149,9 @@ function list_scene(s, case::Int, k::Int, layer::Symbol)
         ax,
         [fx(p[1])],
         [fy(p[2])];
-        color = "#facc15",
+        color = "#ffffff",
         strokecolor = FIG_STYLE.text,
-        strokewidth = 3,
+        strokewidth = 6,
         markersize = 28,
     )
     if k == 4
@@ -6881,9 +7264,9 @@ function order_scene(s, step_no::Int, layer::Symbol)
             ax,
             [fx(p[1])],
             [fy(p[2])];
-            color = "#facc15",
+            color = "#ffffff",
             strokecolor = FIG_STYLE.text,
-            strokewidth = 3,
+            strokewidth = 6,
             markersize = 28,
         )
         put_text!(
@@ -7211,27 +7594,11 @@ function bowl_walk(d; n_step::Int = 6)
 end
 
 # ╔═╡ 6791469b-2f43-400f-8f2c-190376ae79c0
-# One color per voxel for a picture of the whole patient: 8 shades from white to the color of the strongest rod material.
-const MIX_SHADES = let
-    shade(a, b, t) = "#" *
-        join(
-            string(
-                round(
-                    Int,
-                    parse(Int, a[k:(k + 1)]; base = 16) * (1.0 - t) +
-                        parse(Int, b[k:(k + 1)]; base = 16) * t,
-                );
-                base = 16,
-                pad = 2,
-            )
-            for k in (2, 4, 6)
-        )
-    pale = "#c7dbfb" # the pale blue of water
-    vcat(
-        [shade("#ffffff", pale, k / 7) for k in 0:7],
-        [shade(pale, MIX.colors[m], k / 7) for m in (2, 4, 5) for k in 0:7],
-    )
-end
+# One color per voxel for a picture of the whole patient: 8 shades from outside (transparent) to the color of the strongest rod material.
+const MIX_SHADES = vcat(
+    [FIG_STYLE.body * string(round(Int, 255 * k / 7); base = 16, pad = 2) for k in 0:7],
+    [blend(FIG_STYLE.body, MIX.colors[m], k / 7) for m in (2, 4, 5) for k in 0:7],
+)
 
 # ╔═╡ e2109a5a-8d30-487e-8951-78aa9aa95649
 # The shade number of every voxel. Full color: 60% fat, 35% contrast, or 6% calcium.
@@ -7265,13 +7632,7 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
     fm(v) = 940.0 + 230.0 * (v + 60.0) / 80.0
     b, t = 118.0, 592.0
     if layer === :base
-        poly!(
-            ax,
-            box_pts(wall, wall + 20.0, b, t);
-            color = "#fde68a",
-            strokecolor = FIG_STYLE.spine,
-            strokewidth = 2,
-        )
+        put_detector!(ax, wall, wall + 20.0, b, t)
         put_text!(ax, 0.5 * wall + 70.0, 625.0, "Guess of the Patient", FIG_STYLE.text, 28)
         put_text!(ax, 760.0, 625.0, "Photons per Cell", FIG_STYLE.text, 28)
         put_text!(ax, 1055.0, 625.0, "Mismatch", FIG_STYLE.text, 28)
@@ -7327,13 +7688,13 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
             (1.0, 32.0),
             FIG_STYLE.gray_light,
         )
-        poly!(
+        put_solid!(
             ax,
-            circle_pts(tube[1] - 8.0, tube[2], 24.0);
-            color = FIG_STYLE.gray_dark,
-            strokewidth = 0,
+            box_pts(tube[1] - 54.0, tube[1] + 6.0, tube[2] - 37.0, tube[2] + 19.0),
+            DEPTH,
+            FIG_STYLE.tube,
         )
-        put_text!(ax, tube[1] + 4.0, tube[2] - 48.0, "Tube", FIG_STYLE.gray_dark, 25)
+        put_text!(ax, tube[1] - 10.0, tube[2] - 58.0, "Tube", FIG_STYLE.tube, 25)
         put_headline!(
             ax,
             Float64(H),
@@ -7383,7 +7744,7 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
                 xs,
                 ys;
                 color = step_no == 2 ?
-                    (FIG_STYLE.ray, 0.55) :
+                    (FIG_STYLE.gray_dark, 0.6) :
                     (FIG_STYLE.danger, 0.12 + 0.75 * weak),
                 linewidth = step_no == 2 ? 3 : 2 + 4 * weak,
             )
@@ -7396,10 +7757,10 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
             ax,
             [fx(predicted[cells[q]]) for q in seen],
             ys[seen];
-            color = FIG_STYLE.ray,
+            color = FIG_STYLE.text,
             linewidth = 5,
         )
-        put_text!(ax, 800.0, 375.0, "Predicted", FIG_STYLE.ray, 25)
+        put_text!(ax, 800.0, 375.0, "Predicted", FIG_STYLE.text, 25)
     end
     if step_no > 2
         seen = [q for q in eachindex(cells) if s.measured[1][cells[q]] <= 400000]
@@ -7407,10 +7768,10 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
             ax,
             [fx(s.measured[1][cells[q]]) for q in seen],
             ys[seen];
-            color = FIG_STYLE.text,
-            markersize = 7,
+            color = FIG_STYLE.ray,
+            markersize = 9,
         )
-        put_text!(ax, 800.0, 335.0, "Counted", FIG_STYLE.text, 25)
+        put_text!(ax, 800.0, 335.0, "Counted", FIG_STYLE.ray, 25)
         grow = step_no == 3 ? u : 1.0
         for q in eachindex(cells)
             lines!(
@@ -7491,6 +7852,8 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
             color = FIG_STYLE.text,
         )
         x = collect(0.0:0.005:0.4)
+        lines!(ax, fx.([0.15, 0.15]), [b, t]; color = FIG_STYLE.answer, linewidth = 5)
+        put_text!(ax, fx(0.15), t + 20.0, "True", FIG_STYLE.answer, 26)
         lines!(ax, fx.(x), fy.(w.cost.(x)); color = FIG_STYLE.text, linewidth = 6)
         put_text!(ax, 965.0, 600.0, "Photons of This Ray", FIG_STYLE.text, 30)
         put_text!(
@@ -7498,14 +7861,14 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
             760.0,
             380.0,
             "Counted: " * commas(w.counted),
-            FIG_STYLE.text,
+            FIG_STYLE.ray,
             28;
             left = true,
         )
         poly!(
             ax,
             box_pts(760.0, 760.0 + 400.0 * w.counted / 150000.0, 310.0, 355.0);
-            color = FIG_STYLE.gray_dark,
+            color = FIG_STYLE.ray,
             strokewidth = 0,
         )
         return fig
@@ -7536,14 +7899,21 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
     bowl(v) = w.cost(a) + w.slope(a) * (v - a) + 0.5 * w.bend * (v - a)^2
     if step_no > 1
         x = [v for v in 0.0:0.004:0.4 if fy(bowl(v)) <= t]
-        lines!(ax, fx.(x), fy.(bowl.(x)); color = FIG_STYLE.ray, linewidth = 5)
+        lines!(
+            ax,
+            fx.(x),
+            fy.(bowl.(x));
+            color = FIG_STYLE.gray_dark,
+            linewidth = 5,
+            linestyle = :dash,
+        )
         side = w.guess[k + 1] + 0.055
         put_text!(
             ax,
             fx(max(side, 0.17)) + 70.0,
             0.5 * (b + t) + 90.0,
             "Bowl",
-            FIG_STYLE.ray,
+            FIG_STYLE.gray_dark,
             28,
         )
     end
@@ -7551,8 +7921,10 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
         ax,
         [fx(now)],
         [fy(step_no > 1 ? bowl(now) : w.cost(now))];
-        color = FIG_STYLE.danger,
-        markersize = 24,
+        color = "#ffffff",
+        strokecolor = FIG_STYLE.text,
+        strokewidth = 6,
+        markersize = 26,
     )
     photons = w.photons(now)
     put_text!(
@@ -7560,14 +7932,14 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
         760.0,
         530.0,
         "Predicted: " * commas(photons),
-        FIG_STYLE.ray,
+        FIG_STYLE.text,
         28;
         left = true,
     )
     poly!(
         ax,
         box_pts(760.0, 760.0 + 400.0 * photons / 150000.0, 460.0, 505.0);
-        color = FIG_STYLE.ray,
+        color = FIG_STYLE.gray_dark,
         strokewidth = 0,
     )
     put_text!(
@@ -7644,7 +8016,7 @@ function starts_scene(s, sec5, step_no::Int, r::Int, layer::Symbol)
         for (row, (a, c)) in enumerate((
                 ("Start From", "Section 5"),
                 ("Start From", "Plain Water"),
-                ("True", "Patient"),
+                ("True", "Materials"),
             ))
             put_text!(ax, 20.0, y_of(row) + 215.0, a, FIG_STYLE.text, 30; left = true)
             put_text!(ax, 20.0, y_of(row) + 177.0, c, FIG_STYLE.text, 30; left = true)
@@ -7819,7 +8191,7 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
                 linewidth = 2,
             )
         end
-        put_text!(ax, 985.0, 712.0, "Three Hinges", FIG_STYLE.bin3, 28)
+        put_text!(ax, 985.0, 712.0, "Three Hinges", FIG_STYLE.gray_dark, 28)
         put_text!(
             ax,
             985.0,
@@ -7845,14 +8217,14 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
     if layer === :moving
         for n in 1:3
             y = [gy(n, hinge_network(ray, k, p)[1][n]) for p in grid]
-            lines!(ax, gx.(grid), y; color = FIG_STYLE.bin3, linewidth = 6)
+            lines!(ax, gx.(grid), y; color = FIG_STYLE.gray_dark, linewidth = 6)
         end
         shown = [p for p in grid if b < fy(answer(p)) < t]
         lines!(
             ax,
             fx.(shown),
             [fy(answer(p)) for p in shown];
-            color = FIG_STYLE.ray,
+            color = FIG_STYLE.text,
             linewidth = 7,
         )
         for c in ray.plates
@@ -7936,12 +8308,11 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
                 ax,
                 fx.(grid2),
                 fy.(collect(1.0:0.05:2.1));
-                color = FIG_STYLE.calcium,
+                color = FIG_STYLE.answer,
                 linewidth = 5,
-                linestyle = :dash,
             )
-            put_text!(ax, fx(p) - 135.0, fy(2.0) + 6.0, "True", FIG_STYLE.calcium, 27)
-            put_text!(ax, fx(p) - 75.0, fy(1.2), "Network", FIG_STYLE.ray, 27)
+            put_text!(ax, fx(p) - 135.0, fy(2.0) + 6.0, "True", FIG_STYLE.answer, 27)
+            put_text!(ax, fx(p) - 75.0, fy(1.2), "Network", FIG_STYLE.text, 27)
         end
     end
     return fig
@@ -8082,14 +8453,24 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                 (-300.0, 700.0),
                 FIG_STYLE.gray_dark,
             )
-            put_text!(ax, 165.0, y + 312.0, "Image at " * name, FIG_STYLE.text, 26)
+            put_text!(
+                ax,
+                165.0,
+                y + 312.0,
+                "Image at " * name,
+                (FIG_STYLE.ray, FIG_STYLE.high)[n],
+                26,
+            )
             x5, y5 = I0[1] .+ (-2.5, 2.5), I0[2] .+ (-2.5, 2.5)
-            lines!(
+            put_mark!(
                 im_ax,
-                [x5[1], x5[2], x5[2], x5[1], x5[1]],
-                [y5[1], y5[1], y5[2], y5[2], y5[1]];
-                color = FIG_STYLE.ray,
-                linewidth = 5,
+                [
+                    (x5[1], y5[1]),
+                    (x5[2], y5[1]),
+                    (x5[2], y5[2]),
+                    (x5[1], y5[2]),
+                    (x5[1], y5[1]),
+                ],
             )
             sq = stage_axis(fig, 400, 610, y + 40, y + 250, (0.5, 5.5), (0.5, 5.5))
             heatmap!(
@@ -8101,44 +8482,32 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                 colorrange = (-300.0, 700.0),
             )
             for q in 0:5
-                lines!(
-                    sq,
-                    [q + 0.5, q + 0.5],
-                    [0.5, 5.5];
-                    color = FIG_STYLE.ray,
-                    linewidth = 3,
-                )
-                lines!(
-                    sq,
-                    [0.5, 5.5],
-                    [q + 0.5, q + 0.5];
-                    color = FIG_STYLE.ray,
-                    linewidth = 3,
-                )
+                lines!(sq, [q + 0.5, q + 0.5], [0.5, 5.5]; color = "#ffffff", linewidth = 3)
+                lines!(sq, [0.5, 5.5], [q + 0.5, q + 0.5]; color = "#ffffff", linewidth = 3)
             end
-            put_arrow!(ax, 320.0, y + 145.0, 385.0, y + 145.0, FIG_STYLE.ray)
-            put_arrow!(ax, 625.0, y + 145.0, 700.0, n == 1 ? 420.0 : 330.0, FIG_STYLE.ray)
+            put_arrow!(ax, 320.0, y + 145.0, 385.0, y + 145.0, FIG_STYLE.gray_dark)
+            put_arrow!(
+                ax,
+                625.0,
+                y + 145.0,
+                700.0,
+                n == 1 ? 420.0 : 330.0,
+                FIG_STYLE.gray_dark,
+            )
         end
-        put_text!(ax, 505.0, 60.0, "50 CT Numbers", FIG_STYLE.ray, 27)
-        poly!(
-            ax,
-            box_pts(712.0, 862.0, 295.0, 455.0);
-            color = "#ffffff",
-            strokecolor = FIG_STYLE.spine,
-            strokewidth = 3,
-        )
-        put_text!(ax, 787.0, 400.0, "Network", FIG_STYLE.text, 28)
+        put_text!(ax, 505.0, 60.0, "50 CT Numbers", FIG_STYLE.text, 27)
+        put_network!(ax, 725.0, 850.0, 300.0, 450.0)
+        put_text!(ax, 787.0, 492.0, "Network", FIG_STYLE.text, 28)
         put_text!(
             ax,
             787.0,
-            357.0,
-            commas(Float64(o.numbers)),
+            262.0,
+            commas(Float64(o.numbers)) * " Numbers",
             FIG_STYLE.text,
-            26;
+            25;
             bold = false,
         )
-        put_text!(ax, 787.0, 325.0, "numbers", FIG_STYLE.text, 24; bold = false)
-        put_arrow!(ax, 872.0, 375.0, 925.0, 375.0, FIG_STYLE.ray)
+        put_arrow!(ax, 872.0, 375.0, 925.0, 375.0, FIG_STYLE.gray_dark)
         put_text!(ax, 1055.0, 520.0, "Middle Voxel", FIG_STYLE.text, 27)
         for (q, m) in enumerate((2, 3, 4, 5))
             y = 462.0 - 58.0 * (q - 1)
@@ -8162,7 +8531,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                     "after training",
                 step_no == 3 ? o.rounds[k] : o.both,
             ),
-            ("True Patient", "", s.truth),
+            ("True Materials", "", s.truth),
         )
         put_map_rows!(fig, ax, s, rows, 266, 425)
     end
@@ -8203,79 +8572,37 @@ let
 end
 
 # ╔═╡ 907c5903-625e-4ed2-bbc6-f69f80d11892
-# One angle of a scan with the tube below the patient, and the mismatch of every detector cell above it. `x` is the middle in
-# pixels, `picture` the patient, `miss` the mismatch in %, `noise` the noise in %, and `cells` the detector cells.
-function put_check!(
-    fig::Figure,
-    ax::Axis,
-    x::Float64,
-    picture,
-    cells,
-    miss,
-    noise,
-    limit::Float64,
-)
-    y_tube, px, wall = 40.0, 25.0, 535.0
-    y0 = y_tube + FAN.R * px
-    place(c) = x - (wall - y_tube) * tan(FAN.half * (2.0 * (c - 0.5) / FAN.n_c - 1.0))
-    edges = (place(last(cells) + 0.5), place(first(cells) - 0.5))
-    half = round(Int, 6.0 * px)
-    put_image!(
-        fig,
-        ax,
-        round(Int, x) - half,
-        round(Int, y0) - half,
-        2 * half,
-        picture,
-        MIX_SHADES,
-        (1.0, 32.0),
-        FIG_STYLE.gray_light,
-    )
-    # The fan is drawn after the picture, so that the white area around the patient does not cover it.
-    ax = stage_axis(fig, 0, 1200, 0, 960, (0.0, 1200.0), (0.0, 960.0))
-    for e in edges
-        lines!(ax, [x, e], [y_tube, wall]; color = "#fdba74", linewidth = 3)
-    end
-    poly!(ax, circle_pts(x, y_tube, 20.0); color = FIG_STYLE.gray_dark, strokewidth = 0)
-    put_text!(ax, x + 62.0, y_tube, "Tube", FIG_STYLE.gray_dark, 25)
-    put_detector!(ax, edges[1], edges[2], wall, wall + 16.0)
-    b, t = 575.0, 735.0
-    mid = 0.5 * (b + t)
-    fy(v) = mid + 0.5 * (t - b) * clamp(v / limit, -1.0, 1.0)
-    level = sum(noise) / length(noise)
+# How much the photon counts of a scan differ from a prediction, for the detector cells of one angle. The gray band is twice the noise.
+function put_miss!(ax::Axis, box, miss, noise, limit::Float64, col::String)
+    l, r, b, t = box
+    fx(q) = l + (r - l) * (q - 0.5) / length(miss)
+    fy(v) = 0.5 * (b + t) + 0.5 * (t - b) * clamp(v / limit, -1.0, 1.0)
+    level = 2.0 * sum(noise) / length(noise)
     poly!(
         ax,
-        box_pts(edges[1], edges[2], fy(-2.0 * level), fy(2.0 * level));
+        box_pts(l, r, fy(-level), fy(level));
         color = FIG_STYLE.gray_light,
         strokewidth = 0,
     )
-    lines!(ax, [edges[1], edges[2]], [mid, mid]; color = FIG_STYLE.gray_dark, linewidth = 2)
-    lines!(
+    x = fx.(eachindex(miss))
+    poly!(
         ax,
-        [edges[1], edges[1], edges[2], edges[2], edges[1]],
-        [b, t, t, b, b];
-        color = FIG_STYLE.spine,
-        linewidth = 2,
+        vcat([(x[1], fy(0.0))], collect(zip(x, fy.(miss))), [(x[end], fy(0.0))]);
+        color = blend(col, "#ffffff", 0.55),
+        strokewidth = 0,
     )
+    lines!(ax, x, fy.(miss); color = col, linewidth = 5)
+    lines!(ax, [l, r], [fy(0.0), fy(0.0)]; color = FIG_STYLE.gray_dark, linewidth = 2)
+    lines!(ax, [l, l, r, r, l], [b, t, t, b, b]; color = FIG_STYLE.spine, linewidth = 2)
     for v in (-limit, 0.0, limit)
         put_text!(
             ax,
-            edges[1] - 40.0,
-            fy(v),
+            l - 42.0,
+            clamp(fy(v), b + 10.0, t - 10.0),
             replace(@sprintf("%.0f%%", v), "-" => "−"),
             FIG_STYLE.text,
-            23;
+            24;
             bold = false,
-        )
-    end
-    for (c, v) in zip(cells, miss)
-        abs(v) > 0.02 * limit || continue
-        lines!(
-            ax,
-            [place(c), place(c)],
-            [mid, fy(v)];
-            color = FIG_STYLE.danger,
-            linewidth = 5,
         )
     end
     return nothing
@@ -8313,59 +8640,84 @@ rods_of(s, F) = [
 ]
 
 # ╔═╡ d3a77699-9a71-4916-a0b1-a9022f88aba9
-# Two networks and the same patient. Step 1: the maps. Step 2: the maps predict the photons of one angle at 80 kVp.
+# One patient, and the maps of two networks. Step 1: the maps. Step 2: the scan that each map predicts is compared with the counted photons.
 function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
-    H = 960
+    H, size, y = 930, 330, 440
     fig, ax = beam_figure(H, layer)
-    runs = (
-        ("Training With Contrast", o.both),
-        ("Training Without Contrast", o.no_contrast),
+    layer === :base && return fig
+    items = (
+        ("True Materials", s.truth),
+        ("Trained With Contrast", o.both),
+        ("Trained Without Contrast", o.no_contrast),
     )
-    if layer === :base
-        lines!(
+    for (n, (name, F)) in enumerate(items)
+        x = 30 + 400 * (n - 1)
+        put_image!(
+            fig,
             ax,
-            [600.0, 600.0],
-            [20.0, 830.0];
-            color = FIG_STYLE.gray_light,
-            linewidth = 3,
+            x,
+            y,
+            size,
+            mix_picture(F),
+            MIX_SHADES,
+            (1.0, 32.0),
+            FIG_STYLE.gray_dark,
         )
-        return fig
-    end
-    for (n, (name, F)) in enumerate(runs)
-        x = (320.0, 910.0)[n]
-        put_text!(ax, x, 800.0, name, FIG_STYLE.text, 30)
-        if step_no == 1
-            put_image!(
-                fig,
-                ax,
-                round(Int, x) - 200,
-                340,
-                400,
-                mix_picture(F),
-                MIX_SHADES,
-                (1.0, 32.0),
-                FIG_STYLE.gray_dark,
+        put_text!(ax, x + 165.0, y + 358.0, name, FIG_STYLE.text, 28)
+        for (q, title, cx) in ((2, "Left Rod", x + 78.0), (1, "Right Rod", x + 254.0))
+            m = argmax(
+                m -> spread(F[:, :, m], s.rods[q])[1] / (m == 4 ? 0.35 : 0.06),
+                (4, 5),
             )
-            for (q, (rod, title)) in enumerate(((2, "Iodine Rod"), (1, "Calcium Rod")))
-                y = 275.0 - 130.0 * (q - 1)
-                put_text!(ax, x - 230.0, y, title, FIG_STYLE.text, 27; left = true)
-                for (i, m) in enumerate((4, 5))
-                    v = spread(F[:, :, m], s.rods[rod])[1]
-                    put_text!(
-                        ax,
-                        x - 20.0,
-                        y - 38.0 * (i - 1),
-                        MIX.names[m] * @sprintf(": %.3f", v),
-                        MIX.colors[m],
-                        27;
-                        left = true,
-                    )
-                end
-            end
-        else
+            v = spread(F[:, :, m], s.rods[q])[1]
+            put_text!(ax, cx, y - 28.0, title, FIG_STYLE.text, 24; bold = false)
+            put_text!(
+                ax,
+                cx,
+                y - 60.0,
+                MIX.names[m] * (m == 4 ? @sprintf(" %.2f", v) : @sprintf(" %.3f", v)),
+                MIX.colors[m],
+                23,
+            )
+        end
+    end
+    top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+    # the rod that got the wrong material
+    k = size / N_G
+    I = s.rods[2]
+    cx, cy = (sum(i -> i[a], I) / length(I) for a in 1:2)
+    ring = circle_pts(830.0 + k * (cx - 0.5), y + k * (cy - 0.5), 62.0)
+    put_mark!(top, ring, FIG_STYLE.danger)
+    put_text!(
+        top,
+        830.0 + k * (cx - 0.5),
+        y + k * (cy - 0.5) + 80.0,
+        "Wrong",
+        FIG_STYLE.danger,
+        26,
+    )
+    if step_no == 2
+        put_text!(
+            ax,
+            30.0,
+            345.0,
+            "Counted Minus Predicted Photons in Each Detector Cell (80 kVp)",
+            FIG_STYLE.text,
+            27;
+            left = true,
+        )
+        for (n, F) in ((1, o.both), (2, o.no_contrast))
             e = check_scan(d, RODS, rods_of(s, F), 1; seed = 7)
-            put_check!(fig, ax, x, mix_picture(F), e.cells, e.miss, e.noise, 12.0)
-            put_text!(ax, x, 762.0, "Counted Minus Predicted", FIG_STYLE.danger, 25)
+            l = 100.0 + 595.0 * (n - 1)
+            put_miss!(
+                ax,
+                (l, l + 485.0, 60.0, 315.0),
+                e.miss,
+                e.noise,
+                15.0,
+                n == 1 ? FIG_STYLE.gray_dark : FIG_STYLE.danger,
+            )
+            put_text!(ax, l + 242.0, 30.0, items[n + 1][1], FIG_STYLE.text, 26)
         end
     end
     put_headline!(
@@ -8373,7 +8725,7 @@ function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
         Float64(H),
         ("1. The Same Patient, Two Networks", "2. The Photons Show the Error")[step_no],
         (
-            "The second network never saw contrast agent. Its map is clean, but the iodine rod is wrong.",
+            "The second network never saw contrast agent. Its map is clean, but it calls the contrast calcium.",
             @sprintf(
                 "Eq. (3) predicts a scan from each map. On the right, up to %.0f%% of the photons are missing.",
                 maximum(abs, check_scan(d, RODS, rods_of(s, o.no_contrast), 1).miss),
@@ -8522,6 +8874,36 @@ let
     )
 end
 
+# ╔═╡ 8e80bb12-81de-48c6-9cb2-0265a52dff98
+# The pictures of Animation 1.2 for the chest: the photon counts and the solved path lengths of every ray (scripts/generate_routes.jl),
+# the CT images, and the maps that each family of this review computed. In the pictures of the rays, each column is a scanner
+# angle, and each row is a detector cell.
+ROUTE_PICTURES = let
+    r, d = include(joinpath(@__DIR__, "data", "routes.jl")), SEC3B_DATA
+    # The two images at one energy are sums of the water map and the iodine map (Eq. 14).
+    e = map(k -> argmin(abs.(decode_vec(d.E) .- k)), KEV)
+    q = 4.93 .* decode_vec(d.mu_i_mass)[[e...]] ./ decode_vec(d.mu_water)[[e...]]
+    a, b = 1.0 .+ CHEST.kev[1] ./ 1000.0, 1.0 .+ CHEST.kev[2] ./ 1000.0
+    iodine = (a .- b) ./ (q[1] - q[2])
+    half(M) = M[1:2:end, 1:2:end] # the pictures are small, so every second voxel is enough
+    halves(F) = F[1:2:end, 1:2:end, :]
+    (;
+        counts = map(decode_mat18, r.counts),
+        lengths = map(decode_mat18, r.lengths),
+        water = half(a .- q[1] .* iodine),
+        iodine = half(iodine),
+        images = map(half, CHEST.kvp),
+        maps = (
+            halves(ONE_STEP_CHEST.maps),
+            nothing,
+            halves(ONE_STEP_CHEST.start),
+            halves(ONE_STEP_CHEST.maps),
+            halves(LEARNING_CHEST.maps),
+            halves(ONE_ENERGY.chest_any),
+        ),
+    )
+end;
+
 # ╔═╡ e558ade3-d82a-456a-882c-f149cea278b8
 # One CT number between two materials. Step 1: the voxel. Step 2: water and contrast. Step 3: water and calcium. Step 4: the fatty
 # rod, where fat and contrast cancel.
@@ -8554,7 +8936,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
             0.5 + px * (RODS[rod].y + 6.0),
             1.1 * px,
         )
-        lines!(im_ax, first.(c), last.(c); color = FIG_STYLE.ray, linewidth = 6)
+        put_mark!(im_ax, c)
         put_text!(ax, 210.0, 150.0, "Average in the Circle:", FIG_STYLE.text, 27)
         put_text!(ax, 210.0, 106.0, @sprintf("%.0f HU", x_rod), FIG_STYLE.ray, 34)
         put_headline!(
@@ -8594,7 +8976,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
             poly!(
                 ax,
                 box_pts(l + (r - l) * f * w, r, y - 24.0, y + 24.0);
-                color = "#c7dbfb",
+                color = FIG_STYLE.body,
                 strokewidth = 0,
             )
             lines!(
@@ -8771,7 +9153,7 @@ function one_energy_scene(s, o, step_no::Int, layer::Symbol)
             fig,
             ax,
             s,
-            (("True Patient", truth), ("Contrast Not Listed", o.first)),
+            (("True Materials", truth), ("Contrast Not Listed", o.first)),
             190,
             (1,),
         )
@@ -8781,7 +9163,7 @@ function one_energy_scene(s, o, step_no::Int, layer::Symbol)
             ax,
             s,
             (
-                ("True Patient", s.truth),
+                ("True Materials", s.truth),
                 ("All Materials Listed", o.any),
                 ("Contrast Not Listed", o.plain),
             ),
@@ -8867,60 +9249,49 @@ function other_patient(f::Float64)
 end
 
 # ╔═╡ 7b2f50a1-d2df-43cb-ab59-3d0fc832cf86
-# Two patients and one scan. The picture shows the wrong patient, and the plot shows how much its photon counts differ from those of
-# the true patient. Step 1: 80 kVp. Step 2: also 140 kVp.
+# Two patients and one scan. The plots show how much the photon counts of the two patients differ. Step 1: 80 kVp. Step 2: also 140 kVp.
 function two_answers_scene(o, step_no::Int, layer::Symbol)
-    H = 960
+    H, size = 850, 270
     fig, ax = beam_figure(H, layer)
-    if layer === :base
-        return fig
-    end
-    truth, other = true_maps(1), other_patient(o.fraction)
-    for k in 1:step_no
-        x = (320.0, 910.0)[k]
-        e = o.scans[k]
-        put_text!(
-            ax,
-            x,
-            800.0,
-            ("Tube at 80 kVp", "Tube at 140 kVp")[k],
-            FIG_STYLE.text,
-            30,
+    layer === :base && return fig
+    for (F, y, name, line, m) in (
+            (true_maps(1), 425, "Patient A", "Rod: Calcium 0.05", 5),
+            (
+                other_patient(o.fraction),
+                50,
+                "Patient B",
+                @sprintf("Rod: Contrast %.2f", o.fraction),
+                4,
+            ),
         )
-        put_check!(fig, ax, x, mix_picture(other), e.cells, e.miss, e.noise, 4.0)
-        put_text!(ax, x, 762.0, "Difference in Photons", FIG_STYLE.danger, 25)
-    end
-    if step_no == 1
         put_image!(
             fig,
             ax,
-            760,
-            290,
-            300,
-            mix_picture(truth),
+            30,
+            y,
+            size,
+            mix_picture(F),
             MIX_SHADES,
             (1.0, 32.0),
             FIG_STYLE.gray_dark,
         )
-        put_text!(ax, 910.0, 620.0, "True Patient", FIG_STYLE.text, 28)
-        put_text!(ax, 910.0, 255.0, "Rod: 0.05 calcium", MIX.colors[5], 27)
+        put_text!(ax, 30.0, y + size + 24.0, name, FIG_STYLE.text, 28; left = true)
+        put_text!(ax, 165.0, y - 26.0, line, MIX.colors[m], 27)
+    end
+    for k in 1:step_no
+        e = o.scans[k]
+        col = (FIG_STYLE.ray, FIG_STYLE.high)[k]
+        b = (425.0, 50.0)[k]
         put_text!(
             ax,
-            910.0,
-            180.0,
-            "The patient on the left has",
-            FIG_STYLE.text,
-            26;
-            bold = false,
+            440.0,
+            b + size + 24.0,
+            ("80 kVp", "140 kVp")[k] * ": Photons of A Minus Photons of B",
+            col,
+            28;
+            left = true,
         )
-        put_text!(
-            ax,
-            910.0,
-            145.0,
-            @sprintf("%.2f contrast in the rod.", o.fraction),
-            MIX.colors[4],
-            27,
-        )
+        put_miss!(ax, (440.0, 1180.0, b, b + size), e.miss, e.noise, 3.0, col)
     end
     put_headline!(
         ax,
@@ -9181,44 +9552,6 @@ function true_chest(c)
     return F
 end
 
-# ╔═╡ 8e80bb12-81de-48c6-9cb2-0265a52dff98
-# The four pictures of Animation 1.2 for the patient with three rods: the maps, the path lengths of every ray, the photon counts,
-# and the CT images. In the pictures of the rays, each column is a scanner angle, and each row is a detector cell.
-ROUTE_PICTURES = let
-    d = SEC3B_DATA
-    S, mu = decode_mat18(d.dect_S), mix_tables(d)
-    (; n_v, n_c, R, half) = FAN
-    paths = zeros(N_G, N_G, 5)
-    counts = [zeros(N_G, N_G) for _ in 1:2]
-    for j in 1:N_G, i in 1:N_G
-        view = 1.0 + (i - 0.5) * n_v / N_G
-        c = clamp(
-            round(Int, (0.5 + 0.47 * (2.0 * (j - 0.5) / N_G - 1.0)) * n_c + 0.5),
-            1,
-            n_c,
-        )
-        lam = cell_counts(S, mu, view, c, 3)
-        for k in 1:2
-            counts[k][i, j] = lam[k]
-        end
-        th = 2.0 * pi * (view - 1.0) / n_v + 0.5 * pi
-        g = -half + 2.0 * half * (c - 0.5) / n_c
-        sx, sy = -R * sin(th), R * cos(th)
-        dx = sin(g) * cos(th) + cos(g) * sin(th)
-        dy = sin(g) * sin(th) - cos(g) * cos(th)
-        t0, t1 = ray_chord(sx, sy, dx, dy, 0.0, 0.0, 5.075)
-        cm = [0.0, 0.0, t1 - t0, 0.0, 0.0]
-        for r in RODS
-            a0, a1 = ray_chord(sx, sy, dx, dy, r.x, r.y, 1.5)
-            cm[3] -= a1 - a0
-            cm .+= (a1 - a0) .* r.f
-        end
-        # Full color: 3 cm of a rod, or 10.15 cm of water.
-        paths[i, j, :] .= (0.0, cm[2] / 3.0, cm[3] / 10.15, cm[4] / 3.0, cm[5] / 3.0)
-    end
-    (; maps = SEC5.truth, paths, counts, images = SEC5.im[3])
-end;
-
 # ╔═╡ c37c745b-38e2-47ed-a5cc-c01ced2826f1
 # Tests with one ray through the middle of the patient (Section 4.5). `limits` is Eq. (10): the lowest standard deviation of each path
 # length (cm), and the covariance. `B` holds the attenuation of each material at every energy.
@@ -9385,7 +9718,7 @@ function copy_scene(t, step_no::Int, layer::Symbol)
             poly!(
                 ax,
                 box_pts(l, r, b, u);
-                color = "#f8fafc",
+                color = "#ffffff",
                 strokecolor = FIG_STYLE.gray_light,
                 strokewidth = 2,
             )
@@ -9474,7 +9807,7 @@ function copy_scene(t, step_no::Int, layer::Symbol)
             "3. So Energy Finds the Contrast, but Not the Fat",
         )[step_no],
         (
-            "The dashed line is a sum of water and calcium. It has nearly the attenuation of fat at every energy.",
+            "Dashed: a sum of water and calcium. It has nearly the attenuation of fat at every energy.",
             "The K-edge at 33.2 keV has no counterpart in water or calcium, so contrast is a third material.",
             "The typical error of one ray with four energy bins. For fat, it is larger than the patient.",
         )[step_no],
@@ -9496,10 +9829,9 @@ let
 end
 
 # ╔═╡ 38528273-42ef-4125-a754-2033727caf5d
-# Nine scans and five methods in one picture. Every row is a scan, every dot is the average of one method in one rod, and the green line is the
-# true value. Step 1: the usual scan. Step 2: five changes. Step 3: three effects of a real scanner.
+# The error of every method in every scan, in percent of the true value. A darker red is a larger error, in either direction.
 function errors_scene(t, step_no::Int, layer::Symbol)
-    H = 1010
+    H = 900
     fig, ax = beam_figure(H, layer)
     scans = (
         (:usual, "Usual Scan"),
@@ -9512,90 +9844,61 @@ function errors_scene(t, step_no::Int, layer::Symbol)
         (:count_loss, "Lost Counts"),
         (:drift, "Slow Movement"),
     )
-    boxes = (
-        ("Contrast", :contrast, 0.9, (0.0, 0.3, 0.6), 0.3),
-        ("Calcium", :calcium, 0.24, (0.0, 0.1, 0.2), 0.05),
-        ("Fat", :fat, 1.05, (0.0, 0.5, 1.0), 0.5),
-        ("False Fat in Water", :false_fat, 0.5, (0.0, 0.2, 0.4), 0.0),
+    groups = (
+        ("Contrast", :contrast, 0.3, 4),
+        ("Calcium", :calcium, 0.05, 5),
+        ("Fat", :fat, 0.5, 2),
+        ("False Fat (%)", :false_fat, 1.0, 2),
     )
     names = ("Rays First", "Voxels First", "One Step", "Network", "One Energy")
-    colors = (FIG_STYLE.gray_dark, FIG_STYLE.ray, FIG_STYLE.bin3, "#db2777", "#111827")
-    left(q) = 220.0 + 245.0 * (q - 1)
-    row(k) = 765.0 - 70.0 * (k - 1)
-    fx(q, v) = left(q) + 12.0 + 201.0 * clamp(v, 0.0, boxes[q][3]) / boxes[q][3]
+    wide, high = 47.0, 58.0
+    left(g) = 212.0 + 248.0 * (g - 1)
+    row(k) = 555.0 - high * (k - 1)
     if layer === :base
-        for (q, (title, _, _, ticks, truth)) in enumerate(boxes)
-            put_text!(ax, left(q) + 112.0, 830.0, title, FIG_STYLE.text, 26)
-            poly!(
-                ax,
-                box_pts(left(q), left(q) + 225.0, 170.0, 800.0);
-                color = "#ffffff",
-                strokecolor = FIG_STYLE.gray_light,
-                strokewidth = 2,
-            )
-            for v in ticks
-                put_text!(
+        for (g, (title, _, _, m)) in enumerate(groups)
+            put_text!(ax, left(g) + 2.5 * wide, 778.0, title, MIX.colors[m], 27)
+            for (n, name) in enumerate(names)
+                text!(
                     ax,
-                    fx(q, v),
-                    146.0,
-                    @sprintf("%.1f", v),
-                    FIG_STYLE.text,
-                    23;
-                    bold = false,
+                    left(g) + wide * (n - 0.5),
+                    593.0;
+                    text = name,
+                    align = (:left, :center),
+                    rotation = 0.5 * pi,
+                    fontsize = 24,
+                    color = FIG_STYLE.text,
                 )
-            end
-            for k in 1:9
-                v = k != 5 ? truth : q == 1 ? 0.75 : q == 2 ? 0.2 : truth
-                lines!(
-                    ax,
-                    fill(fx(q, v), 2),
-                    [row(k) - 35.0, row(k) + 35.0];
-                    color = FIG_STYLE.answer,
-                    linewidth = 5,
-                )
-                k > 1 &&
-                    lines!(
-                        ax,
-                        [left(q), left(q) + 225.0],
-                        fill(row(k) + 35.0, 2);
-                        color = FIG_STYLE.gray_light,
-                        linewidth = 1.5,
-                    )
             end
         end
         for (k, (_, name)) in enumerate(scans)
             put_text!(ax, 15.0, row(k), name, FIG_STYLE.text, 25; left = true)
         end
-        for (n, name) in enumerate(names)
-            scatter!(
-                ax,
-                [40.0 + 205.0 * (n - 1)],
-                [70.0];
-                color = colors[n],
-                markersize = 17,
-            )
-            put_text!(
-                ax,
-                58.0 + 205.0 * (n - 1),
-                70.0,
-                name,
-                FIG_STYLE.text,
-                25;
-                left = true,
-            )
-        end
-        lines!(ax, [1068.0, 1068.0], [52.0, 88.0]; color = FIG_STYLE.answer, linewidth = 5)
-        put_text!(ax, 1082.0, 70.0, "True", FIG_STYLE.text, 25; left = true)
         return fig
     end
-    for k in 1:(1, 6, 9)[step_no], q in eachindex(boxes), n in 1:5
-        v = getfield(getfield(t, scans[k][1])[n], boxes[q][2])[1]
-        scatter!(
+    for k in 1:(1, 6, 9)[step_no], (g, (_, what, truth, m)) in enumerate(groups), n in 1:5
+        v = getfield(getfield(t, scans[k][1])[n], what)[1]
+        true_ = what === :false_fat ?
+            0.0 :
+            k == 5 && m == 4 ? 0.75 : k == 5 && m == 5 ? 0.2 : truth
+        error_ = 100.0 * (v - true_) / (what === :false_fat ? 1.0 : true_)
+        x = left(g) + wide * (n - 1)
+        share = clamp(abs(error_) / 60.0, 0.0, 1.0)
+        poly!(
             ax,
-            [fx(q, v)],
-            [row(k) + 24.0 - 12.0 * (n - 1)];
-            color = colors[n],
-            markersize = 14,
+            box_pts(x, x + wide, row(k) - 0.5 * high, row(k) + 0.5 * high);
+            color = blend("#ffffff", FIG_STYLE.danger, share^0.8),
+            strokecolor = FIG_STYLE.gray_light,
+            strokewidth = 2,
+        )
+        whole = round(Int, error_)
+        put_text!(
+            ax,
+            x + 0.5 * wide,
+            row(k),
+            whole == 0 ? "0" : (whole > 0 ? "+" : "−") * string(abs(whole)),
+            share > 0.6 ? "#ffffff" : FIG_STYLE.text,
+            whole >= 100 ? 18 : 21;
+            bold = false,
         )
     end
     put_headline!(
@@ -9607,9 +9910,9 @@ function errors_scene(t, step_no::Int, layer::Symbol)
             "3. Three Effects of a Real Scanner",
         )[step_no],
         (
-            "Every dot is one method. The closer it is to the green line, the smaller the error.",
-            "Each change moves some methods away from the line, and no method stays close in every row.",
-            "Scatter and lost counts move all methods with two energies in the same direction.",
+            "Every number is an error in percent of the true value. The darker the red, the larger the error.",
+            "Each change increases the error of some methods, and no method is white in every row.",
+            "Scatter and lost counts lower the calcium and raise the fat of every method with two energies.",
         )[step_no],
         step_no,
         3,
@@ -9694,158 +9997,223 @@ let
 end
 
 # ╔═╡ ffc05890-129f-4194-a1dd-533730d89cce
-# The scan and the five routes back. Step 1: the scan. Steps 2 to 6: the families. `u` in [0, 1] draws the arrows one after the other.
-function routes_scene(p, step_no::Int, u::Float64, layer::Symbol)
-    H, size = 850, 200
+# Animation 1.2: from the patient to the photon counts, and five ways from the photon counts to an estimate of the patient. Each step
+# has three pictures (`:still`) and two arrows that grow with `u` (`:moving`).
+function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol)
+    H, mid_y = 560, 290.0
     fig, ax = beam_figure(H, layer)
-    x_l, x_r, y_t, y_b = 130, 850, 465, 70
-    if layer === :base
-        put_image!(
-            fig,
-            ax,
-            x_l,
-            y_t,
-            size,
-            mix_picture(p.maps),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.spine,
-        )
-        put_image!(
-            fig,
-            ax,
-            x_r,
-            y_t,
-            size,
-            mix_picture(p.paths),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.spine,
-        )
-        for k in 2:-1:1
-            q = 24 * (k - 1)
-            put_image!(
-                fig,
-                ax,
-                x_r + q,
-                y_b + q,
-                size,
-                p.counts[k],
-                :grays,
-                (0.0, 1.0e6),
-                FIG_STYLE.spine,
-            )
-            put_image!(
-                fig,
-                ax,
-                x_l + q,
-                y_b + q,
-                size,
-                p.images[k],
-                :grays,
-                (-300.0, 900.0),
-                FIG_STYLE.spine,
-            )
-        end
-        put_text!(ax, x_l + 100.0, y_t + 224.0, "Material Maps", FIG_STYLE.text, 28)
-        put_text!(
-            ax,
-            x_r + 100.0,
-            y_t + 224.0,
-            "Path Lengths of Each Ray",
-            FIG_STYLE.text,
-            28,
-        )
-        put_text!(ax, x_r + 112.0, y_b - 30.0, "Photon Counts", FIG_STYLE.text, 28)
-        put_text!(ax, x_l + 112.0, y_b - 30.0, "CT Images", FIG_STYLE.text, 28)
-        return fig
-    end
-    maps_path = (355.0, 565.0, 825.0, 565.0)
-    path_counts = (950.0, 445.0, 950.0, 315.0)
-    counts_images = (825.0, 180.0, 375.0, 180.0)
-    images_maps = (230.0, 315.0, 230.0, 445.0)
-    back(a) = (a[3], a[4], a[1], a[2])
-    straight = (825.0, 325.0, 360.0, 450.0)
-    scan, solve, build = FIG_STYLE.ray, FIG_STYLE.answer, FIG_STYLE.gray_dark
-    arrows = (
-        ((maps_path, scan, "Add Up the Materials"), (path_counts, scan, "Attenuate")),
-        (
-            (back(path_counts), solve, "Solve Each Ray"),
-            (back(maps_path), build, "Reconstruct"),
-        ),
-        ((counts_images, build, "Reconstruct"), (images_maps, solve, "Solve Each Voxel")),
-        ((straight, solve, "Solve and Reconstruct Together"),),
-        (
-            (back(path_counts), solve, "Network"),
-            (straight, solve, "Network"),
-            (images_maps, solve, "Network"),
-        ),
-        (
-            (counts_images, build, "Reconstruct"),
-            (images_maps, solve, "Solve With Assumptions"),
-        ),
+    layer === :base && return fig
+    kinds = (
+        (:patient, :counts, :maps),
+        (:counts, :lengths, :two_maps),
+        (:counts, :images, :maps),
+        (:counts, :loop, :maps),
+        (:images, :network, :maps),
+        (:count, :image, :maps),
     )[step_no]
-    if step_no == 6
-        # Only one reading: the second count picture and the second CT image are covered.
-        for x in (x_l, x_r)
-            b = Float64(y_b)
-            poly!(
-                ax,
-                box_pts(x + 203.0, x + 228.0, b + 20.0, b + 228.0);
-                color = "#ffffff",
-                strokewidth = 0,
-            )
-            poly!(
-                ax,
-                box_pts(x + 20.0, x + 228.0, b + 203.0, b + 228.0);
-                color = "#ffffff",
-                strokewidth = 0,
-            )
+    mids = (kinds[1] === :patient ? 155.0 : 130.0, 580.0, 1040.0)
+    # the space of a picture to the left and to the right of its middle
+    room = Dict(
+        :patient => (135.0, 163.0),
+        :counts => (100.0, 140.0),
+        :count => (100.0, 112.0),
+        :lengths => (100.0, 140.0),
+        :images => (110.0, 150.0),
+        :image => (110.0, 122.0),
+        :loop => (125.0, 125.0),
+        :network => (122.0, 122.0),
+        :maps => (152.0, 156.0),
+        :two_maps => (92.0, 98.0),
+    )
+    if layer === :moving
+        words = (
+            (("Scan at", "Two Energies"), ("Estimate", "")),
+            (("Solve", "Each Ray"), ("Reconstruct", "")),
+            (("Reconstruct", ""), ("Solve", "Each Voxel")),
+            (("Start", ""), ("Stop", "")),
+            (("Use", ""), ("Estimate", "")),
+            (("Reconstruct", ""), ("Solve With", "Assumptions")),
+        )[step_no]
+        for k in 1:2
+            v = clamp(2.0 * u - (k - 1), 0.0, 1.0)
+            v < 0.25 && continue
+            xa = mids[k] + room[kinds[k]][2] + 12.0
+            xb = mids[k + 1] - room[kinds[k + 1]][1] - 12.0
+            put_arrow!(ax, xa, mid_y, xa + v * (xb - xa), mid_y, FIG_STYLE.gray_dark)
+            v < 1.0 && continue
+            for (line, word) in enumerate(words[k])
+                put_text!(
+                    ax,
+                    0.5 * (xa + xb),
+                    mid_y + (words[k][2] == "" ? 32.0 : 98.0 - 33.0 * line),
+                    word,
+                    FIG_STYLE.text,
+                    24,
+                )
+            end
         end
-    end
-    n = length(arrows)
-    for (k, ((x0, y0, x1, y1), col, name)) in enumerate(arrows)
-        v = clamp(u * n - (k - 1), 0.0, 1.0)
-        v < 0.15 && continue
-        put_arrow!(ax, x0, y0, x0 + v * (x1 - x0), y0 + v * (y1 - y0), col)
-        v < 1.0 && continue
-        if x0 == x1
-            put_text!(
-                ax,
-                x0 + (x0 > 600.0 ? -18.0 : 18.0) + (x0 > 600.0 ? -7.6 : 7.6) * length(name),
-                380.0,
-                name,
-                col,
-                28,
-            )
-        elseif y0 == y1
-            put_text!(ax, 600.0, y0 + 32.0, name, col, 28)
-        else
-            put_text!(ax, 600.0, name == "Network" ? 425.0 : 350.0, name, col, 28)
-        end
+        return fig
     end
     put_headline!(
         ax,
         Float64(H),
         (
-            "1. The Scan: From Materials to Photon Counts",
-            "2. Projection Domain: Solve First, Then Reconstruct",
-            "3. Image Domain: Reconstruct First, Then Solve",
+            "1. The Patient and the Estimated Maps",
+            "2. Projection Domain: Solve, Then Reconstruct",
+            "3. Image Domain: Reconstruct, Then Solve",
             "4. One Step: Both at the Same Time",
             "5. Learning-Based: A Network Replaces a Step",
             "6. Single-Energy: One Reading and Assumptions",
         )[step_no],
         (
-            "Each ray adds up the materials that it crosses. Each photon energy is then attenuated (Section 3).",
+            "Real tissue is complex. The maps describe it with only a few chosen materials.",
             "The counts of a ray give its path lengths. Each material then gets its own image (Section 4).",
             "The counts of each reading give one CT image. Each voxel is then solved (Section 5).",
             "The maps are corrected until they explain all photon counts (Section 6).",
             "The network learns the step from examples with known answers (Section 7).",
-            "One image cannot separate two materials. Assumptions replace the missing reading (Section 8).",
+            "One image cannot separate two materials. Assumptions fill the gap (Section 8).",
         )[step_no],
         step_no,
         6,
     )
+    stage = (1200, H)
+    # one card behind the other, the first one in front
+    function cards(mid, w, tall, pictures)
+        for (q, (M, map_, range)) in reverse(collect(enumerate(pictures)))
+            put_card!(
+                fig,
+                round(Int, mid - 0.5 * w) + 28 * (q - 1),
+                round(Int, mid_y - 0.5 * tall) + 22 * (q - 1),
+                w,
+                M,
+                map_,
+                range;
+                stage,
+                tall,
+            )
+        end
+    end
+    # small maps, each with the name of its material above it
+    function small_maps(mid, w, columns, pictures)
+        tall = round(Int, w * 340 / 512)
+        rows = cld(length(pictures), columns)
+        for (q, (name, M, col, range)) in enumerate(pictures)
+            x = round(Int, mid - 0.5 * columns * (w + 12)) +
+                6 +
+                (w + 12) * ((q - 1) % columns)
+            y = round(Int, mid_y + 0.5 * rows * (tall + 34)) - (tall + 34) * cld(q, columns)
+            put_card!(
+                fig,
+                x,
+                y,
+                w,
+                M,
+                ["#ffffff", col],
+                range;
+                stage,
+                tall,
+                depth = (6.0, 4.0),
+            )
+            top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+            put_text!(top, x + 0.5 * w, y + tall + 18.0, name, col, 22)
+        end
+    end
+    lows, highs = ["#ffffff", FIG_STYLE.ray], ["#ffffff", FIG_STYLE.high]
+    names = Dict(
+        :patient => ("Patient", "Real Tissue"),
+        :counts => ("Photon Counts", "Two Readings"),
+        :count => ("Photon Counts", "One Reading"),
+        :lengths => ("Path Lengths", "Water and Iodine"),
+        :images => ("CT Images", "80 and 140 kVp"),
+        :image => ("CT Image", "80 kVp Only"),
+        :loop => ("Repeat", "Many Times"),
+        :network => ("Network", "Trained With Examples"),
+        :maps => ("Material Maps", "An Estimate"),
+        :two_maps => ("Material Maps", "An Estimate"),
+    )
+    for (mid, kind) in zip(mids, kinds)
+        if kind === :patient
+            put_body!(fig, c, round(Int, mid) - 135, round(Int, mid_y) - 90, 270, stage)
+        elseif kind in (:counts, :count)
+            # a logarithmic scale, so that the shadow of the patient is visible
+            both = ((p.counts[1], lows, (3.0, 6.8)), (p.counts[2], highs, (3.0, 6.8)))
+            cards(mid, 200, 200, both[1:(kind === :counts ? 2 : 1)])
+        elseif kind === :lengths
+            cards(
+                mid,
+                200,
+                200,
+                (
+                    (p.lengths[1], ["#ffffff", FIG_STYLE.water], (0.0, 36.0)),
+                    (p.lengths[2], ["#ffffff", FIG_STYLE.iodine], (0.0, 0.025)),
+                ),
+            )
+        elseif kind in (:images, :image)
+            both = map(M -> (M, :grays, (-400.0, 600.0)), p.images)
+            cards(mid, 220, 146, both[1:(kind === :images ? 2 : 1)])
+        elseif kind === :two_maps
+            small_maps(
+                mid,
+                160,
+                1,
+                (
+                    ("Water", p.water, FIG_STYLE.water, (0.0, 1.1)),
+                    ("Iodine", p.iodine, FIG_STYLE.iodine, (0.0, 0.003)),
+                ),
+            )
+        elseif kind === :maps
+            F = p.maps[step_no]
+            small_maps(
+                mid,
+                146,
+                2,
+                (
+                    ("Soft Tissue", F[:, :, 3], MIX.colors[3], (0.0, 1.0)),
+                    ("Fat", F[:, :, 2], MIX.colors[2], (0.0, 1.0)),
+                    ("Contrast", F[:, :, 4], MIX.colors[4], (0.0, 0.3)),
+                    ("Calcium", F[:, :, 5], MIX.colors[5], (0.0, 0.12)),
+                ),
+            )
+        elseif kind === :network
+            put_network!(ax, mid - 105.0, mid + 105.0, mid_y - 105.0, mid_y + 105.0)
+        else
+            for (a0, a1) in ((160.0, 20.0), (-20.0, -160.0))
+                # two arrows around the three words
+                arc = [
+                    (mid + 112.0 * cosd(a), mid_y + 112.0 * sind(a))
+                    for a in range(a0, a1; length = 31)
+                ]
+                lines!(
+                    ax,
+                    first.(arc),
+                    last.(arc);
+                    color = FIG_STYLE.gray_dark,
+                    linewidth = 7,
+                )
+                tip, d = arc[end], sign(a1 - a0)
+                fwd = (-d * sind(a1), d * cosd(a1))
+                side = (cosd(a1), sind(a1))
+                poly!(
+                    ax,
+                    [tip .+ 26.0 .* fwd, tip .+ 14.0 .* side, tip .- 14.0 .* side];
+                    color = FIG_STYLE.gray_dark,
+                    strokewidth = 0,
+                )
+            end
+            for (q, word) in enumerate(("Predict", "Compare", "Correct"))
+                put_text!(
+                    ax,
+                    mid,
+                    mid_y + 42.0 - 42.0 * (q - 1),
+                    word,
+                    q == 2 ? FIG_STYLE.danger : FIG_STYLE.text,
+                    28,
+                )
+            end
+        end
+        put_text!(ax, mid, 108.0, names[kind][1], FIG_STYLE.text, 30)
+        put_text!(ax, mid, 73.0, names[kind][2], FIG_STYLE.subtitle, 25)
+    end
     return fig
 end
 
@@ -9853,13 +10221,15 @@ end
 let
     p, frames, ticks = ROUTE_PICTURES, Figure[], Vector{Int}[]
     for k in 1:6
+        push!(frames, routes_scene(p, CHEST, k, 1.0, :still))
+        still = length(frames)
         for u in 0.1:0.1:1.0
-            push!(frames, routes_scene(p, k, u, :moving))
-            push!(ticks, [length(frames)])
+            push!(frames, routes_scene(p, CHEST, k, u, :moving))
+            push!(ticks, [still, length(frames)])
         end
-        append!(ticks, [[length(frames)] for _ in 1:20])
+        append!(ticks, [[still, length(frames)] for _ in 1:20])
     end
-    LoopingFigure(routes_scene(p, 1, 0.0, :base), frames, 10.0, ticks)
+    LoopingFigure(routes_scene(p, CHEST, 1, 0.0, :base), frames, 10.0, ticks)
 end
 
 # ╔═╡ 58321a68-3f73-4688-8f87-128b60164728
@@ -9969,7 +10339,7 @@ function put_aorta!(fig::Figure, ax::Axis, c, runs)
             poly!(
                 ax,
                 box_pts(810.0, 812.0 + 270.0 * v / top, yy - 15.0, yy + 15.0);
-                color = row == 3 ? FIG_STYLE.gray_dark : MIX.colors[m],
+                color = row == 3 ? FIG_STYLE.answer : MIX.colors[m],
                 strokewidth = 0,
             )
             put_text!(
@@ -10356,15 +10726,10 @@ function why_scene(c, step_no::Int, layer::Symbol)
         x0, y0 = l + px * (first(zx) - 1), b + px * (first(zy) - 1)
         top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
         s = 2 * n_z * px
-        lines!(
-            top,
-            [x0, x0 + s, x0 + s, x0, x0],
-            [y0, y0, y0 + s, y0 + s, y0];
-            color = "#facc15",
-            linewidth = 5,
-        )
-        lines!(top, [x0 + s, 655.0], [y0 + s, 612.0]; color = "#facc15", linewidth = 3)
-        lines!(top, [x0 + s, 655.0], [y0, 372.0]; color = "#facc15", linewidth = 3)
+        for (y, y1) in ((y0 + s, 612.0), (y0, 372.0))
+            put_mark!(top, [(x0 + s, y), (655.0, y1)], FIG_STYLE.gray_dark)
+        end
+        put_mark!(top, [(x0, y0), (x0 + s, y0), (x0 + s, y0 + s), (x0, y0 + s), (x0, y0)])
         return fig
     end
     shown = step_no == 1 ? (2,) : step_no == 2 ? (1, 2) : (1, 2, 3, 4)
@@ -10372,7 +10737,7 @@ function why_scene(c, step_no::Int, layer::Symbol)
         x, y = spots[q]
         M, map_, range, name, col = (
             (c.kvp[1], GRAY, (-400.0, 1000.0), "80 kVp", FIG_STYLE.ray),
-            (c.kvp[2], GRAY, (-400.0, 600.0), "140 kVp", FIG_STYLE.bin3),
+            (c.kvp[2], GRAY, (-400.0, 600.0), "140 kVp", FIG_STYLE.high),
             (
                 c.smooth[:, :, 4],
                 ["#ffffff", MIX.colors[4]],
@@ -10396,33 +10761,27 @@ function why_scene(c, step_no::Int, layer::Symbol)
     z = tile / (2 * n_z)
     center(v) = (sum(I[1] for I in v) / length(v), sum(I[2] for I in v) / length(v))
     for q in shown
-        for (v, col) in ((c.aorta, MIX.colors[4]), (c.plaque, "#f97316"))
+        for (v, col) in ((c.aorta, MIX.colors[4]), (c.plaque, MIX.colors[5]))
             a = center(v)
-            lines!(
+            put_mark!(
                 top,
                 circle_pts(
                     spots[q][1] + z * (a[1] - first(zx) + 0.5),
                     spots[q][2] + z * (a[2] - first(zy) + 0.5),
                     v === c.aorta ? 24.0 : 17.0,
-                );
-                color = col,
-                linewidth = 5,
+                ),
+                col,
             )
         end
     end
     hu(n, v) = @sprintf("%d HU", round(Int, spread(c.kvp[n], v)[1]))
-    put_text!(ax, 385.0, 150.0, "140 kVp", FIG_STYLE.bin3, 26)
+    put_text!(ax, 385.0, 150.0, "140 kVp", FIG_STYLE.high, 26)
     step_no > 1 && put_text!(ax, 530.0, 150.0, "80 kVp", FIG_STYLE.ray, 26)
     for (n, v, name, col, y) in (
             (1, c.aorta, "Contrast in Blood", MIX.colors[4], 105.0),
             (2, c.plaque, "Calcified Plaque", MIX.colors[5], 60.0),
         )
-        lines!(
-            ax,
-            circle_pts(32.0, y, 13.0);
-            color = n == 1 ? col : "#f97316",
-            linewidth = 5,
-        )
+        lines!(ax, circle_pts(32.0, y, 13.0); color = col, linewidth = 5)
         put_text!(ax, 58.0, y, name, col, 26; left = true)
         put_text!(ax, 385.0, y, hu(2, v), FIG_STYLE.text, 27)
         step_no > 1 && put_text!(ax, 530.0, y, hu(1, v), FIG_STYLE.text, 27)
@@ -10456,7 +10815,13 @@ end
 # Colors of what a ray crosses: 1 lung, 2 fat, 3 soft tissue, 4 blood with contrast, 5 bone and plaque.
 const CROSSED = (
     names = ("Lung", "Fat", "Soft Tissue", "Blood With Contrast", "Bone and Plaque"),
-    colors = ("#d5dce5", "#f0cd72", "#93b4f5", "#9333ea", "#b45309"),
+    colors = (
+        FIG_STYLE.gray_light,
+        blend(FIG_STYLE.fat, "#ffffff", 0.35),
+        blend(FIG_STYLE.body, FIG_STYLE.water, 0.4),
+        FIG_STYLE.iodine,
+        FIG_STYLE.calcium,
+    ),
 )
 
 # ╔═╡ 78a10f9b-0f52-431f-ab9e-722bad2f8393
@@ -10465,7 +10830,7 @@ crossed_kind(l::Int) = l == 0 ? 0 : (3, 3, 1, 5, 5, 2, 4, 3, 3, 5)[l]
 # ╔═╡ 4012d0c6-faff-424a-a052-b645e73e5fee
 # What the ray of a scene crosses, in order: (cm, kind). Case 1 is the chest, case 2 the disk.
 function ray_pieces(c, case::Int)
-    case == 2 && return (0, [(1.0375 + 5.075, 3), (3.0, 5), (5.075 - 4.0375, 3)])
+    case == 2 && return (0, [(1.0375 + 5.075, 3, 0), (3.0, 5, 0), (5.075 - 4.0375, 3, 0)])
     # the row that crosses most of the plaque and also blood in the aorta
     lane = round(Int, c.place[1] / c.h + size(c.label, 1) / 2) .+
         (-round(Int, 0.9 / c.h):round(Int, 0.9 / c.h))
@@ -10473,14 +10838,14 @@ function ray_pieces(c, case::Int)
         min(count(==(10), c.label[lane, j]), count(==(7), c.label[lane, j]))
         for j in axes(c.label, 2)
     ])
-    kinds = crossed_kind.(c.label[:, j])
-    a, b = findfirst(>(0), kinds), findlast(>(0), kinds)
-    pieces = Tuple{Float64, Int}[]
-    for i in a:b
-        if !isempty(pieces) && pieces[end][2] == kinds[i]
-            pieces[end] = (pieces[end][1] + c.h, kinds[i])
+    row = c.label[:, j]
+    a, b = findfirst(>(0), row), findlast(>(0), row)
+    pieces = Tuple{Float64, Int, Int}[] # centimeters, kind of material, and tissue
+    for l in row[a:b]
+        if !isempty(pieces) && pieces[end][3] == l
+            pieces[end] = (pieces[end][1] + c.h, crossed_kind(l), l)
         else
-            push!(pieces, (c.h, kinds[i]))
+            push!(pieces, (c.h, crossed_kind(l), l))
         end
     end
     return (j, pieces)
@@ -10495,12 +10860,15 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
     j, pieces = ray_pieces(c, case)
     n_x, n_y = size(c.label)
     chest = case == 1
-    px = chest ? 22.0 : 52.0 # pixels per centimeter
+    px = chest ? 20.5 : 50.0 # pixels per centimeter
     b = 262.0
     total = sum(first, pieces)
     x0 = 0.5 * 1200.0 - 0.5 * px * total # where the ray enters
     yc = chest ? b + px * c.h * (j - 0.5) : 508.0
-    kinds = chest ? CROSSED.colors : ("", "", "#bfdbfe", "", "#e3b98f")
+    kinds = chest ? CROSSED.colors : ("", "", FIG_STYLE.body, "", FIG_STYLE.rod)
+    skin(kind, l) = chest ?
+        TISSUE.colors[l] :
+        kinds[kind] # the color of a piece in the patient
     if layer === :base
         return fig
     end
@@ -10508,48 +10876,40 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
         if chest
             a = findfirst(>(0), c.label[:, j])
             xl = x0 - px * c.h * (a - 1)
-            put_slice!(
+            put_body!(
                 fig,
-                ax,
+                c,
                 round(Int, xl),
                 round(Int, b),
                 round(Int, px * c.h * n_x),
-                Float64.(crossed_kind.(c.label)),
-                1:n_x,
-                1:n_y,
-                ["#ffffff", CROSSED.colors...],
-                (0.0, 5.0),
-                "#ffffff",
+                (1200, H);
+                depth = (34.0, 25.0),
             )
         else
-            poly!(
+            put_patient!(
                 ax,
-                circle_pts(600.0, yc, px * 5.075);
-                color = "#bfdbfe",
-                strokecolor = FIG_STYLE.water,
-                strokewidth = 3,
-            )
-            poly!(
-                ax,
-                circle_pts(600.0 + px * 2.5375, yc, px * 1.5);
-                color = "#e3b98f",
-                strokecolor = FIG_STYLE.calcium,
-                strokewidth = 3,
+                600.0,
+                yc,
+                px * 5.075,
+                (34.0, 23.0);
+                rods = ((600.0 + px * 2.5375, yc, FIG_STYLE.rod),),
+                r_rod = px * 1.5,
             )
             put_text!(ax, 600.0 - 110.0, yc + 120.0, "Water", FIG_STYLE.water, 30)
             put_text!(
                 ax,
-                600.0 + px * 2.5375,
-                yc + 104.0,
+                600.0 + px * 2.5375 - 18.0,
+                yc + 98.0,
                 "Rod: 5% Calcium",
                 FIG_STYLE.calcium,
-                26,
+                25,
             )
         end
         top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-        put_tube!(top, 15.0, 115.0, yc - 45.0, yc + 45.0, "Tube")
+        dx, dy = 0.5 .* DEPTH # the ray leaves the middle of the side of the tube
+        put_tube!(top, 24.0 - dx, 115.0 - dx, yc - 45.0 - dy, yc + 45.0 - dy, "Tube")
         put_detector!(top, 1110.0, 1140.0, yc - 45.0, yc + 45.0)
-        put_text!(top, 1125.0, yc + 70.0, "Detector", FIG_STYLE.text, 25)
+        put_text!(top, 1134.0, yc + 82.0, "Detector", FIG_STYLE.text, 25)
         put_text!(
             ax,
             15.0,
@@ -10574,11 +10934,11 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
             Float64(H),
             chest ?
                 ("1. One Ray Through a Chest", "2. Sort the Pieces")[step_no] :
-                ("3. The Simple Patient", "4. The Same Two Steps")[step_no],
+                ("3. The Simplified Patient", "4. The Same Two Steps")[step_no],
             chest ?
                 (
-                    "The ray passes fat, muscle, bone, lung, and the aorta. Only what it crosses matters.",
-                    "The order has no effect on the count, so one total per material is enough.",
+                    "Real tissue is complex. The ray passes fat, muscle, bone, lung, and the aorta.",
+                    "Each tissue is assigned to a material of the list. One total per material is enough.",
                 )[step_no] :
                 (
                     "A disk of water with one calcium rod keeps the idea and makes every number easy to check.",
@@ -10597,13 +10957,13 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
     end
     put_ray(115.0, front >= total ? 1110.0 : x0 + px * front)
     x = 0.0
-    for (cm, kind) in pieces
+    for (cm, kind, l) in pieces
         s = clamp(front - x, 0.0, cm)
         s > 0.0 &&
             poly!(
                 ax,
                 box_pts(x0 + px * x, x0 + px * (x + s), 160.0, 205.0);
-                color = kinds[kind],
+                color = skin(kind, l),
                 strokewidth = 0,
             )
         x += cm
@@ -10619,14 +10979,14 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
         )
         used = zeros(5)
         x = 0.0
-        for (cm, kind) in pieces
+        for (cm, kind, l) in pieces
             to = starts[kind] + used[kind]
             at = x + (to - x) * v
             y = 160.0 - 110.0 * min(1.0, 2.0 * v)
             poly!(
                 ax,
                 box_pts(x0 + px * at, x0 + px * (at + cm), y, y + 45.0);
-                color = kinds[kind],
+                color = blend(skin(kind, l), kinds[kind], min(1.0, 2.0 * v)),
                 strokewidth = 0,
             )
             used[kind] += cm
@@ -10657,7 +11017,11 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
                         mid,
                         25.0,
                         CROSSED.names[q],
-                        q == 1 ? "#475569" : q == 2 ? "#a16207" : "#2563eb",
+                        q == 1 ?
+                            FIG_STYLE.gray_dark :
+                            q == 2 ?
+                                blend(FIG_STYLE.fat, "#000000", 0.35) :
+                                FIG_STYLE.water,
                         25,
                     )
             end
@@ -10684,7 +11048,7 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
         poly!(
             ax,
             box_pts(x0, x0 + px * 10.0, y, y + 45.0);
-            color = "#93b4f5",
+            color = blend(FIG_STYLE.body, FIG_STYLE.water, 0.4),
             strokewidth = 0,
         )
         poly!(
@@ -10754,12 +11118,12 @@ function chest_scene(c, step_no::Int, layer::Symbol)
                 ry,
                 GRAY,
                 (-400.0, 600.0),
-                (FIG_STYLE.ray, FIG_STYLE.bin3)[k],
+                (FIG_STYLE.ray, FIG_STYLE.high)[k],
             )
             name(
                 q,
                 ("Input: 70 keV Image", "Input: 140 keV Image")[k],
-                (FIG_STYLE.ray, FIG_STYLE.bin3)[k],
+                (FIG_STYLE.ray, FIG_STYLE.high)[k],
             )
         end
         return fig
@@ -10853,7 +11217,7 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
         "Iodine" => FIG_STYLE.iodine,
         "Calcium or Bone" => FIG_STYLE.calcium,
         "Water" => FIG_STYLE.water,
-        "Fat" => "#ca8a04",
+        "Fat" => FIG_STYLE.fat,
     )
     materials = [
         (m, get(color, m, gray), x -> m in x.materials)
@@ -10920,7 +11284,7 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             poly!(
                 ax,
                 box_pts(fx(y) - 0.4 * step_, fx(y) + 0.4 * step_, fy(0), fy(n));
-                color = FIG_STYLE.water,
+                color = gray,
                 strokewidth = 0,
             )
     end
@@ -11097,6 +11461,15 @@ end
 # ╠═8b12f599-3cb4-4783-9d55-85829cf9923d
 # ╠═0b9d475a-10d9-4950-ac6d-0eb449337d9b
 # ╠═6a475dfb-8eb3-4d97-a77d-eb5b67732205
+# ╠═812914c6-b191-4db1-8436-06890157bd24
+# ╠═ca6f9042-9920-4900-aa95-3c161a4441f9
+# ╠═d3272db3-34d2-4d95-81db-cab063a07c62
+# ╠═cb6f9ce4-5e4c-4427-b1a0-ae1d68663158
+# ╠═24c48661-4b13-4772-bee8-814ba041cd17
+# ╠═97a46395-1b10-4b95-83c0-8951a4efd918
+# ╠═29cd86f4-5e43-44b5-9fbd-60cbd8223317
+# ╠═3b73c678-b3da-47c2-afb4-d09c000cc3d7
+# ╠═2fc822eb-6b2f-4aad-a2c8-9c6d781af228
 # ╠═1656ba05-7de9-4321-aadc-aa7a7e1c7beb
 # ╠═6f5dd6db-ff03-495a-a658-bc430ced74d6
 # ╠═f85afd3e-126a-4931-897a-7585ecb2b0aa
@@ -11119,6 +11492,8 @@ end
 # ╠═432a912c-6a0a-467d-b8ef-d5a727b58599
 # ╠═d71a0491-360f-4f16-8507-5f1c408d2889
 # ╠═7899c742-a0e4-4f9d-8b52-5677f337e1a3
+# ╠═19fb2993-ecba-45e0-91a3-62d0f6571723
+# ╠═d683820b-708a-4c58-b38e-0c05d3b34283
 # ╠═7810caa2-f92b-4772-9378-b5038ab2f921
 # ╠═42ce4fda-1f3c-4cdf-9bfe-838fc9abee4b
 # ╠═bf825e91-1415-47e8-a0ba-ffa2d4eb1c33
