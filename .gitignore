@@ -37,3 +37,6 @@ __pycache__/
 # Website
 docs/dist/
 docs/notebook/
+
+# The manuscript stays on the author's disk
+paper/

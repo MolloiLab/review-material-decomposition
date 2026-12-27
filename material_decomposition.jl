@@ -1204,7 +1204,7 @@ Most CT scans use one tube voltage, so this would be very useful. **Single energ
 
 | Family | What Takes the Place of the Second Reading | Published Example | Here |
 | :--- | :--- | :--- | :--- |
-| **Rays first** (Section 4) | The known thickness of the patient, or training with energy-resolved projections | [Liu et al. (2025)](https://doi.org/10.3390/s25195960) | 8.1 |
+| **Rays first** (Section 4) | The known thickness of the patient, or training with energy-resolved projections | [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96), [Liu et al. (2025)](https://doi.org/10.3390/s25195960) | 8.1 |
 | **Voxels first** (Section 5) | The sum rule, at most two materials per voxel, and neighbors | [Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503), [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | 8.1 and 8.2 |
 | **One step** (Section 6) | Materials that follow from the density, regions with known materials, or the change of the spectrum in the patient | [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314), [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789), [Wu et al. (2025)](https://doi.org/10.48550/arXiv.2505.08123) | 8.3 |
 | **Learning-based** (Section 7) | Training patients with dual-energy scans | [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128), [Li et al. (2023)](https://doi.org/10.1002/mp.16352) | 8.4 |
@@ -1215,7 +1215,7 @@ This is not special to one energy. Sections 5 to 7 used the same kinds of inform
 
 ## 8.1 One Number per Ray, One Number per Voxel (Eq. 24)
 
-**One ray.** The central ray is 10.15 cm long in the patient. If this length is known, for example from the outline of the patient, water and calcium add up to 10.15 cm. This is a second line, like that of a second reading, and it gives 0.15 cm of calcium, the true value. The answer is as good as the added information. A length that is 1 mm too large gives 0.136 cm, and a ray through the iodine rod gives 0.25 cm of calcium, because the two materials have to be known, too (`KNOWN_THICKNESS` in the Appendix).
+**One ray.** The central ray is 10.15 cm long in the patient. If this length is known, for example from the outline of the patient, water and calcium add up to 10.15 cm. This is a second line, like that of a second reading, and it gives 0.15 cm of calcium, the true value. The answer is as good as the added information. A length that is 1 mm too large gives 0.136 cm, and a ray through the iodine rod gives 0.25 cm of calcium, because the two materials have to be known, too (`KNOWN_THICKNESS` in the Appendix). [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96) solved every ray of simulated phantoms in this way, with the lengths taken from the outline in the CT image.
 
 **One voxel.** Each voxel now has one CT number. The straight mixing model of Section 5 (Eq. 11) still holds: the CT number of a mixture is the sum of its parts. If a voxel contains only two materials ``a`` and ``b``, and the fractions add up to 1, its CT number lies on the line between them. The place on the line is the fraction:
 
@@ -1328,6 +1328,7 @@ At 80 kVp, the plaque has 354 HU and the blood 559 HU. With all materials in the
 | :--- | :--- |
 | **[Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416)**, focus paper | Finds ``f_m`` from one kVp image with Eq. (25). Measures how different two materials must be |
 | **[Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503)** | The earlier version, with the same first estimate and a neighbor rule in place of the last two terms of Eq. (25). Removes contrast agent from the scans of one patient at 120 kVp |
+| **[Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96)** | Solves each ray for two materials from one reading and the length of the ray in the patient. In simulated phantoms, the maps had less noise than with two readings, except when the noise of the images was very low |
 | **[Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128)** | Learns keV images from one kVp image, then solves three materials per voxel |
 | **[Wu et al. (2025)](https://doi.org/10.48550/arXiv.2505.08123)**, preprint | One step for one energy: maps and spectrum together from the raw data |
 
@@ -4658,7 +4659,6 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
     ink, hl = FIG_STYLE.text, FIG_STYLE.gray_light
     x0, px = 190.0, 58.0
     x_c = x0 + px * w
-    x_e = x_c + px * c
     x_d = 900.0
     m_w = decode_vec(d.mu_water)
     m_c = decode_vec(d.mu_ca_mass)
@@ -10904,7 +10904,7 @@ function path_scene(c, case::Int, step_no::Int, v::Float64, layer::Symbol)
     H = 900
     fig, ax = beam_figure(H, layer)
     j, pieces = ray_pieces(c, case)
-    n_x, n_y = size(c.label)
+    n_x = size(c.label, 1)
     chest = case == 1
     px = chest ? 20.5 : 50.0 # pixels per centimeter
     b = 262.0
