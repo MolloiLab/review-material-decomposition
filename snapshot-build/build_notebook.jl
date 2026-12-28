@@ -96,7 +96,8 @@ function write_pluto(dir::AbstractString, chapter_html::AbstractString)
     state = Pluto.unpack(read(joinpath(dir, NAME * ".plutostate")))
     # An open notebook can hide a missing definition, but this run starts from an empty workspace.
     failed = [id for (id, cell) in state["cell_results"] if cell["errored"]]
-    isempty(failed) || error("these cells of the notebook have errors: " * join(failed, ", "))
+    isempty(failed) ||
+        error("these cells of the notebook have errors: " * join(failed, ", "))
     n = 0
     for (id, cell) in state["cell_results"]
         body = cell["output"]["body"]
