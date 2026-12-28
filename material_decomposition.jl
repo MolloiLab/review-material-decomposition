@@ -640,14 +640,25 @@ Section 3 defined a mixture by the volume fractions ``f_m``. The attenuation of 
 
 ## 5.2 Two Materials (Eq. 12)
 
-### Animation 5.2: A Walk to the Dot
+### Animation 5.2: Fill the Voxel
 
-Begin at air, where nothing attenuates the beam. The blue arrow points toward pure water, and the brown arrow points toward pure calcium. How far do we have to walk along each arrow to reach the dot of the calcium rod?
+Picture a voxel as a glass box. We want to know what is in the box, but we only have its two CT numbers. So we take an empty box and fill it until it has the same two CT numbers as the rod.
+
+| In the Animation | What It Is |
+| :--- | :--- |
+| **Lower gauge** | The CT number of our voxel at 80 kVp. It starts at air (-1000 HU) |
+| **Left gauge** | The CT number of the same voxel at 140 kVp |
+| **Black marks** | The two measured CT numbers of the rod. Both gauges have to reach their mark |
+| **An arrow** | What one material adds to **both** gauges at once: so many HU to the right (80 kVp) and so many HU up (140 kVp) |
+| **Direction of an arrow** | The material. Water raises both numbers equally. Calcium raises the 80 kVp number twice as much |
+| **Length of an arrow** | How much of this material we add |
 """
 
 # ╔═╡ 6d6d9407-d1d0-42e0-89e8-8b1c0ab0685e
 md"""
-The two lengths are the two fractions. With ``m`` equal to water and calcium, Eq. (11) is two equations with two unknowns, and the solution can be written down directly:
+Adding two arrows, tip to tail, means adding their HU on each gauge. For the calcium rod, the 80 kVp gauge reads ``961 + 403 = 1364`` HU above air, which is 364 HU. The 140 kVp gauge reads ``961 + 198 = 1159`` HU above air, which is 159 HU. Each gauge is one line of Eq. (11).
+
+**The length of each arrow, divided by the length for a full box, is the volume fraction of that material.** A box full of water adds 1000 HU, so 961 HU is a fraction of 0.96. A box full of calcium would add 8521 HU at 80 kVp, so 403 HU is a fraction of only 0.047. This is also why one image is not enough: many mixtures of water and calcium reach the first mark, but only one of them reaches both. With ``m`` equal to water and calcium, Eq. (11) is two equations with two unknowns, and the solution can be written down directly:
 
 ```math
 f_{\mathrm{w}} = \frac{\mu_1\, \mu_{\mathrm{Ca},2} - \mu_2\, \mu_{\mathrm{Ca},1}}{\mu_{\mathrm{w},1}\, \mu_{\mathrm{Ca},2} - \mu_{\mathrm{w},2}\, \mu_{\mathrm{Ca},1}}, \qquad
@@ -659,13 +670,15 @@ f_{\mathrm{Ca}} = \frac{\mu_2\, \mu_{\mathrm{w},1} - \mu_1\, \mu_{\mathrm{w},2}}
 
 The calcium rod gives 0.96 water and 0.047 calcium, and the true values are 0.95 and 0.05. Section 4 found `0.15 cm` of calcium along a ray that crosses `3 cm` of rod, which is the same share: ``0.15 / 3 = 0.05``. The small error here comes from the straight lines of Eq. (11).
 
-**What goes wrong.** After the contrast injection, two materials describe the iodine rod as 0.79 water and 0.094 calcium. There is no calcium in that rod. Section 4.4 had the same problem and solved it with more energy bins. Here we still have only two images, but the result contains a clue: **the two fractions add up to 0.88 and not to 1.**
+**What goes wrong.** After the contrast injection, two materials describe the iodine rod as 0.79 water and 0.094 calcium. There is no calcium in that rod. Section 4.4 had the same problem and solved it with more energy bins. Here we still have only two images, but the result contains a clue: **the two fractions add up to 0.88 and not to 1.** The box is still 12% empty, although it already has the two CT numbers of the rod.
 
 ## 5.3 Three Materials (Eq. 13)
 
 A voxel is full. If its materials keep their volume when they mix, then their fractions add up to 1. This gives a third equation without a third scan.
 
-### Animation 5.3: Fractions Are Areas
+### Animation 5.3: Three Pure Voxels Make a Triangle
+
+The axes are the same as in Animation 5.2. Now we start with a box that is already full. We may only swap one material for another, so the box always stays full. The three corners are a box full of water, a box full of contrast, and a box full of calcium.
 """
 
 # ╔═╡ 243a5eb5-8f73-47e4-bee0-bfd70c52996e
@@ -676,7 +689,7 @@ Three equations now give three fractions:
 f_a\, \mu_{a,k} + f_b\, \mu_{b,k} + f_c\, \mu_{c,k} = \mu_k \quad (k = 1, 2), \qquad f_a + f_b + f_c = 1 \qquad \text{(Eq. 13)}
 ```
 
-The solution has a simple picture. The three pure materials are the corners of a triangle, and **each fraction is the area opposite its corner, divided by the area of the whole triangle.** A dot on a corner is a pure material. A dot inside the triangle is a mixture of all three. A dot outside gives a negative fraction, which no real mixture has.
+The solution has a simple picture. The three pure voxels are the corners of a triangle, and every full voxel lies somewhere between them. **Each fraction is the area opposite its corner, divided by the area of the whole triangle.** To see why, move the dot onto a corner: the part opposite this corner then fills the whole triangle, and the voxel is full of this one material. A dot inside the triangle is a mixture of all three. A dot outside gives a negative fraction, which no real mixture has.
 
 The corner for contrast is not pure iodine. Blood vessels contain iodine diluted in water, so we follow Mendonça et al. and use a diluted contrast agent, here water with `40 mg/mL` of iodine. The iodine rod has `12 mg/mL`, which is a contrast fraction of 0.30.
 
@@ -695,6 +708,8 @@ The sum rule is also an assumption. It is reasonable for many mixtures of soft t
 ## 5.4 From kVp to keV (Eq. 14)
 
 An 80 kVp image is not an image at 80 keV. The tube sends photons of many energies, up to 80 keV, and the mixture changes on the way through the patient. Equation (11) needs **one** attenuation value per material, and a kVp image does not have one.
+
+In the triangle, this means that the corners are not fixed. The first step of the animation puts the same contrast agent behind more and more water and shows what happens to its corner.
 
 ### Animation 5.4: One Value per Material
 """
@@ -734,6 +749,8 @@ Fat is still missing. We could add fat and air as a fourth and a fifth material,
 As in the paper, the list receives two images at single photon energies, here the keV images of Animation 5.4.
 
 ### Animation 5.5: Go Down the List
+
+The axes are now the CT numbers at 70 and 140 keV. Each triplet is one triangle, and each corner is again a voxel full of one material. The animation first shows all five pure materials. It then zooms in on water, because the voxels of the body lie there. Contrast, calcium, and air are outside of the zoomed plot, and an arrow shows the direction to each of them.
 """
 
 # ╔═╡ bb5695c2-9200-44f5-afbb-055841e4ef6d
@@ -751,6 +768,8 @@ Every voxel follows the same three steps:
 Step 3 is not a rare case. Water is a corner of all three triangles, so noise can easily push a water voxel out of all of them. This happens in 40% of the voxels in the body of our patient. The solution of the closest triangle then has a slightly negative fraction, as in the last step of the animation.
 
 ### Animation 5.6: Why the Order Matters
+
+The two voxels in the first step have different contents but the same two CT numbers. Both are full, and both lie inside a triangle.
 """
 
 # ╔═╡ 4a1d2309-c106-489d-8ad9-b9562a6ae238
@@ -767,7 +786,7 @@ Mendonça et al. use such maps for two clinical tasks. The first is to replace t
 | **Equations per voxel** | 2 | 3 (with the sum rule) | 3 (with the sum rule) |
 | **Unknowns per voxel** | 2 | 3 | 3, chosen from 5 materials |
 | **Information we add** | Which two materials | Which three materials, and the sum rule | The list, its order, and the sum rule |
-| **Picture** | A walk along two arrows | Areas in one triangle | Areas in the first triangle that fits |
+| **Picture** | An empty voxel that is filled along two arrows | A full voxel inside one triangle | The first triangle that holds the dot |
 | **Warning sign** | The sum is far from 1 | A negative fraction | No triangle contains the dot |
 
 **What goes wrong.** So far we looked at the average of each rod. In single voxels, the fat fraction of the fatty rod is 0.45 ± 0.12. In plain water, where there is no fat, the list finds 0.05 ± 0.07. The triangle of fat, water, and contrast is thin, so a small noise in the two images becomes a large noise in the fractions.
@@ -1234,7 +1253,7 @@ Here, ``\mu`` is the attenuation of the voxel, and ``\mu_a`` and ``\mu_b`` are t
 
 # ╔═╡ 58800192-0403-48c0-a600-70050f5d4edb
 md"""
-The lever rule needs to know **which two materials** are in the voxel. The CT number does not say. The calcium rod can be 4.8% calcium or 17% contrast, which is about 7 mg/mL of iodine. The fatty rod is even worse: its fat and its contrast agent cancel, and it looks like plain water.
+The lever rule needs to know **which two materials** are in the voxel. The CT number does not say. The two boxes of Step 3 have different contents and the same CT number. The calcium rod can be 4.8% calcium or 17% contrast, which is about 7 mg/mL of iodine. The fatty rod is even worse: its fat and its contrast agent cancel, and it looks like plain water.
 
 ## 8.2 Choosing the Two Materials (Eq. 25)
 
@@ -5831,6 +5850,274 @@ function put_image!(
     return im_ax
 end
 
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d101
+# One voxel as a glass box. The materials are drawn as layers, as if they had settled, so each height is a volume fraction.
+# `f` holds the fractions of air, fat, water, contrast, and calcium. Air is the empty part of the box.
+function put_voxel!(ax::Axis, x::Float64, y::Float64, w::Float64, f)
+    d = (0.26 * w, 0.17 * w)
+    line = w > 60.0 ? 3 : 2
+    poly!(
+        ax,
+        [
+            (x, y),
+            (x + w, y),
+            (x + w, y) .+ d,
+            (x + w, y + w) .+ d,
+            (x, y + w) .+ d,
+            (x, y + w),
+        ];
+        color = "#f8fafc",
+        strokewidth = 0,
+    )
+    for (p, q) in (
+            ((x, y), (x, y) .+ d),
+            ((x, y) .+ d, (x + w, y) .+ d),
+            ((x, y) .+ d, (x, y + w) .+ d),
+        )
+        lines!(ax, [p[1], q[1]], [p[2], q[2]]; color = FIG_STYLE.gray_light, linewidth = 2)
+    end
+    b, top = y, ""
+    for m in (5, 4, 3, 2)
+        h = min(w * max(f[m], 0.0), y + w - b)
+        h > 0.4 || continue
+        top = MIX.colors[m]
+        poly!(ax, box_pts(x, x + w, b, b + h); color = top, strokewidth = 0)
+        poly!(
+            ax,
+            [(x + w, b), (x + w, b) .+ d, (x + w, b + h) .+ d, (x + w, b + h)];
+            color = blend(top, "#000000", 0.25),
+            strokewidth = 0,
+        )
+        b += h
+    end
+    top == "" ||
+        poly!(
+            ax,
+            [(x, b), (x + w, b), (x + w, b) .+ d, (x, b) .+ d];
+            color = blend(top, "#ffffff", 0.4),
+            strokewidth = 0,
+        )
+    for path in (
+            [(x, y), (x + w, y), (x + w, y + w), (x, y + w), (x, y)],
+            [(x, y + w), (x, y + w) .+ d, (x + w, y + w) .+ d, (x + w, y) .+ d, (x + w, y)],
+            [(x + w, y + w), (x + w, y + w) .+ d],
+        )
+        lines!(ax, first.(path), last.(path); color = FIG_STYLE.text, linewidth = line)
+    end
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d102
+# A voxel that holds only one material.
+pure(m::Int) = ntuple(k -> k == m ? 1.0 : 0.0, 5)
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d103
+# The names and volume fractions of the materials in a voxel, from top to bottom.
+function put_shares!(
+    ax::Axis,
+    x::Float64,
+    y::Float64,
+    rows;
+    gap = 46.0,
+    width = 150.0,
+    fs = 28,
+)
+    for (i, (name, f, col)) in enumerate(rows)
+        y0 = y - gap * (i - 1)
+        neg = f < -0.0051
+        put_text!(ax, x, y0, name, col, fs; left = true)
+        put_text!(
+            ax,
+            x + width,
+            y0,
+            @sprintf("%.2f", abs(f) < 0.005 ? 0.0 : f),
+            neg ? FIG_STYLE.danger : FIG_STYLE.text,
+            fs;
+            left = true,
+        )
+    end
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d104
+# A point of the CT-number plane that belongs to a pure material: the point, a small voxel full of this material, and its name.
+function put_pure!(ax::Axis, x::Float64, y::Float64, m::Int, dx::Float64, dy::Float64;
+    name::String = MIX.names[m],
+    place::Symbol = :right, # where the name stands: :right, :left, :above, or :below the small voxel
+)
+    w = 34.0
+    lines!(ax, [x, x + dx], [y, y + dy]; color = FIG_STYLE.gray_dark, linewidth = 2)
+    scatter!(
+        ax,
+        [x],
+        [y];
+        color = MIX.colors[m],
+        strokecolor = FIG_STYLE.text,
+        strokewidth = 2,
+        markersize = 17,
+    )
+    put_voxel!(ax, x + dx - 0.5 * w, y + dy - 0.5 * w, w, pure(m))
+    col = m == 1 ? FIG_STYLE.subtitle : MIX.colors[m]
+    x_name, y_name = if place === :right
+        x + dx + 35.0, y + dy + 2.0
+    elseif place === :left
+        x + dx - 29.0 - 13.5 * length(name), y + dy + 2.0
+    else
+        x + dx - 6.0 * length(name) + 4.0, y + dy + (place === :above ? 42.0 : -35.0)
+    end
+    put_text!(ax, x_name, y_name, name, col, 25; left = true)
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d105
+# The dot of a voxel in the CT-number plane. Two lines lead to the axes, where its two CT numbers can be read.
+function put_dot!(ax::Axis, box, fx, fy, p; guides::Bool = true)
+    x, y = fx(p[1]), fy(p[2])
+    if guides
+        lines!(ax, [x, x], [box[3], y]; color = FIG_STYLE.ray, linewidth = 4)
+        lines!(ax, [box[1], x], [y, y]; color = FIG_STYLE.high, linewidth = 4)
+        for (u, v, value, col) in (
+                (x, box[3] - 22.0, p[1], FIG_STYLE.ray),
+                (box[1] - 32.0, y, p[2], FIG_STYLE.high),
+            )
+            poly!(
+                ax,
+                box_pts(u - 31.0, u + 31.0, v - 17.0, v + 17.0);
+                color = "#ffffff",
+                strokecolor = col,
+                strokewidth = 3,
+            )
+            put_text!(ax, u, v, string(round(Int, value)), col, 24)
+        end
+    end
+    scatter!(
+        ax,
+        [x],
+        [y];
+        color = "#ffffff",
+        strokecolor = FIG_STYLE.text,
+        strokewidth = 6,
+        markersize = 26,
+    )
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d106
+# A square with the gray value that a CT image shows for this CT number.
+function put_gray!(ax::Axis, x::Float64, y::Float64, w::Float64, hu::Float64)
+    g = string(round(Int, 255 * clamp((hu + 300.0) / 750.0, 0.0, 1.0)); base = 16, pad = 2)
+    poly!(
+        ax,
+        box_pts(x, x + w, y, y + w);
+        color = "#" * g^3,
+        strokecolor = FIG_STYLE.text,
+        strokewidth = 3,
+    )
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d107
+# A CT image with a small square around the voxel (or rod) that is solved. `at` is the position in voxels.
+function put_found!(fig::Figure, ax::Axis, l::Int, b::Int, size::Int, M, at, col::String)
+    im_ax = put_image!(fig, ax, l, b, size, M, :grays, (-300.0, 450.0), col)
+    x, y = Float64.(at)
+    r = 8.0 * N_G / size
+    put_mark!(
+        im_ax,
+        [(x - r, y - r), (x + r, y - r), (x + r, y + r), (x - r, y + r), (x - r, y - r)],
+    )
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d108
+# The center of rod q, in voxels.
+rod_at(q::Int) = (
+    argmin(i -> abs(voxel_cm(i) - RODS[q].x), 1:N_G),
+    argmin(j -> abs(voxel_cm(j) - RODS[q].y), 1:N_G),
+)
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d109
+# A corner that lies outside of the plot. Its small voxel sits where the edge from `from` leaves the plot, with an arrow
+# that says "further out".
+function put_far!(
+    ax::Axis,
+    box,
+    from,
+    to,
+    m::Int,
+    dx::Float64,
+    dy::Float64;
+    place::Symbol = :right,
+)
+    l, r, b, t = box
+    ux, uy = to[1] - from[1], to[2] - from[2]
+    s = min(
+        ux > 0.0 ? (r - from[1]) / ux : (l - from[1]) / ux,
+        uy > 0.0 ? (t - from[2]) / uy : (b - from[2]) / uy,
+    )
+    x, y = from[1] + s * ux, from[2] + s * uy
+    n = hypot(ux, uy)
+    put_arrow!(
+        ax,
+        x - 60.0 * ux / n,
+        y - 60.0 * uy / n,
+        x - 2.0 * ux / n,
+        y - 2.0 * uy / n,
+        MIX.colors[m],
+    )
+    w = 34.0
+    put_voxel!(ax, x + dx - 0.5 * w, y + dy - 0.5 * w, w, pure(m))
+    name = "To " * MIX.names[m]
+    col = m == 1 ? FIG_STYLE.subtitle : MIX.colors[m]
+    x_name, y_name = if place === :right
+        x + dx + 35.0, y + dy + 2.0
+    elseif place === :left
+        x + dx - 29.0 - 13.5 * length(name), y + dy + 2.0
+    else
+        x + dx - 6.0 * length(name) + 4.0, y + dy + (place === :above ? 42.0 : -35.0)
+    end
+    put_text!(ax, x_name, y_name, name, col, 25; left = true)
+    return nothing
+end
+
+# ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d110
+# The two CT numbers of a voxel as two gauges at the edges of the CT-number plane. Each gauge starts at air (-1000 HU) and
+# stacks what every material adds: `parts` holds (change at 80 kVp, change at 140 kVp, color) in the order of the arrows.
+function put_gauges!(ax::Axis, box, px::Float64, parts)
+    l, r, b, t = box
+    g, w = 10.0, 54.0 # the space next to the plane, and the width of a gauge
+    x, y = l, b
+    for (m, col) in ((1, FIG_STYLE.ray), (2, FIG_STYLE.high))
+        whole = m == 1 ? box_pts(l, r, b - g - w, b - g) : box_pts(l - g - w, l - g, b, t)
+        poly!(ax, whole; color = "#f8fafc", strokecolor = col, strokewidth = 4)
+    end
+    for (dx, dy, col) in parts
+        for (m, d) in ((1, dx), (2, dy))
+            long = px * d
+            long > 1.0 || continue
+            pts = m == 1 ?
+                box_pts(x, x + long, b - g - w + 2.0, b - g - 2.0) :
+                box_pts(l - g - w + 2.0, l - g - 2.0, y, y + long)
+            poly!(ax, pts; color = col, strokecolor = FIG_STYLE.text, strokewidth = 2)
+            long > (m == 1 ? 62.0 : 26.0) &&
+                put_text!(
+                    ax,
+                    m == 1 ? x + 0.5 * long : l - g - 0.5 * w,
+                    m == 1 ? b - g - 0.5 * w : y + 0.5 * long,
+                    "+" * string(round(Int, d)),
+                    "#ffffff",
+                    m == 1 ? 25 : 21,
+                )
+        end
+        x += px * dx
+        y += px * dy
+        # from the tip of the arrow to the end of its part of each gauge
+        lines!(ax, [x, x], [b - g, y]; color = (col, 0.6), linewidth = 3)
+        lines!(ax, [l - g, x], [y, y]; color = (col, 0.6), linewidth = 3)
+    end
+    return nothing
+end
+
 # ╔═╡ 0de6379b-e5c4-4676-92d8-4c5b0c6bcdf9
 # From two CT images to dots. Step 1: a voxel moves through the patient, and its two CT numbers give one dot. Step 2: the
 # dots of all voxels.
@@ -5999,207 +6286,258 @@ let
 end
 
 # ╔═╡ a94362ef-dc71-4ac1-96dd-d636f9bdde84
-# Two materials (Eq. 12). Step 1: walk from air to the dot of the calcium rod, first toward water, then toward calcium.
-# Step 2: the maps of all voxels. Step 3: the same walk for the iodine rod, which the two materials cannot describe.
+# Two materials (Eq. 12). Each arrow is what one material adds to the two CT numbers: to the right for 80 kVp, up for
+# 140 kVp. Step 1: the two CT numbers of the calcium rod set a mark on each gauge. Steps 2 and 3: an empty
+# voxel receives water and then calcium, until both gauges reach their marks. Step 4: the maps of all voxels. Step 5: the
+# same two materials cannot fill the voxel of the iodine rod.
 function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
     H = 850
     fig, ax = beam_figure(H, layer)
-    box = (130.0, 690.0, 110.0, 700.0)
-    fx, fy = put_plane!(
-        ax,
-        box,
-        (-1150.0, 850.0),
-        (-1150.0, 400.0),
-        (-1000, -500, 0, 500),
-        (-1000, -500, 0),
-        layer === :base,
-    )
+    box = (660.0, 1185.0, 190.0, 690.0)
+    px = 0.284 # pixels per HU, the same on both axes
+    fx(hu) = box[1] + px * (hu + 1000.0)
+    fy(hu) = box[3] + px * (hu + 1000.0)
+    way = (1000.0 + s.V[5][1], 1000.0 + s.V[5][2]) # from air to pure calcium
     if layer === :base
-        scatter!(
+        poly!(
             ax,
-            [fx(-1000.0), fx(0.0)],
-            [fy(-1000.0), fy(0.0)];
-            color = FIG_STYLE.muted,
-            markersize = 20,
+            box_pts(box...);
+            color = "#ffffff",
+            strokecolor = FIG_STYLE.gray_light,
+            strokewidth = 2,
         )
-        put_text!(
+        for (hu, name) in ((-1000.0, "-1000"), (0.0, "0"))
+            put_text!(ax, fx(hu), 106.0, name, FIG_STYLE.text, 24; bold = false)
+            put_text!(ax, 560.0, fy(hu), name, FIG_STYLE.text, 24; bold = false)
+        end
+        put_text!(ax, 922.0, 64.0, "CT Number at 80 kVp (HU)", FIG_STYLE.ray, 27)
+        text!(
             ax,
-            fx(-1000.0) + 20.0,
-            fy(-1000.0) - 14.0,
-            "Air: No Attenuation",
-            FIG_STYLE.subtitle,
-            25;
-            left = true,
+            512.0,
+            440.0;
+            text = "CT Number at 140 kVp (HU)",
+            align = (:center, :center),
+            rotation = 0.5 * pi,
+            fontsize = 27,
+            font = :bold,
+            color = FIG_STYLE.high,
         )
-        put_text!(ax, fx(0.0) - 80.0, fy(0.0) + 22.0, "Pure Water", FIG_STYLE.water, 25)
+        put_pure!(ax, fx(-1000.0), fy(-1000.0), 1, 62.0, 22.0; name = "Empty")
+        put_pure!(
+            ax,
+            fx(0.0),
+            fy(0.0),
+            3,
+            -60.0,
+            50.0;
+            name = "Full of Water",
+            place = :above,
+        )
         return fig
     end
-    target = step_no == 3 ? s.dot(2, 2) : s.dot(1, 1)
+    iodine = step_no == 5
+    rod, n = iodine ? (2, 2) : (1, 1)
+    target = s.dot(n, rod)
     f_w, f_c = solve_two(target, s.V, 3, 5)
+    cols = (FIG_STYLE.ray, FIG_STYLE.high)
+    names = ("80 kVp Image", "140 kVp Image")
     if layer === :still
         put_headline!(
             ax,
             Float64(H),
             (
-                "1. Walk Toward Water, Then Toward Calcium",
-                "2. Do It for Every Voxel",
-                "3. After the Contrast Injection, the Walk Goes Wrong",
+                "1. The Scan Gives Two Numbers",
+                "2. Water: As Far to the Right as Up",
+                "3. Calcium: More to the Right Than Up",
+                "4. Do It for Every Voxel",
+                "5. After the Injection, the Voxel Does Not Get Full",
             )[step_no],
             (
-                "Each fraction says how far to walk. Together the two walks must end on the dot.",
-                "Each voxel gets its own two fractions, and the two maps appear.",
-                "Iodine is not one of the two materials, so the walk uses calcium to reach its dot.",
+                "The rod sets one mark on each gauge. What must we put into an empty voxel to reach both marks?",
+                "Water raises both CT numbers by the same amount. The blue arrow shows both changes at once.",
+                "Calcium raises the 80 kVp number twice as much as the 140 kVp number.",
+                "Two CT images go in, and two material maps come out.",
+                "Water and calcium reach both marks of the iodine rod, but a part of the voxel stays empty.",
             )[step_no],
             step_no,
-            3,
+            5,
         )
-        scatter!(
-            ax,
-            [fx(target[1])],
-            [fy(target[2])];
-            color = step_no == 3 ? FIG_STYLE.iodine : FIG_STYLE.calcium,
-            markersize = 30,
-        )
-        put_text!(
-            ax,
-            fx(target[1]) + (step_no == 3 ? -75.0 : -30.0),
-            fy(target[2]) + 38.0,
-            step_no == 3 ? "Dot of the Iodine Rod" : "Dot of the Calcium Rod",
-            step_no == 3 ? FIG_STYLE.iodine : FIG_STYLE.calcium,
-            26,
-        )
-        if step_no == 2
-            for (k, name, col) in (
-                    (1, "Water Map", FIG_STYLE.water),
-                    (2, "Calcium Map", FIG_STYLE.calcium),
+        if step_no == 4
+            for k in 1:2
+                put_image!(
+                    fig,
+                    ax,
+                    (20, 265)[k],
+                    430,
+                    220,
+                    s.im[1][k],
+                    :grays,
+                    (-300.0, 450.0),
+                    cols[k],
                 )
-                put_text!(ax, k == 1 ? 830.0 : 1070.0, 640.0, name, col, 28)
+                put_text!(ax, (130.0, 375.0)[k], 675.0, names[k], cols[k], 27)
+                put_text!(
+                    ax,
+                    (130.0, 375.0)[k],
+                    355.0,
+                    ("Water Map", "Calcium Map")[k],
+                    (FIG_STYLE.water, FIG_STYLE.calcium)[k],
+                    27,
+                )
             end
+            put_pointer!(ax, 252.0, 418.0, 252.0, 352.0)
             put_text!(
                 ax,
-                730.0,
-                300.0,
-                "Inside the Rod (True Value)",
-                FIG_STYLE.text,
-                28;
-                left = true,
-            )
-            put_text!(
-                ax,
-                730.0,
-                250.0,
-                @sprintf("Water %.2f (0.95)", f_w),
+                130.0,
+                76.0,
+                @sprintf("%.2f (True 0.95)", f_w),
                 FIG_STYLE.water,
-                28;
-                left = true,
+                25,
             )
             put_text!(
                 ax,
-                730.0,
-                205.0,
-                @sprintf("Calcium %.3f (0.050)", f_c),
+                385.0,
+                76.0,
+                @sprintf("%.3f (True 0.050)", f_c),
                 FIG_STYLE.calcium,
-                28;
-                left = true,
+                25,
             )
         else
+            put_text!(ax, 30.0, 700.0, "Our Voxel", FIG_STYLE.text, 31; left = true)
             put_text!(
                 ax,
-                730.0,
-                640.0,
-                "Two Images, Two Fractions",
+                30.0,
+                372.0,
+                iodine ? "Measured: The Iodine Rod" : "Measured: The Calcium Rod",
                 FIG_STYLE.text,
-                30;
+                31;
                 left = true,
             )
-            put_text!(
-                ax,
-                955.0,
-                580.0,
-                L"\mu_1 = f_w\,\mu_{w,1} + f_{Ca}\,\mu_{Ca,1}",
-                FIG_STYLE.ray,
-                36,
-            )
-            put_text!(
-                ax,
-                955.0,
-                520.0,
-                L"\mu_2 = f_w\,\mu_{w,2} + f_{Ca}\,\mu_{Ca,2}",
-                FIG_STYLE.high,
-                36,
-            )
+            for k in 1:2
+                l = (30, 265)[k]
+                put_found!(fig, ax, l, 110, 190, s.im[n][k], rod_at(rod), cols[k])
+                put_text!(ax, l + 95.0, 327.0, names[k], cols[k], 27)
+                put_text!(
+                    ax,
+                    l + 95.0,
+                    78.0,
+                    @sprintf("%d HU", round(Int, target[k])),
+                    cols[k],
+                    31,
+                )
+            end
         end
         return fig
     end
 
-    # The two walks. In step 2 they are complete.
-    u = step_no == 2 ? 1.0 : v
-    a = f_w * clamp(u / 0.4, 0.0, 1.0)
-    c = f_c * clamp((u - 0.45) / 0.35, 0.0, 1.0)
+    # How much water (a) and calcium (c) the voxel holds.
+    part(t0, t1) = clamp((v - t0) / (t1 - t0), 0.0, 1.0)
+    a, c = if step_no == 1
+        0.0, 0.0
+    elseif step_no == 2
+        f_w * part(0.0, 0.9), 0.0
+    elseif step_no == 3
+        f_w, f_c * part(0.0, 0.9)
+    elseif step_no == 4
+        f_w, f_c
+    else
+        f_w * part(0.0, 0.4), f_c * part(0.5, 0.9)
+    end
+    done = step_no >= 3 && v >= 0.9
     p1 = (-1000.0 + 1000.0 * a, -1000.0 + 1000.0 * a)
-    p2 = (p1[1] + c * (1000.0 + s.V[5][1]), p1[2] + c * (1000.0 + s.V[5][2]))
+    p2 = (p1[1] + c * way[1], p1[2] + c * way[2])
+
+    # The marks: one after the other in step 1, and then the place where both meet.
+    marks = step_no > 1 ? 3 : v < 0.3 ? 0 : v < 0.6 ? 1 : v < 0.9 ? 2 : 3
+    x, y = fx(target[1]), fy(target[2])
+    parts = [(p1[1] + 1000.0, p1[2] + 1000.0, FIG_STYLE.water)]
+    c > 0.0 && push!(parts, (p2[1] - p1[1], p2[2] - p1[2], FIG_STYLE.calcium))
+    put_gauges!(ax, box, px, parts)
+    if step_no == 3 || step_no == 5 && v > 0.5
+        x0, y0 = fx(p1[1]), fy(p1[2])
+        x1 = box[2] - 4.0
+        y1 = y0 + (x1 - x0) * (fy(way[2]) - fy(0.0)) / (fx(way[1]) - fx(0.0))
+        lines!(ax, [x0, x1], [y0, y1]; color = (FIG_STYLE.calcium, 0.35), linewidth = 4)
+        put_text!(ax, 1080.0, y1 + 22.0, "To Pure Calcium", FIG_STYLE.calcium, 25)
+    end
+    marks >= 1 && put_mark!(ax, [(x, box[3] - 74.0), (x, box[3] - 2.0)])
+    marks >= 2 && put_mark!(ax, [(box[1] - 74.0, y), (box[1] - 2.0, y)])
+    for (k, u, w) in ((1, x, 100.0), (2, 556.0, y))
+        marks >= k || continue
+        put_text!(ax, u, w, string(round(Int, target[k])), cols[k], 28)
+    end
+    if marks == 3
+        scatter!(
+            ax,
+            [x],
+            [y];
+            color = "#ffffff",
+            strokecolor = iodine ? FIG_STYLE.iodine : FIG_STYLE.calcium,
+            strokewidth = 6,
+            markersize = 38,
+        )
+        put_text!(
+            ax,
+            x + 22.0,
+            y - 38.0,
+            "Rod",
+            iodine ? FIG_STYLE.iodine : FIG_STYLE.calcium,
+            27;
+            left = true,
+        )
+    end
     a > 0.08 &&
         put_arrow!(ax, fx(-1000.0), fy(-1000.0), fx(p1[1]), fy(p1[2]), FIG_STYLE.water)
     hypot(fx(p2[1]) - fx(p1[1]), fy(p2[2]) - fy(p1[2])) > 24.0 &&
         put_arrow!(ax, fx(p1[1]), fy(p1[2]), fx(p2[1]), fy(p2[2]), FIG_STYLE.calcium)
-    if step_no == 2
-        n = max(round(Int, N_G * v), 1)
+    scatter!(ax, [fx(p2[1])], [fy(p2[2])]; color = FIG_STYLE.text, markersize = 20)
+    if step_no == 3 && done
+        # Eq. (11), one line per gauge
+        put_text!(
+            ax,
+            815.0,
+            667.0,
+            L"\rightarrow\; f_w\,\mu_{w,1} + f_{Ca}\,\mu_{Ca,1} = \mu_1",
+            FIG_STYLE.ray,
+            28,
+        )
+        put_text!(
+            ax,
+            815.0,
+            629.0,
+            L"\uparrow\; f_w\,\mu_{w,2} + f_{Ca}\,\mu_{Ca,2} = \mu_2",
+            FIG_STYLE.high,
+            28,
+        )
+    end
+    if step_no == 4
+        m = max(round(Int, N_G * v), 1)
         for (k, l, col, top) in (
-                (1, 725, FIG_STYLE.water, 1.0),
-                (2, 965, FIG_STYLE.calcium, 0.055),
+                (1, 20, FIG_STYLE.water, 1.0),
+                (2, 265, FIG_STYLE.calcium, 0.055),
             )
-            M = [q > N_G - n ? s.direct[1][p, q, k] : 0.0 for p in 1:N_G, q in 1:N_G]
-            put_image!(fig, ax, l, 400, 215, M, ["#ffffff", col], (0.0, top), col)
+            M = [q > N_G - m ? s.direct[1][p, q, k] : 0.0 for p in 1:N_G, q in 1:N_G]
+            put_image!(fig, ax, l, 105, 220, M, ["#ffffff", col], (0.0, top), col)
         end
-    else
-        rows = Tuple{
-            String,
-            Float64,
-            String,
-        }[("Water", a, FIG_STYLE.water), ("Calcium", c, FIG_STYLE.calcium)]
-        u >= 0.85 && push!(rows, ("Sum", a + c, FIG_STYLE.gray_dark))
-        put_bars!(ax, 730.0, 430.0, 170.0, rows; gap = 52.0)
-        if u >= 0.85
-            if step_no == 1
-                put_text!(
-                    ax,
-                    730.0,
-                    250.0,
-                    "The Sum Is Close to 1.",
-                    FIG_STYLE.answer,
-                    30;
-                    left = true,
-                )
-                put_text!(
-                    ax,
-                    730.0,
-                    205.0,
-                    "Nothing is missing.",
-                    FIG_STYLE.answer,
-                    27;
-                    left = true,
-                )
-            else
-                put_text!(
-                    ax,
-                    730.0,
-                    250.0,
-                    "This Calcium Does Not Exist.",
-                    FIG_STYLE.danger,
-                    30;
-                    left = true,
-                )
-                put_text!(
-                    ax,
-                    730.0,
-                    205.0,
-                    "The sum gives it away: it is not 1.",
-                    FIG_STYLE.danger,
-                    27;
-                    left = true,
-                )
-            end
-        end
+        return fig
+    end
+    put_voxel!(ax, 30.0, 430.0, 200.0, (0.0, 0.0, a, 0.0, c))
+    rows = [("Water", a, FIG_STYLE.water)]
+    (step_no == 3 || step_no == 5) && push!(rows, ("Calcium", c, FIG_STYLE.calcium))
+    done && push!(rows, ("Sum", a + c, FIG_STYLE.text))
+    step_no > 1 && put_shares!(ax, 295.0, 640.0, rows; gap = 50.0, width = 128.0, fs = 29)
+    if done
+        put_text!(
+            ax,
+            295.0,
+            484.0,
+            iodine ? "12% is empty." : "Voxel is full.",
+            iodine ? FIG_STYLE.danger : FIG_STYLE.answer,
+            28;
+            left = true,
+        )
+        iodine &&
+            put_text!(ax, 295.0, 444.0, "False calcium.", FIG_STYLE.danger, 28; left = true)
     end
     return fig
 end
@@ -6209,13 +6547,19 @@ let
     s = SEC5
     frames = Figure[]
     ticks = Vector{Int}[]
-    for (step_no, n, hold) in ((1, 36, 34), (2, 6, 34), (3, 36, 55))
+    # step, number of frames, ticks per frame, and ticks at the end
+    for (step_no, n, slow, hold) in (
+            (1, 4, 14, 10),
+            (2, 30, 1, 22),
+            (3, 30, 1, 40),
+            (4, 6, 3, 34),
+            (5, 40, 1, 60),
+        )
         push!(frames, walk_scene(s, step_no, 0.0, :still))
         still = length(frames)
-        append!(ticks, fill([still], 6))
-        for i in 1:n
+        for i in 0:n
             push!(frames, walk_scene(s, step_no, i / n, :moving))
-            append!(ticks, fill([still, length(frames)], step_no == 2 ? 3 : 1))
+            append!(ticks, fill([still, length(frames)], i == 0 ? 10 : slow))
         end
         append!(ticks, fill([still, length(frames)], hold))
     end
@@ -6223,152 +6567,85 @@ let
 end
 
 # ╔═╡ c2cf2a82-bfe7-4f56-8131-287c1d0eb832
-# Three materials (Eq. 13). Step 1: the triangle of water, contrast, and calcium, and the same triangle stretched. Step 2:
-# every fraction is a share of the area. Step 3: the iodine rod. Step 4: fatty tissue, which is not in the triangle.
+# Three materials (Eq. 13). Step 1: three pure voxels are scanned and give the corners of a triangle. Step 2: the thin
+# triangle is stretched. Step 3: swaps inside a full voxel. Step 4: fractions as areas. Steps 5 and 6: two rods.
 function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
     H = 850
     fig, ax = beam_figure(H, layer)
     layer === :base && return fig
-    box = (130.0, 690.0, 110.0, 700.0)
+    box = (690.0, 1185.0, 120.0, 690.0)
     mats = (3, 4, 5)
     cols = MIX.colors
+    rod = step_no == 5 ? 2 : 3
     if layer === :still
         put_headline!(
             ax,
             Float64(H),
             (
-                "1. Three Materials Make a Triangle",
-                "2. Each Fraction Is a Share of the Area",
-                "3. The Iodine Rod, Solved",
-                "4. Fatty Tissue Does Not Fit",
+                "1. Scan Three Pure Voxels: Three Corners",
+                "2. Stretch the Triangle to Look Inside",
+                "3. A Full Voxel Stays Inside the Triangle",
+                "4. Each Fraction Is a Share of the Area",
+                "5. The Iodine Rod, Solved",
+                "6. The Fatty Rod Lies Outside",
             )[step_no],
             (
-                "The true triangle is thin. Stretching the picture does not change any share of its area.",
-                "The colored part opposite a corner is the fraction of that corner. All parts add up to 1.",
-                "The third rule removed the false calcium. The dot sits between water and contrast.",
-                "This dot falls outside, so one fraction becomes negative. That is the warning sign.",
+                "Each corner is a voxel that is full of one material. Its two CT numbers give its place.",
+                "The true triangle is thin. Stretching it does not change any share of its area.",
+                "Swap some water for contrast, then some for calcium. The voxel stays full, and the dot moves.",
+                "Each colored part belongs to the corner opposite. A larger part means more of that material.",
+                "The dot lies between water and contrast. The false calcium of Animation 5.2 is almost gone.",
+                "The rod is half fat. No mixture of these three materials has its two CT numbers.",
             )[step_no],
             step_no,
-            4,
+            6,
         )
-        if step_no == 1
-            put_text!(
-                ax,
-                760.0,
-                620.0,
-                "Rule 1: The 80 kVp Image",
-                FIG_STYLE.ray,
-                29;
-                left = true,
-            )
-            put_text!(
-                ax,
-                760.0,
-                560.0,
-                "Rule 2: The 140 kVp Image",
-                FIG_STYLE.high,
-                29;
-                left = true,
-            )
-            put_text!(
-                ax,
-                760.0,
-                500.0,
-                "Rule 3: Fractions Add Up to 1",
-                FIG_STYLE.text,
-                29;
-                left = true,
-            )
-            put_text!(ax, 965.0, 425.0, L"f_w + f_K + f_{Ca} = 1", FIG_STYLE.text, 42)
-            put_text!(
-                ax,
-                760.0,
-                330.0,
-                "Three rules, three fractions.",
-                FIG_STYLE.text,
-                28;
-                left = true,
-            )
-            put_text!(
-                ax,
-                760.0,
-                285.0,
-                "Contrast (K) is water with",
-                FIG_STYLE.iodine,
-                27;
-                left = true,
-            )
-            put_text!(
-                ax,
-                760.0,
-                245.0,
-                "40 mg/mL of iodine.",
-                FIG_STYLE.iodine,
-                27;
-                left = true,
-            )
-        else
-            put_text!(
-                ax,
-                730.0,
-                620.0,
-                (
-                    "",
-                    "Move the Dot",
-                    "Dot of the Iodine Rod",
-                    "Dot of the Fatty Rod",
-                )[step_no],
-                (FIG_STYLE.text, FIG_STYLE.text, FIG_STYLE.iodine, cols[2])[step_no],
-                31;
-                left = true,
-            )
-        end
-        if step_no == 3
-            put_text!(ax, 730.0, 290.0, "False Calcium", FIG_STYLE.text, 28; left = true)
-            put_text!(
-                ax,
-                730.0,
-                245.0,
-                @sprintf("Two Materials: %.3f", solve_two(s.dot(2, 2), s.V, 3, 5)[2]),
-                FIG_STYLE.danger,
-                28;
-                left = true,
-            )
-            put_text!(
-                ax,
-                730.0,
-                200.0,
-                @sprintf("Three Materials: %.3f", solve_three(s.dot(2, 2), s.V, mats)[3]),
-                FIG_STYLE.answer,
-                28;
-                left = true,
-            )
-        elseif step_no == 4
-            put_text!(ax, 730.0, 290.0, "The Rod Is Half Fat.", cols[2], 30; left = true)
-            put_text!(
-                ax,
-                730.0,
-                245.0,
-                "Fat is not one of the three materials,",
-                FIG_STYLE.text,
-                26;
-                left = true,
-            )
-            put_text!(
-                ax,
-                730.0,
-                207.0,
-                "so this method cannot report it.",
-                FIG_STYLE.text,
-                26;
-                left = true,
-            )
+        put_text!(
+            ax,
+            20.0,
+            705.0,
+            step_no < 5 ? "What Is in the Voxel" : "What the Method Finds in the Rod",
+            FIG_STYLE.text,
+            29;
+            left = true,
+        )
+        if step_no >= 5
+            for k in 1:2
+                l = (40, 310)[k]
+                put_found!(
+                    fig,
+                    ax,
+                    l,
+                    100,
+                    220,
+                    s.im[3][k],
+                    rod_at(rod),
+                    (FIG_STYLE.ray, FIG_STYLE.high)[k],
+                )
+                put_text!(
+                    ax,
+                    l + 110.0,
+                    345.0,
+                    ("80 kVp Image", "140 kVp Image")[k],
+                    (FIG_STYLE.ray, FIG_STYLE.high)[k],
+                    27,
+                )
+                put_text!(
+                    ax,
+                    l + 110.0,
+                    72.0,
+                    @sprintf("%d HU", round(Int, s.dot(3, rod)[k])),
+                    (FIG_STYLE.ray, FIG_STYLE.high)[k],
+                    27,
+                )
+            end
         end
         return fig
     end
 
-    # Corners: from their true places in the plot (u = 0) to an easy triangle (u = 1).
-    u = step_no == 1 ? clamp((v - 0.35) / 0.5, 0.0, 1.0) : 1.0
+    # Corners: from their true places in the plane (u = 0) to an easy triangle (u = 1).
+    u = step_no == 1 ? 0.0 : step_no == 2 ? clamp((v - 0.2) / 0.6, 0.0, 1.0) : 1.0
+    u = u * u * (3.0 - 2.0 * u)
     fx, fy = put_plane!(
         ax,
         box,
@@ -6378,7 +6655,7 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
         (0, 1000, 2000, 3000),
         u == 0.0,
     )
-    easy = ((150.0, 120.0), (670.0, 120.0), (410.0, 670.0))
+    easy = ((650.0, 200.0), (1130.0, 200.0), (890.0, 630.0))
     q = [
         (
             (1.0 - u) * fx(s.V[mats[m]][1]) + u * easy[m][1],
@@ -6386,68 +6663,186 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
         )
         for m in 1:3
     ]
-    poly!(
-        ax,
-        q;
-        color = ("#e2e8f0", 0.7),
-        strokecolor = FIG_STYLE.gray_dark,
-        strokewidth = 3,
-    )
-    if step_no > 1
-        f = if step_no == 2
-            stops = (
-                (1 / 3, 1 / 3, 1 / 3),
-                (0.15, 0.7, 0.15),
-                (0.15, 0.15, 0.7),
-                (0.7, 0.2, 0.1),
-            )
-            k = min(floor(Int, 3.0 * v), 2) + 1
-            w = clamp(1.5 * (3.0 * v - (k - 1)), 0.0, 1.0)
-            Tuple((1.0 - w) * stops[k][m] + w * stops[k + 1][m] for m in 1:3)
-        else
-            solve_three(step_no == 3 ? s.dot(2, 2) : s.dot(3, 3), s.V, mats)
-        end
-        p = (sum(f[m] * q[m][1] for m in 1:3), sum(f[m] * q[m][2] for m in 1:3))
+    shown = step_no == 1 ? min(floor(Int, 3.6 * v) + 1, 4) : 4
+    shown == 4 &&
+        poly!(ax, q; color = "#eef1f5", strokecolor = FIG_STYLE.text, strokewidth = 3)
+
+    # The mixture in the voxel.
+    stops = ((0.5, 0.3, 0.2), (0.1, 0.1, 0.8), (0.1, 0.8, 0.1), (0.5, 0.3, 0.2))
+    f = if step_no == 1
+        ntuple(m -> m == min(shown, 3) ? 1.0 : 0.0, 3)
+    elseif step_no == 2
+        (1.0, 0.0, 0.0)
+    elseif step_no == 3
+        f_k = 0.3 * clamp((v - 0.05) / 0.35, 0.0, 1.0)
+        f_c = 0.2 * clamp((v - 0.55) / 0.35, 0.0, 1.0)
+        (1.0 - f_k - f_c, f_k, f_c)
+    elseif step_no == 4
+        k = min(floor(Int, 3.0 * v), 2) + 1
+        w = clamp(1.5 * (3.0 * v - (k - 1)), 0.0, 1.0)
+        Tuple((1.0 - w) * stops[k][m] + w * stops[k + 1][m] for m in 1:3)
+    else
+        solve_three(s.dot(3, rod), s.V, mats)
+    end
+    at(g) = (sum(g[m] * q[m][1] for m in 1:3), sum(g[m] * q[m][2] for m in 1:3))
+    p = at(f)
+    if step_no >= 4
         for m in 1:3
             a, b = q[mod1(m + 1, 3)], q[mod1(m + 2, 3)]
-            f[m] > 0.004 &&
+            abs(f[m]) > 0.004 &&
                 poly!(
                     ax,
                     [p, a, b];
-                    color = (cols[mats[m]], 0.45),
-                    strokecolor = :white,
+                    color = f[m] < 0.0 ?
+                        FIG_STYLE.danger :
+                        blend(cols[mats[m]], "#ffffff", 0.45),
+                    strokecolor = FIG_STYLE.text,
                     strokewidth = 2,
                 )
+            f[m] > 0.17 &&
+                put_text!(
+                    ax,
+                    (p[1] + a[1] + b[1]) / 3.0,
+                    (p[2] + a[2] + b[2]) / 3.0,
+                    @sprintf("%.2f", f[m]),
+                    FIG_STYLE.text,
+                    28,
+                )
         end
-        scatter!(
+    end
+
+    # The corners, each with its pure voxel. The small voxels move with the stretch.
+    from = ((14.0, -34.0), (58.0, -30.0), (-55.0, 24.0))
+    to = ((-14.0, -48.0), (-24.0, -48.0), (0.0, 48.0))
+    for m in 1:min(shown, 3)
+        o = (1.0 - u) .* from[m] .+ u .* to[m]
+        put_pure!(
             ax,
-            [p[1]],
-            [p[2]];
-            color = "#ffffff",
-            strokecolor = FIG_STYLE.text,
-            strokewidth = 6,
-            markersize = 28,
-        )
-        rows = [(MIX.names[mats[m]], f[m], cols[mats[m]]) for m in 1:3]
-        put_bars!(
-            ax,
-            730.0,
-            550.0,
-            170.0,
-            vcat(rows, [("Sum", sum(f), FIG_STYLE.gray_dark)]);
-            gap = 52.0,
+            q[m][1],
+            q[m][2],
+            mats[m],
+            o[1],
+            o[2];
+            place = m == 3 && u < 0.5 || m == 2 && u >= 0.5 ? :left : :right,
         )
     end
-    put_text!(ax, q[1][1] + 10.0 - 40.0 * u, q[1][2] - 32.0, "Water", cols[3], 29)
-    put_text!(
-        ax,
-        q[2][1] - 20.0 * u + 30.0 * (1.0 - u),
-        q[2][2] - 32.0,
-        "Contrast",
-        cols[4],
-        29,
-    )
-    put_text!(ax, q[3][1] - 45.0 * (1.0 - u), q[3][2] + 30.0, "Calcium", cols[5], 29)
+    if step_no == 1 && shown < 4
+        put_dot!(ax, box, fx, fy, s.V[mats[shown]])
+    elseif step_no == 3
+        turn = at((1.0 - f[2], f[2], 0.0))
+        f[2] > 0.05 && put_arrow!(ax, q[1]..., turn..., cols[4])
+        f[3] > 0.05 && put_arrow!(ax, turn..., p..., cols[5])
+        f[3] > 0.19 && put_text!(ax, 733.0, 224.0, "Swap 0.30", cols[4], 25)
+        f[3] > 0.19 &&
+            put_text!(
+                ax,
+                turn[1] + 65.0,
+                0.5 * (turn[2] + p[2]) + 8.0,
+                "Swap 0.20",
+                cols[5],
+                25;
+                left = true,
+            )
+    end
+    step_no >= 3 && put_dot!(ax, box, identity, identity, p; guides = false)
+
+    # The voxel and its content.
+    F = ntuple(k -> k in mats ? f[k - 2] : 0.0, 5)
+    put_voxel!(ax, 30.0, 450.0, 190.0, F)
+    if step_no != 2
+        list = [(MIX.names[m], F[m], cols[m]) for m in (3, 4, 5)]
+        step_no >= 3 && push!(list, ("Sum", sum(f), FIG_STYLE.text))
+        put_shares!(ax, 320.0, 640.0, list)
+    end
+    if step_no == 1
+        m = mats[min(shown, 3)]
+        for k in 1:2
+            col = (FIG_STYLE.ray, FIG_STYLE.high)[k]
+            put_text!(
+                ax,
+                30.0,
+                280.0 - 60.0 * (k - 1),
+                ("80 kVp: ", "140 kVp: ")[k] * commas(s.V[m][k]) * " HU",
+                col,
+                36;
+                left = true,
+            )
+        end
+        put_text!(
+            ax,
+            30.0,
+            350.0,
+            "CT Numbers of " * MIX.names[m],
+            cols[m],
+            30;
+            left = true,
+        )
+        put_text!(
+            ax,
+            30.0,
+            155.0,
+            "These two numbers place the corner.",
+            FIG_STYLE.text,
+            27;
+            left = true,
+        )
+    elseif step_no == 2
+        put_text!(ax, 30.0, 340.0, "The Shape Changes.", FIG_STYLE.text, 30; left = true)
+        put_text!(
+            ax,
+            30.0,
+            295.0,
+            "The Shares of the Area Do Not.",
+            FIG_STYLE.text,
+            30;
+            left = true,
+        )
+    elseif step_no == 3
+        put_text!(
+            ax,
+            30.0,
+            340.0,
+            "Volume Out = Volume In",
+            FIG_STYLE.text,
+            30;
+            left = true,
+        )
+        put_text!(
+            ax,
+            30.0,
+            280.0,
+            L"f_w + f_K + f_{Ca} = 1",
+            FIG_STYLE.text,
+            42;
+            left = true,
+        )
+        put_text!(ax, 30.0, 200.0, "Contrast (K) is water with", cols[4], 27; left = true)
+        put_text!(ax, 30.0, 162.0, "40 mg/mL of iodine.", cols[4], 27; left = true)
+    elseif step_no == 4
+        put_text!(ax, 30.0, 340.0, "Share of the Volume", FIG_STYLE.text, 30; left = true)
+        put_text!(ax, 30.0, 295.0, "= Share of the Area", FIG_STYLE.text, 30; left = true)
+        for (i, m) in enumerate(mats)
+            y = 230.0 - 52.0 * (i - 1)
+            poly!(
+                ax,
+                box_pts(30.0, 62.0, y - 16.0, y + 16.0);
+                color = blend(cols[m], "#ffffff", 0.45),
+                strokecolor = FIG_STYLE.text,
+                strokewidth = 2,
+            )
+            put_text!(
+                ax,
+                76.0,
+                y,
+                @sprintf("Part ÷ Whole Triangle = %.2f", f[i]),
+                cols[m],
+                27;
+                left = true,
+            )
+        end
+    end
+    step_no == 6 &&
+        put_text!(ax, 320.0, 450.0, "Not possible.", FIG_STYLE.danger, 27; left = true)
     return fig
 end
 
@@ -6456,7 +6851,14 @@ let
     s = SEC5
     frames = Figure[]
     ticks = Vector{Int}[]
-    for (step_no, n, hold) in ((1, 40, 30), (2, 72, 10), (3, 1, 50), (4, 1, 60))
+    for (step_no, n, hold) in (
+            (1, 18, 20),
+            (2, 24, 25),
+            (3, 36, 35),
+            (4, 72, 20),
+            (5, 1, 55),
+            (6, 1, 65),
+        )
         push!(frames, area_scene(s, step_no, 0.0, :still))
         still = length(frames)
         for i in 1:n
@@ -6482,13 +6884,13 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
             ax,
             Float64(H),
             (
-                "1. Many Energies: The Value Drifts",
+                "1. Many Energies: The Corner Moves",
                 "2. Solve Each Ray for Water and Iodine",
                 "3. The Two Maps Give an Image at Any Energy",
                 "4. Did It Help?",
             )[step_no],
             (
-                "Low energies fade first, so the same contrast looks weaker deeper in the patient.",
+                "Deeper in the patient, the same contrast looks weaker in kVp images. The triangle changes its shape.",
                 "This is Section 4. Every energy is part of its model, so the drift is taken into account.",
                 "Multiply each map by the attenuation of its material at that energy, and add (Eq. 14).",
                 "Three materials (Eq. 13), solved once from the kVp images and once from the keV images.",
@@ -6499,124 +6901,149 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
     end
 
     if step_no == 1
+        # A voxel full of contrast lies deeper and deeper in water. Each pair of images gives its corner of the triangle.
         tb = scan_tables(d)
-        x0, px, cm = 190.0, 25.0, 20.0
-        fx(z) = x0 + px * z
-        fy(h) = 110.0 + 340.0 * h / 3000.0
-        E, mu = decode_vec(d.E), mix_tables(d)
-        S1 = decode_mat18(d.dect_S)[1, :]
-        value(z) = begin
-            # CT number of the contrast for the photons that are left behind z cm of water
-            q = S1 .* exp.(-z .* mu[3])
-            1000.0 * (sum(q .* mu[4]) / sum(q .* mu[3]) - 1.0)
-        end
-        one = s.U[4][1]
-        if layer === :still
-            put_tube!(ax, 20.0, 130.0, 515.0, 725.0, "Tube")
-            put_text!(ax, 730.0, 672.0, "80 kVp: Many Energies", c_lo, 29; left = true)
-            put_text!(ax, 730.0, 567.0, "70 keV: One Energy", c_one, 29; left = true)
-            lines!(
-                ax,
-                [x0, x0, fx(cm)],
-                [450.0, 110.0, 110.0];
-                color = FIG_STYLE.spine,
-                linewidth = 3,
-            )
-            for z in (0, 5, 10, 15, 20)
-                put_text!(ax, fx(z), 84.0, string(z), FIG_STYLE.text, 24; bold = false)
+        x0, px, cm = 190.0, 22.0, 20.0
+        deep(z) = x0 + px * z
+        S, mu = decode_mat18(d.dect_S), mix_tables(d)
+        corners(z) = map(1:5) do m
+            # CT numbers of pure material m for the photons that are left behind z cm of water
+            map((1, 2)) do k
+                q = S[k, :] .* exp.(-z .* mu[3])
+                1000.0 * (sum(q .* mu[m]) / sum(q .* mu[3]) - 1.0)
             end
-            for h in (0, 1000, 2000, 3000)
-                put_text!(ax, x0 - 45.0, fy(h), string(h), FIG_STYLE.text, 24; bold = false)
-            end
-            put_text!(
-                ax,
-                fx(0.5 * cm),
-                40.0,
-                "Water the Beam Has Crossed (cm)",
-                FIG_STYLE.water,
-                27,
-            )
-            text!(
-                ax,
-                78.0,
-                280.0;
-                text = "CT Number of Contrast (HU)",
-                align = (:center, :center),
-                rotation = 0.5 * pi,
-                fontsize = 26,
-                font = :bold,
-                color = FIG_STYLE.iodine,
-            )
-            return fig
         end
         z = cm * clamp(v / 0.85, 0.0, 1.0)
-        S_one = zeros(length(tb.S1))
-        e = argmin(abs.(tb.mw .- s.mu_w[1])) # 70 keV
-        S_one[e] = 1.0
-        water = ((cm, :water),)
-        dx = 0.5 *
-            DEPTH[1] # so that the middle of the block lies above the axis of the plot
-        put_beams!(
-            ax,
-            [
-                (q -> share_left(tb.S1, tb, water, q), fx(z) - dx, 662.0, 45.0, c_lo),
-                (q -> share_left(S_one, tb, water, q), fx(z) - dx, 560.0, 45.0, c_one),
-            ],
-            water,
-            130.0,
-            x0 - dx,
-            px,
-            fx(cm),
-            515.0,
-            725.0;
-            wall = 0.0,
-        )
-        zs = [z * j / 40.0 for j in 0:40]
-        lines!(ax, fx.(zs), fy.(value.(zs)); color = c_lo, linewidth = 7)
-        lines!(ax, fx.(zs), fy.(fill(one, 41)); color = c_one, linewidth = 7)
-        scatter!(
-            ax,
-            [fx(z), fx(z)],
-            [fy(value(z)), fy(one)];
-            color = [c_lo, c_one],
-            markersize = 22,
-        )
-        put_text!(
-            ax,
-            760.0,
-            380.0,
-            @sprintf("80 kVp: %s HU", commas(value(z))),
-            c_lo,
-            34;
-            left = true,
-        )
-        put_text!(
-            ax,
-            760.0,
-            335.0,
-            "It changes with depth.",
-            FIG_STYLE.text,
-            26;
-            left = true,
-        )
-        put_text!(
-            ax,
-            760.0,
-            240.0,
-            @sprintf("70 keV: %s HU", commas(one)),
-            c_one,
-            34;
-            left = true,
-        )
-        put_text!(
-            ax,
-            760.0,
-            195.0,
-            "It is the same everywhere.",
-            FIG_STYLE.text,
-            26;
-            left = true,
-        )
+        if layer === :still
+            put_tube!(ax, 20.0, 130.0, 545.0, 725.0, "Tube")
+            put_text!(ax, 700.0, 688.0, "80 kVp: Many Energies", c_lo, 28; left = true)
+            put_text!(
+                ax,
+                700.0,
+                652.0,
+                "Water removes the low energies first.",
+                FIG_STYLE.text,
+                25;
+                left = true,
+                bold = false,
+            )
+            put_text!(ax, 700.0, 600.0, "70 keV: One Energy", c_one, 28; left = true)
+            put_text!(
+                ax,
+                700.0,
+                564.0,
+                "Water cannot change the energy.",
+                FIG_STYLE.text,
+                25;
+                left = true,
+                bold = false,
+            )
+        else
+            S_one = zeros(length(tb.S1))
+            S_one[argmin(abs.(tb.mw .- s.mu_w[1]))] = 1.0 # 70 keV
+            water = ((cm, :water),)
+            put_beams!(
+                ax,
+                [
+                    (q -> share_left(tb.S1, tb, water, q), deep(z), 685.0, 36.0, c_lo),
+                    (q -> share_left(S_one, tb, water, q), deep(z), 590.0, 36.0, c_one),
+                ],
+                water,
+                130.0,
+                x0,
+                px,
+                deep(cm),
+                545.0,
+                725.0;
+                wall = 0.0,
+            )
+            put_solid!(
+                ax,
+                box_pts(deep(z), deep(z) + 30.0, 550.0, 720.0),
+                DEPTH,
+                MIX.colors[4],
+            )
+            put_text!(
+                ax,
+                410.0,
+                518.0,
+                @sprintf("Contrast Behind %d cm of Water", round(Int, z)),
+                MIX.colors[4],
+                27,
+            )
+        end
+        for (n, box, scans, title, V) in (
+                (
+                    1,
+                    (130.0, 570.0, 105.0, 415.0),
+                    ("80 kVp", "140 kVp"),
+                    "kVp Images: The Corner Moves",
+                    corners(z),
+                ),
+                (
+                    2,
+                    (740.0, 1180.0, 105.0, 415.0),
+                    ("70 keV", "140 keV"),
+                    "keV Images: The Corner Stays",
+                    s.U,
+                ),
+            )
+            fx, fy = put_plane!(
+                ax,
+                box,
+                (-200.0, 2600.0),
+                (-150.0, 1000.0),
+                (0, 1000, 2000),
+                (0, 500, 1000),
+                layer === :still;
+                scans,
+            )
+            if layer === :still
+                put_text!(
+                    ax,
+                    0.5 * (box[1] + box[2]),
+                    448.0,
+                    title,
+                    n == 1 ? c_lo : c_one,
+                    28,
+                )
+                continue
+            end
+            put_triangle!(ax, box, fx, fy, V, (3, 4, 5), FIG_STYLE.gray_dark, 0.15, 3)
+            P = [(fx(p[1]), fy(p[2])) for p in V]
+            put_far!(ax, box, P[3], P[5], 5, -100.0, -32.0; place = :left)
+            if n == 1
+                old = corners(0.0)[4]
+                a, b = (fx(old[1]), fy(old[2])), P[4]
+                scatter!(
+                    ax,
+                    [a[1]],
+                    [a[2]];
+                    color = "#ffffff",
+                    strokecolor = MIX.colors[4],
+                    strokewidth = 3,
+                    markersize = 17,
+                )
+                hypot((b .- a)...) > 26.0 && put_arrow!(ax, a..., b..., MIX.colors[4])
+            end
+            put_pure!(
+                ax,
+                P[4]...,
+                4,
+                n == 1 ? -30.0 : 46.0,
+                n == 1 ? -56.0 : -20.0;
+                place = n == 1 ? :below : :right,
+            )
+            put_pure!(ax, P[3]..., 3, 52.0, -10.0)
+            put_text!(
+                ax,
+                P[4][1] + (n == 1 ? -28.0 : 122.0),
+                P[4][2] - (n == 1 ? 122.0 : 52.0),
+                commas(V[4][1]) * " HU",
+                n == 1 ? c_lo : c_one,
+                25,
+            )
+        end
         return fig
     end
 
@@ -7087,15 +7514,11 @@ let
 end
 
 # ╔═╡ 8707f327-2166-438e-bdc1-b5076454034f
-# The colors of the triplets of the list, and the four voxels of the tour below. All of them use the keV images.
-const LIST_COLORS = (
-    FIG_STYLE.iodine,
-    FIG_STYLE.calcium,
-    "#64748b",
-    FIG_STYLE.calcium,
-) # the material that a triplet has and the others do not
+# The colors of the triplets of the list: the material that a triplet has and the others do not.
+const LIST_COLORS = (FIG_STYLE.iodine, FIG_STYLE.calcium, "#64748b")
 
 # ╔═╡ 35058539-432b-4cbb-8087-366adcc94902
+# The four voxels of the tour: name, two CT numbers, place in the image, and whether the CT numbers are an average.
 function list_cases(s)
     edge = argmin(
         I -> abs(s.kev[1][I] + 150.0) +
@@ -7109,146 +7532,186 @@ function list_cases(s)
         s.in_water,
     )
     return (
-        ("Fatty Rod", s.kev_dot(3)),
-        ("Calcium Rod", s.kev_dot(1)),
-        ("Edge of the Body", s.voxel(edge)),
-        ("Noisy Water Voxel", s.voxel(noisy)),
+        ("Fatty Rod", s.kev_dot(3), rod_at(3), true),
+        ("Calcium Rod", s.kev_dot(1), rod_at(1), true),
+        ("Edge of the Body", s.voxel(edge), Tuple(edge), false),
+        ("Noisy Water Voxel", s.voxel(noisy), Tuple(noisy), false),
     )
 end
 
 # ╔═╡ 3294bd0a-be53-4132-abc6-236567b735cd
-function put_zoom!(ax::Axis, box, draw::Bool)
-    return put_plane!(
+# The CT-number plane of the keV images with the triangles of the list. `z` = 0 shows all five pure materials, and `z` = 1
+# shows the part around water, where the voxels of the body lie.
+function put_zoom!(ax::Axis, box, z::Float64, V)
+    # the plane shrinks by the same factor in each step of the zoom
+    w = (1.0 - (650.0 / 5700.0)^z) / (1.0 - 650.0 / 5700.0)
+    lim(a, b) = a .+ w .* (b .- a)
+    fx, fy = put_plane!(
         ax,
         box,
-        (-230.0, 420.0),
-        (-200.0, 210.0),
-        (-200, 0, 200, 400),
-        (-200, -100, 0, 100, 200),
-        draw;
+        lim((-1250.0, 4450.0), (-230.0, 420.0)),
+        lim((-1250.0, 2550.0), (-200.0, 210.0)),
+        z == 0.0 ? (-1000, 0, 1000, 2000, 3000, 4000) : z == 1.0 ? (-200, 0, 200, 400) : (),
+        z == 0.0 ? (-1000, 0, 1000, 2000) : z == 1.0 ? (-200, -100, 0, 100, 200) : (),
+        true;
         scans = ("70 keV", "140 keV"),
     )
+    for r in (3, 1, 2)
+        put_triangle!(ax, box, fx, fy, V, LIST[r], LIST_COLORS[r], 0.15, 2)
+    end
+    P = [(fx(p[1]), fy(p[2])) for p in V]
+    inside(p) = box[1] <= p[1] <= box[2] && box[3] <= p[2] <= box[4]
+    for (m, near, far, place) in (
+            (1, (56.0, 0.0), (92.0, 30.0), :above),
+            (4, (56.0, -34.0), (-80.0, -122.0), :below),
+            (5, (-56.0, 14.0), (-98.0, -36.0), :left),
+        )
+        if inside(P[m] .+ (m == 4 ? 180.0 : 0.0, 0.0))
+            put_pure!(ax, P[m]..., m, near...; place = m == 5 ? :left : :right)
+        elseif z == 1.0
+            put_far!(ax, box, P[3], P[m], m, far...; place)
+        end
+    end
+    put_pure!(
+        ax,
+        P[2]...,
+        2,
+        (z == 1.0 ? (-52.0, -8.0) : (52.0, -46.0))...;
+        place = z == 1.0 ? :above : :right,
+    )
+    put_pure!(ax, P[3]..., 3, -52.0, 50.0; place = :above)
+    return (fx, fy)
 end
 
 # ╔═╡ 48e4cc3c-30ae-4ba4-aa3c-b1cddb0a65a5
-# Mendonça's list (Eq. 15). `case` is the voxel, and `k` the row of the list that is tested (0: none yet, 4: result).
-function list_scene(s, case::Int, k::Int, layer::Symbol)
+# The list of triplets (Eq. 15). Step 1: all pure materials and the three triangles, then a zoom to the tissue of the body.
+# Steps 2 to 5: four voxels go down the list. `k` is the triplet that is tested, 4 shows the result.
+function list_scene(s, case::Int, k::Int, z::Float64, layer::Symbol)
     H = 850
     fig, ax = beam_figure(H, layer)
-    box = (130.0, 690.0, 110.0, 700.0)
-    fx, fy = put_zoom!(ax, box, layer === :base)
+    box = (130.0, 650.0, 110.0, 690.0)
     row_y(r) = 640.0 - 62.0 * (r - 1)
     if layer === :base
-        for r in (3, 1, 2)
-            put_triangle!(ax, box, fx, fy, s.U, LIST[r], LIST_COLORS[r], 0.13, 2)
-        end
-        for (m, dx, dy) in ((2, -42.0, 14.0), (3, -48.0, 24.0))
-            scatter!(
-                ax,
-                [fx(s.U[m][1])],
-                [fy(s.U[m][2])];
-                color = MIX.colors[m],
-                markersize = 18,
-            )
-            put_text!(
-                ax,
-                fx(s.U[m][1]) + dx,
-                fy(s.U[m][2]) + dy,
-                MIX.names[m],
-                MIX.colors[m],
-                26,
-            )
-        end
-        put_text!(ax, 540.0, 672.0, "To Calcium", MIX.colors[5], 24)
-        put_text!(ax, 600.0, 385.0, "To Contrast", MIX.colors[4], 24)
-        put_text!(ax, 245.0, 140.0, "To Air", MIX.colors[1], 24)
-        put_text!(ax, 730.0, 700.0, "The List", FIG_STYLE.text, 30; left = true)
+        put_text!(ax, 700.0, 705.0, "The List", FIG_STYLE.text, 30; left = true)
         return fig
     end
-    name, p = list_cases(s)[case]
-    pick, F, inside = mendonca(p, s.U, LIST, s.mu_w)
     if layer === :still
         put_headline!(
             ax,
             Float64(H),
-            string(case) * ". " * name * ": Which Triplet Fits?",
             (
-                "Start at the top of the list. The first triangle that contains the dot is used.",
-                "The first triangle does not contain the dot, so go one row down.",
-                "Air is needed only at the edge, so its triplet comes last.",
-                "Noise pushed this dot out of all triangles. Then the nearest triangle is used.",
-            )[case],
-            case,
-            4,
+                "1. Three Triplets, Three Triangles",
+                "2. Fatty Rod: Which Triangle Holds the Dot?",
+                "3. Calcium Rod: Which Triangle Holds the Dot?",
+                "4. Edge of the Body: Which Triangle Holds the Dot?",
+                "5. Noisy Water: Which Triangle Holds the Dot?",
+            )[case + 1],
+            (
+                "Every corner is a voxel full of one material. The body lies close to water, so we zoom in there.",
+                "Start at the top of the list. The first triangle that holds the dot is used.",
+                "The dot lies outside the first triangle, so go one row down.",
+                "Part of this voxel is air. Air is needed only here, so its triplet comes last.",
+                "Noise pushed this dot out of all three triangles. Then the nearest triangle is used.",
+            )[case + 1],
+            case + 1,
+            5,
         )
-        return fig
+        case > 0 || return fig
     end
-    for r in 1:3
-        f = solve_three(p, s.U, LIST[r])
-        hit = all(x -> 0.0 <= x <= 1.0, f)
-        tested = k >= r && (!inside || r <= pick)
-        won = k == 4 && r == pick
-        now = k == r && tested
-        poly!(
+    name, p, at, average = list_cases(s)[max(case, 1)]
+    if layer === :still
+        put_zoom!(ax, box, 1.0, s.U)
+        put_found!(fig, ax, 700, 325, 150, s.kev[1], at, FIG_STYLE.ray)
+        put_text!(ax, 870.0, 455.0, name, FIG_STYLE.text, 27; left = true)
+        put_text!(
             ax,
-            box_pts(725.0, 1185.0, row_y(r) - 27.0, row_y(r) + 27.0);
-            color = won || now ? "#eef1f5" : "#ffffff",
-            strokecolor = won ? FIG_STYLE.text : FIG_STYLE.gray_light,
-            strokewidth = won ? 4 : 2,
-        )
-        poly!(
-            ax,
-            box_pts(735.0, 753.0, row_y(r) - 14.0, row_y(r) + 14.0);
-            color = LIST_COLORS[r],
-            strokewidth = 0,
+            870.0,
+            420.0,
+            average ? "Average of the Rod" : "One Voxel",
+            FIG_STYLE.subtitle,
+            24;
+            left = true,
+            bold = false,
         )
         put_text!(
             ax,
-            765.0,
+            870.0,
+            380.0,
+            @sprintf("70 keV: %d HU", round(Int, p[1])),
+            FIG_STYLE.ray,
+            27;
+            left = true,
+        )
+        put_text!(
+            ax,
+            870.0,
+            342.0,
+            @sprintf("140 keV: %d HU", round(Int, p[2])),
+            FIG_STYLE.high,
+            27;
+            left = true,
+        )
+        return fig
+    end
+    pick, F, inside = mendonca(p, s.U, LIST, s.mu_w)
+    if case == 0
+        put_zoom!(ax, box, z, s.U)
+        inside = false
+    end
+    fx(x) = box[1] + (box[2] - box[1]) * (x + 230.0) / 650.0
+    fy(y) = box[3] + (box[4] - box[3]) * (y + 200.0) / 410.0
+    for r in 1:3
+        f = solve_three(p, s.U, LIST[r])
+        hit = all(x -> 0.0 <= x <= 1.0, f)
+        tested = case > 0 && k >= r && (!inside || r <= pick)
+        won = case > 0 && k == 4 && r == pick
+        now = k == r && tested
+        poly!(
+            ax,
+            box_pts(695.0, 1185.0, row_y(r) - 28.0, row_y(r) + 28.0);
+            color = won || now ? "#eef1f5" : "#ffffff",
+            strokecolor = won || now ? FIG_STYLE.text : FIG_STYLE.gray_light,
+            strokewidth = won || now ? 4 : 2,
+        )
+        for (i, m) in enumerate(LIST[r])
+            put_voxel!(ax, 708.0 + 36.0 * (i - 1), row_y(r) - 14.0, 24.0, pure(m))
+        end
+        put_text!(
+            ax,
+            826.0,
             row_y(r),
             join((MIX.names[m] for m in LIST[r]), ", "),
-            FIG_STYLE.text,
-            25;
+            LIST_COLORS[r],
+            22;
             left = true,
         )
         tested &&
             put_text!(
                 ax,
-                1140.0,
+                1146.0,
                 row_y(r),
                 hit ? "In" : won ? "Near" : "Out",
                 hit || won ? FIG_STYLE.answer : FIG_STYLE.danger,
                 25,
             )
-        (now || won) && put_triangle!(ax, box, fx, fy, s.U, LIST[r], LIST_COLORS[r], 0.4, 4)
+        (now || won) && put_triangle!(ax, box, fx, fy, s.U, LIST[r], LIST_COLORS[r], 0.4, 5)
     end
-    scatter!(
-        ax,
-        [fx(p[1])],
-        [fy(p[2])];
-        color = "#ffffff",
-        strokecolor = FIG_STYLE.text,
-        strokewidth = 6,
-        markersize = 28,
-    )
+    case > 0 || return fig
+    put_dot!(ax, box, fx, fy, p)
     if k == 4
-        put_text!(
+        put_voxel!(ax, 700.0, 80.0, 150.0, F)
+        put_shares!(
             ax,
-            730.0,
-            440.0,
-            "Fractions of This Voxel",
-            FIG_STYLE.text,
-            28;
-            left = true,
+            915.0,
+            228.0,
+            [
+                (MIX.names[m], F[m], m == 1 ? FIG_STYLE.subtitle : MIX.colors[m])
+                for m in LIST[pick]
+            ];
+            gap = 44.0,
+            fs = 27,
         )
-        put_bars!(
-            ax,
-            730.0,
-            385.0,
-            170.0,
-            [(MIX.names[m], F[m], MIX.colors[m]) for m in 1:5];
-            gap = 50.0,
-        )
+        put_text!(ax, 700.0, 292.0, "Solved Content", FIG_STYLE.text, 27; left = true)
     end
     return fig
 end
@@ -7258,44 +7721,52 @@ let
     s = SEC5
     frames = Figure[]
     ticks = Vector{Int}[]
-    for case in 1:4
-        push!(frames, list_scene(s, case, 0, :still))
+    for case in 0:4
+        push!(frames, list_scene(s, case, 0, 1.0, :still))
         still = length(frames)
+        if case == 0
+            for i in 0:24
+                push!(frames, list_scene(s, 0, 0, i / 24, :moving))
+                append!(ticks, fill([still, length(frames)], i == 0 ? 45 : i < 24 ? 1 : 25))
+            end
+            continue
+        end
         pick, _, inside = mendonca(list_cases(s)[case][2], s.U, LIST, s.mu_w)
         for k in vcat(0:(inside ? pick : 3), 4)
-            push!(frames, list_scene(s, case, k, :moving))
+            push!(frames, list_scene(s, case, k, 1.0, :moving))
             append!(ticks, fill([still, length(frames)], k == 4 ? 45 : 14))
         end
     end
-    LoopingFigure(list_scene(s, 1, 0, :base), frames, 10.0, ticks)
+    LoopingFigure(list_scene(s, 0, 0, 1.0, :base), frames, 10.0, ticks)
 end
 
 # ╔═╡ 8ffda6c0-7e61-4c95-a374-283a73ecf441
-# One voxel, two lists. Half of the voxels in the fatty rod lie in the contrast triangle and also in the calcium triangle.
+# Two triangles contain the same dot. Step 1: the two different contents that both give the same two CT numbers. Step 2: the
+# average of the whole rod for each order of the list, next to the true content.
 function order_scene(s, step_no::Int, layer::Symbol)
-    H = 820
+    H = 850
     fig, ax = beam_figure(H, layer)
-    boxes = ((125.0, 575.0, 370.0, 640.0), (735.0, 1185.0, 370.0, 640.0))
-    tri = ((2, 3, 4), (2, 3, 5))
     layer === :base && return fig
+    boxes = ((125.0, 575.0, 410.0, 670.0), (735.0, 1185.0, 410.0, 670.0))
+    tri = ((2, 3, 4), (2, 3, 5))
     p = s.voxel(s.typical)
     if layer === :still
         put_headline!(
             ax,
             Float64(H),
             (
-                "1. Two Triangles Contain the Same Dot",
+                "1. One Dot, Two Triangles, Two Answers",
                 "2. The Order of the List Decides",
             )[step_no],
             (
-                "This voxel of the fatty rod lies in both. Its two CT numbers alone cannot choose.",
-                "The bars show the average of the whole fatty rod, solved once with each list.",
+                "Both voxels below have the same two CT numbers. The scan cannot tell which one is in the rod.",
+                "The average of the whole fatty rod, solved once with each list, next to the true content.",
             )[step_no],
             step_no,
             2,
         )
+        return fig
     end
-    layer === :still && return fig
     for n in 1:2
         box = boxes[n]
         fx, fy = put_plane!(
@@ -7308,87 +7779,68 @@ function order_scene(s, step_no::Int, layer::Symbol)
             true;
             scans = ("70 keV", "140 keV"),
         )
-        col = n == 1 ? LIST_COLORS[1] : LIST_COLORS[4]
-        put_triangle!(ax, box, fx, fy, s.U, tri[n], col, 0.3, 4)
-        for m in (2, 3)
-            scatter!(
-                ax,
-                [fx(s.U[m][1])],
-                [fy(s.U[m][2])];
-                color = MIX.colors[m],
-                markersize = 18,
-            )
-        end
-        put_text!(
+        third = tri[n][3]
+        put_triangle!(ax, box, fx, fy, s.U, tri[n], MIX.colors[third], 0.3, 4)
+        P = [(fx(q[1]), fy(q[2])) for q in s.U]
+        put_far!(
             ax,
-            fx(-112.0) + 34.0,
-            fy(-82.0) - 14.0,
-            "Fat",
-            MIX.colors[2],
-            25;
-            left = true,
+            box,
+            P[2],
+            P[third],
+            third,
+            -84.0,
+            n == 1 ? -60.0 : -90.0;
+            place = :below,
         )
-        put_text!(ax, fx(0.0) - 10.0, fy(0.0) + 26.0, "Water", MIX.colors[3], 25)
-        put_text!(
-            ax,
-            box[2] - 85.0,
-            fy(-62.0),
-            n == 1 ? "To Contrast" : "To Calcium",
-            col,
-            24,
-        )
-        scatter!(
-            ax,
-            [fx(p[1])],
-            [fy(p[2])];
-            color = "#ffffff",
-            strokecolor = FIG_STYLE.text,
-            strokewidth = 6,
-            markersize = 28,
-        )
+        put_dot!(ax, box, fx, fy, p)
+        put_pure!(ax, P[2]..., 2, 62.0, -2.0)
+        put_pure!(ax, P[3]..., 3, -58.0, 34.0; place = :left)
         put_text!(
             ax,
             0.5 * (box[1] + box[2]),
-            668.0,
-            n == 1 ? "Contrast Triplet First" : "Calcium Triplet First",
-            col,
+            696.0,
+            "Fat, Water, and " * MIX.names[third],
+            MIX.colors[third],
             28,
         )
-        if step_no == 2
-            F = n == 1 ? s.list : s.calcium_first
-            put_bars!(
-                ax,
-                box[1] - 60.0,
-                256.0,
-                200.0,
-                [
-                    (MIX.names[m], spread(F[:, :, m], s.rods[3])[1], MIX.colors[m])
-                    for m in 2:5
-                ];
-                gap = 42.0,
-            )
-            put_text!(
-                ax,
-                box[1] - 60.0,
-                82.0,
-                n == 1 ? "Close to the True Value" : "Too Much Fat",
-                n == 1 ? FIG_STYLE.answer : FIG_STYLE.danger,
-                28;
-                left = true,
-            )
+    end
+    # Three places below: the answer of each triangle, and in the middle what was measured or what is true.
+    average(F) = ntuple(m -> spread(F[:, :, m], s.rods[3])[1], 5)
+    one(t) = begin
+        f = solve_three(p, s.U, t)
+        ntuple(m -> m in t ? f[findfirst(==(m), t)] : 0.0, 5)
+    end
+    answers = step_no == 1 ?
+        (one(tri[1]), one(tri[2])) :
+        (average(s.list), average(s.calcium_first))
+    truth = (0.0, RODS[3].f[2:5]...)
+    for (x, title, F, col) in (
+            (20.0, step_no == 1 ? "Answer 1" : "Contrast First", answers[1], MIX.colors[4]),
+            (415.0, step_no == 1 ? "" : "True Content", truth, FIG_STYLE.answer),
+            (812.0, step_no == 1 ? "Answer 2" : "Calcium First", answers[2], MIX.colors[5]),
+        )
+        title == "" && continue
+        put_text!(ax, x, 285.0, title, col, 29; left = true)
+        put_voxel!(ax, x, 60.0, 145.0, F)
+        put_shares!(
+            ax,
+            x + 196.0,
+            222.0,
+            [(MIX.names[m], F[m], MIX.colors[m]) for m in 2:5 if abs(F[m]) > 0.005];
+            gap = 42.0,
+            width = 122.0,
+            fs = 25,
+        )
+    end
+    if step_no == 1
+        put_text!(ax, 570.0, 285.0, "Both Look Like This", FIG_STYLE.text, 29)
+        for (k, x) in ((1, 445.0), (2, 585.0))
+            col = (FIG_STYLE.ray, FIG_STYLE.high)[k]
+            put_gray!(ax, x, 130.0, 110.0, p[k])
+            put_text!(ax, x + 55.0, 100.0, @sprintf("%d HU", round(Int, p[k])), col, 26)
+            put_text!(ax, x + 55.0, 66.0, ("70 keV", "140 keV")[k], col, 26)
         end
     end
-    step_no == 1 &&
-        put_text!(ax, 600.0, 170.0, "Both Fit. Which One Is Right?", FIG_STYLE.text, 40)
-    step_no == 2 &&
-        put_text!(
-            ax,
-            600.0,
-            32.0,
-            "True Content of the Rod: 0.50 Fat, 0.46 Water, 0.04 Contrast",
-            FIG_STYLE.text,
-            28,
-        )
     return fig
 end
 
@@ -9068,7 +9520,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
     M = s.im[3][1]
     rod = step_no == 4 ? 3 : 1
     x_rod = spread(M, s.rods[rod])[1]
-    l, r = 520.0, 1130.0
+    l, r = 650.0, 1130.0
     if layer === :base
         put_text!(ax, 210.0, 592.0, "CT Image at 80 kVp", FIG_STYLE.text, 28)
         return fig
@@ -9113,7 +9565,11 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
             4,
         )
     end
-    if step_no in (2, 3)
+    if step_no == 1 && layer === :still
+        put_voxel!(ax, 640.0, 250.0, 230.0, pure(1))
+        put_text!(ax, 755.0, 365.0, "?", FIG_STYLE.text, 96)
+        put_text!(ax, 785.0, 560.0, "What Is in a Voxel of the Rod?", FIG_STYLE.text, 28)
+    elseif step_no in (2, 3)
         for (n, m) in enumerate((4, 5))
             n > step_no - 1 && continue
             layer === :still && n == step_no - 1 && continue
@@ -9122,6 +9578,14 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
             v = o.corners[m]
             f = x_rod / v
             w = layer === :moving ? u : 1.0
+            # the same mixture as a voxel: water is replaced by the second material
+            put_voxel!(
+                ax,
+                444.0,
+                y - 84.0,
+                116.0,
+                ntuple(k -> k == m ? f * w : k == 3 ? 1.0 - f * w : 0.0, 5),
+            )
             poly!(
                 ax,
                 box_pts(l, l + (r - l) * f * w, y - 24.0, y + 24.0);
@@ -9169,7 +9633,8 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
         end
     elseif step_no == 4 && layer === :moving
         parts = ((2, RODS[3].f[2] * o.corners[2]), (4, RODS[3].f[4] * o.corners[4]))
-        zero_, scale = 0.5 * (l + r), 2.6
+        zero_, scale = 0.5 * (l + r), 2.4
+        put_voxel!(ax, 444.0, 300.0, 116.0, u .* Tuple(RODS[3].f) .+ (1.0 - u) .* pure(3))
         lines!(ax, [zero_, zero_], [150.0, 540.0]; color = FIG_STYLE.spine, linewidth = 3)
         put_text!(ax, zero_, 568.0, "Water: 0 HU", MIX.colors[3], 27)
         for (n, (m, v)) in enumerate(parts)
@@ -9189,7 +9654,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
                 left = m == 2
                 put_text!(
                     ax,
-                    zero_ + (left ? 20.0 : -270.0),
+                    zero_ + (left ? 20.0 : -240.0),
                     y + 14.0,
                     @sprintf("%.2f %s", RODS[3].f[m], MIX.names[m]),
                     MIX.colors[m],
@@ -9198,7 +9663,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
                 )
                 put_text!(
                     ax,
-                    zero_ + (left ? 20.0 : -270.0),
+                    zero_ + (left ? 20.0 : -240.0),
                     y - 20.0,
                     replace(@sprintf("%+.0f HU", v), "-" => "−"),
                     FIG_STYLE.text,
@@ -10117,7 +10582,7 @@ function errors_scene(t, step_no::Int, layer::Symbol)
             row(k),
             whole == 0 ? "0" : (whole > 0 ? "+" : "−") * string(abs(whole)),
             share > 0.6 ? "#ffffff" : FIG_STYLE.text,
-            whole >= 100 ? 18 : 21;
+            abs(whole) >= 100 ? 17 : 21;
             bold = false,
         )
     end
@@ -11757,6 +12222,16 @@ end
 # ╠═ea011b0a-e3a7-4d2f-809b-2df47a825fd5
 # ╠═f94ff676-0cdf-4bdc-ae2c-a46896265513
 # ╠═b2fa6fa0-377d-43a6-a424-9d6baefebc46
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d101
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d102
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d103
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d104
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d105
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d106
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d107
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d108
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d109
+# ╠═a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d110
 # ╠═0de6379b-e5c4-4676-92d8-4c5b0c6bcdf9
 # ╠═a94362ef-dc71-4ac1-96dd-d636f9bdde84
 # ╠═c2cf2a82-bfe7-4f56-8131-287c1d0eb832
