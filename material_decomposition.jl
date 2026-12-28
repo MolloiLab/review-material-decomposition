@@ -64,7 +64,9 @@ How much each use adds to conventional CT depends on the clinical task, the scan
 
 ### Animation 1.1: Why One CT Image Is Not Enough
 
-The slice shows a realistic chest (the XCAT phantom) after a contrast injection. A calcified plaque lies on the wall of the aorta. The marked square is enlarged on the right.
+The slice shows a realistic chest (the XCAT phantom) after a contrast injection. A calcified plaque lies on the wall of the aorta. The marked square is enlarged on the right. Arrows point at the blood and at the plaque.
+
+**What is a CT image, and what is a map?** A CT image is always gray, and brighter means a higher CT number. Any picture with material colors is a material map or a list of true materials, and a paler color means less of the material. Frames, arrows, circles, and words are drawn on top and are not part of an image.
 
 **One color, one meaning.** The patient is drawn in natural tissue colors. Materials are blue (water), yellow (fat), brown (calcium), and purple (iodine or contrast agent). Orange is the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray are models, guesses, and equipment.
 """
@@ -370,7 +372,7 @@ This image is called a **virtual monoenergetic image (VMI)**. If the contrast ag
 
 ### Animation 3.4: One CT Number, Two Materials
 
-Our patient now receives an iodine contrast agent. A second `3 cm` rod, which stands for a blood vessel, holds `12 mg/mL` of iodine. The calcium rod is the same as before, and its 5% calcium by volume is `159 mg/mL`. At `100 keV` both rods have nearly the same CT number, so this image alone does not tell them apart. In this ideal simulation, the material maps do.
+Our patient now receives an iodine contrast agent. A second `3 cm` rod, which stands for a blood vessel, holds `12 mg/mL` of iodine. The calcium rod is the same as before, and its 5% calcium by volume is `159 mg/mL`. At `100 keV` both rods have nearly the same CT number, so this image alone does not tell them apart. In this ideal simulation, the material maps do. The CT image is the gray picture. The three colored pictures are the maps, and their weighted sum (Eq. 5) gives the CT image.
 """
 
 # ╔═╡ 104f7520-2406-4a13-8dd7-c870dd917961
@@ -456,9 +458,9 @@ For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140
 
 # ╔═╡ c811ad4e-8dbd-4b12-add8-5ed708e4dd4f
 md"""
-### Animation 4.2: Every Ray, Then the Images
+### Animation 4.2: Every Ray, Then the Maps
 
-The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two maps in the middle. The orange cell and the orange points belong to the same ray.
+The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two pictures in the middle. All columns together give the two maps on the right. The orange cell and the orange points belong to the same ray.
 """
 
 # ╔═╡ a239435a-3ed6-4727-80d8-78e98f117739
@@ -545,9 +547,11 @@ Iodine adds the most to bin 2, just above the jump. More calcium or more water w
 
 ## 4.5 How Many Materials Can Energy Separate?
 
-Four bins are four readings. Can they find four materials? This depends on the attenuation curves. If water and calcium together copy the curve of a third material, then no detector can tell the third material from the copy.
+Four bins are four readings. Can they find four materials? A simple test is a **swap**. Patient A has a third material in the ray. In patient B, this material is taken out, and a little water and calcium is changed to make up for it. If the detector then counts the same photons in every bin, it cannot know which patient it sees.
 
-### Animation 4.6: What Water and Calcium Can Copy
+Two bins are enough to set the water and the calcium of patient B. The other two bins are the test. In both patients, 3 million photons leave the tube.
+
+### Animation 4.6: Can Water and Calcium Replace a Third Material?
 """
 
 # ╔═╡ 27e27478-2e16-4842-a2a0-9438f992d941
@@ -1974,6 +1978,22 @@ function put_mark!(ax::Axis, pts, col::String = "#000000")
     return nothing
 end
 
+# ╔═╡ 5c0e7a52-6f0b-4d0e-9a35-2b1c8e4f7d10
+# A black arrow with a white edge that points at a place in an image.
+function put_pointer!(ax::Axis, x0::Float64, y0::Float64, x1::Float64, y1::Float64)
+    n = hypot(x1 - x0, y1 - y0)
+    ux, uy = (x1 - x0) / n, (y1 - y0) / n
+    head(l, w, tip) = [
+        (x1 + tip * ux, y1 + tip * uy),
+        (x1 - l * ux - w * uy, y1 - l * uy + w * ux),
+        (x1 - l * ux + w * uy, y1 - l * uy - w * ux),
+    ]
+    poly!(ax, head(19.0, 13.0, 6.0); color = "#ffffff", strokewidth = 0)
+    put_mark!(ax, [(x0, y0), (x1 - 14.0 * ux, y1 - 14.0 * uy)])
+    poly!(ax, head(16.0, 8.0, 0.0); color = "#000000", strokewidth = 0)
+    return nothing
+end
+
 # ╔═╡ 97a46395-1b10-4b95-83c0-8951a4efd918
 # A small network: columns of nodes, and a line from every node to every node of the next column.
 function put_network!(ax::Axis, l::Float64, r::Float64, b::Float64, t::Float64)
@@ -2596,9 +2616,10 @@ end
 # ╔═╡ 20e95679-19dc-4f2a-9fe3-0ce668b5da22
 # One set of material maps gives an image at any energy (Eq. 5). The patient of every section after a
 # contrast injection: the calcium rod on the right, and an iodine rod (12 mg/mL) on the left.
-# step_no: 1 the same number, 2 the maps, 3 other energies, 4 the sum without iodine (VNC).
+# step_no: 1 the patient and one CT image, 2 the maps, 3 other energies, 4 the sum without iodine (VNC).
+# The layer `:maps` holds the three maps of steps 2 to 4.
 function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
-    W, H = 1200, 600
+    W, H = 1200, 560
     iodine = step_no < 4
     fig = Figure(
         size = (W, H),
@@ -2622,12 +2643,13 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
     fw = inside(0.0, 5.075) .- ca ./ 3180.0 .- io ./ 4930.0
     gs = Float64[i for i in 1:n]
     lim = (0.5, n + 0.5)
-    tile(l::Int, r::Int, b::Int, t::Int) = stage_axis(fig, l, r, b + 60, t + 60, lim, lim)
+    tile(l::Int, r::Int, b::Int, t::Int) = stage_axis(fig, l, r, b + 20, t + 20, lim, lim)
 
     # The centers of the two rods in pixels: calcium, iodine.
     rods = ((56.5 + 25.75, 56.5), (56.5 - 25.75, 56.5))
-    if layer === :base
-        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-60.0, 540.0))
+    layer === :base && return fig
+    if layer === :maps
+        bx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-20.0, 540.0))
         heatmap!(
             tile(20, 250, 150, 380),
             gs,
@@ -2668,21 +2690,20 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
         put_text!(bx, 135.0, 403.0, "Water Map", FIG_STYLE.water, 30)
         put_text!(bx, 425.0, 403.0, "Calcium Map", FIG_STYLE.calcium, 30)
         put_text!(bx, 715.0, 403.0, "Iodine Map", FIG_STYLE.iodine, 30)
-        put_text!(bx, 1065.0, 408.0, "CT Image", FIG_STYLE.text, 30)
         put_text!(bx, 280.0, 270.0, "+", FIG_STYLE.text, 60)
         put_text!(bx, 570.0, 270.0, "+", FIG_STYLE.text, 60)
-        put_arrow!(bx, 848.0, 265.0, 930.0, 265.0, FIG_STYLE.text)
+        put_text!(bx, 887.0, 270.0, "=", FIG_STYLE.text, 60)
         put_text!(bx, 135.0, 108.0, L"\times\;\mu_w(E)", FIG_STYLE.water, 40)
         put_text!(bx, 425.0, 108.0, L"\times\;\mu_{Ca}(E)", FIG_STYLE.calcium, 40)
         put_text!(bx, 715.0, 108.0, L"\times\;\mu_I(E)", FIG_STYLE.iodine, 40)
+        return fig
     end
-    layer === :base && return fig
 
     i = 2 * (clamp(energy, 40, 140) - 20) + 1
     m_w = decode_vec(d.mu_water)[i]
     m_ca = d.rho_ca * decode_vec(d.mu_ca_mass)[i]
     m_i = 4.93 * decode_vec(d.mu_i_mass)[i]
-    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-60.0, 540.0))
+    fx = stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (-20.0, 540.0))
     put_headline!(
         fx,
         540.0,
@@ -2693,14 +2714,81 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
             "4. Leave Iodine Out",
         )[step_no],
         (
-            "At 100 keV, the calcium rod and the iodine rod look almost the same.",
-            "In this ideal example, each rod appears only in the map of its own material.",
+            "A CT image is gray. At 100 keV, both rods have nearly the same CT number.",
+            "Each rod is only in the map of its own material. The gray CT image is the sum of all three.",
             "The maps never change. Only the three attenuation values change with energy.",
             "With water in place of the iodine, the sum looks like a scan without contrast agent.",
         )[step_no],
         step_no,
         4,
     )
+    hu = Matrix{Float64}(undef, n, n)
+    for j in 1:n, k in 1:n
+        mu = fw[k, j] * m_w +
+            0.001 * ca[k, j] / d.rho_ca * m_ca +
+            (iodine ? 0.001 * io[k, j] / 4.93 * m_i : 0.0)
+        hu[k, j] = 1000.0 * (mu / m_w - 1.0)
+    end
+    # The gray image: its left side, lower side, and size. The names stand below the rods and not in the image.
+    l, b, size = step_no == 1 ? (760, 72, 320) : (945, 145, 240)
+    heatmap!(
+        tile(l, l + size, b, b + size),
+        gs,
+        gs,
+        hu;
+        colormap = :grays,
+        colorrange = (-150.0, 700.0),
+    )
+    put_text!(
+        fx,
+        l + 0.5 * size,
+        b + size + 24.0,
+        (step_no == 1 ? "CT Image at " : "CT at ") * "$energy keV",
+        FIG_STYLE.text,
+        30,
+    )
+    for (q, name, col, amount) in (
+            (rods[1], "Calcium", FIG_STYLE.calcium, "159 mg/mL"),
+            (rods[2], "Iodine", FIG_STYLE.iodine, "12 mg/mL"),
+        )
+        number = hu[round(Int, q[1]), round(Int, q[2])]
+        x = l + size * q[1] / n
+        put_text!(fx, x, b - 25.0, name, col, 26)
+        put_text!(
+            fx,
+            x,
+            b - 57.0,
+            @sprintf("%d HU", round(Int, number)),
+            FIG_STYLE.text,
+            step_no == 1 ? 32 : 27,
+        )
+        step_no == 1 || continue
+        x += 290.0 - (l + 0.5 * size)
+        put_text!(fx, x, b - 25.0, name, col, 26)
+        put_text!(fx, x, b - 57.0, amount, FIG_STYLE.text, 26)
+    end
+    if step_no == 1
+        cm = size / 11.2
+        put_patient!(
+            fx,
+            290.0,
+            b + 0.5 * size,
+            5.075 * cm,
+            (50.0, 12.0);
+            rods = (
+                (290.0 + 2.575 * cm, b + 0.5 * size, FIG_STYLE.rod),
+                (
+                    290.0 - 2.575 * cm,
+                    b + 0.5 * size,
+                    blend(FIG_STYLE.body, FIG_STYLE.iodine, 0.35),
+                ),
+            ),
+            r_rod = 1.5 * cm,
+        )
+        put_text!(fx, 290.0, b + size + 24.0, "Patient With Two Rods", FIG_STYLE.text, 30)
+        put_arrow!(fx, 510.0, b + 0.5 * size, 725.0, b + 0.5 * size, FIG_STYLE.gray_dark)
+        return fig
+    end
     put_text!(fx, 135.0, 48.0, @sprintf("%.2f per cm", m_w), FIG_STYLE.water, 28)
     put_text!(fx, 425.0, 48.0, @sprintf("%.2f per cm", m_ca), FIG_STYLE.calcium, 28)
     put_text!(
@@ -2719,38 +2807,6 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
             strokewidth = 0,
         )
     end
-    hu = Matrix{Float64}(undef, n, n)
-    for j in 1:n, k in 1:n
-        mu = fw[k, j] * m_w +
-            0.001 * ca[k, j] / d.rho_ca * m_ca +
-            (iodine ? 0.001 * io[k, j] / 4.93 * m_i : 0.0)
-        hu[k, j] = 1000.0 * (mu / m_w - 1.0)
-    end
-    ct = tile(945, 1185, 145, 385)
-    heatmap!(ct, gs, gs, hu; colormap = :grays, colorrange = (-150.0, 700.0))
-    put_text!(fx, 1065.0, 98.0, @sprintf("E = %d keV", energy), FIG_STYLE.text, 38)
-    for (q, name, col, x) in (
-            (rods[1], "Calcium Rod, 159 mg/mL", FIG_STYLE.calcium, 40.0),
-            (rods[2], "Iodine Rod, 12 mg/mL", FIG_STYLE.iodine, 640.0),
-        )
-        put_mark!(ct, circle_pts(q[1], q[2], 17.5), col)
-        if step_no == 2
-            for map_ax in (tile(310, 540, 150, 380), tile(600, 830, 150, 380))
-                put_mark!(map_ax, circle_pts(q[1], q[2], 17.5), col)
-            end
-        end
-        number = hu[round(Int, q[1]), round(Int, q[2])]
-        lines!(fx, circle_pts(x, -22.0, 15.0); color = col, linewidth = 5)
-        put_text!(fx, x + 30.0, -22.0, name, FIG_STYLE.text, 28; left = true)
-        put_text!(
-            fx,
-            x + 455.0,
-            -22.0,
-            @sprintf("%d HU", round(Int, number)),
-            FIG_STYLE.text,
-            34,
-        )
-    end
     return fig
 end
 
@@ -2759,14 +2815,15 @@ let
     d = SEC3B_DATA
     frames = [mix_scene(d, 100, s, :moving) for s in 1:2]
     append!(frames, [mix_scene(d, e, 3, :moving) for e in 100:-5:40])
-    push!(frames, mix_scene(d, 100, 4, :moving))
+    push!(frames, mix_scene(d, 100, 4, :moving), mix_scene(d, 100, 2, :maps))
+    maps = length(frames)
     ticks = vcat(
         fill([1], 26),
-        fill([2], 28),
-        [[i] for i in 3:15 for _ in 1:2],
-        fill([15], 10),
-        [[i] for i in 14:-1:3],
-        fill([16], 28),
+        fill([maps, 2], 28),
+        [[maps, i] for i in 3:15 for _ in 1:2],
+        fill([maps, 15], 10),
+        [[maps, i] for i in 14:-1:3],
+        fill([maps, 16], 28),
     )
     LoopingFigure(mix_scene(d, 100, 1, :base), frames, 6.0, ticks)
 end
@@ -2806,7 +2863,11 @@ function put_slabs!(
             FIG_STYLE.body :
             what === :rod ?
                 FIG_STYLE.rod :
-                what === :unknown ? FIG_STYLE.gray_light : FIG_STYLE.calcium
+                what === :fat ?
+                    FIG_STYLE.fat :
+                    what === :contrast ?
+                        FIG_STYLE.iodine :
+                        what === :unknown ? FIG_STYLE.gray_light : FIG_STYLE.calcium
         x1 = x + px * cm
         ink = blend(col, "#000000", 0.5)
         if !glass
@@ -3962,7 +4023,7 @@ function turn_scene(v::Int, layer::Symbol)
                 strokewidth = 4,
             )
             put_text!(bx, 670.0, y + 146.0, name * " on Each Ray", col, 28)
-            put_text!(bx, 1060.0, y + 146.0, name * " Image", col, 28)
+            put_text!(bx, 1060.0, y + 146.0, name * " Map", col, 28)
             put_arrow!(bx, 845.0, y, 922.0, y, col)
             text!(
                 bx,
@@ -3994,9 +4055,9 @@ function turn_scene(v::Int, layer::Symbol)
     put_headline!(
         fx,
         750.0,
-        done ? "Each Material Has Its Own Image" : "Now Solve Every Ray",
+        done ? "Each Material Has Its Own Map" : "Now Solve Every Ray",
         done ?
-            "The rays were already split, so each image holds only one material." :
+            "The rays were already split, so each map holds only one material." :
             "The fan at one angle fills one column. The orange dot is the center ray.",
         done ? 2 : 1,
         2,
@@ -5788,7 +5849,7 @@ function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
     )
     im = s.im[1]
     places = ((60, 410), (60, 45))
-    names = ("80 kVp Image", "140 kVp Image")
+    names = ("CT Image at 80 kVp", "CT Image at 140 kVp")
     cols = (FIG_STYLE.ray, FIG_STYLE.high)
     if layer === :base
         for k in 1:2
@@ -7630,6 +7691,55 @@ function mix_picture(F)
     ]
 end
 
+# ╔═╡ 8d3f6b1e-27c4-4e59-b8a0-61f0c9d2e735
+# The key to `mix_picture`: every swatch runs from a little of the material to a lot of it.
+function put_map_key!(
+    ax::Axis,
+    x::Float64,
+    y::Float64;
+    line::String = "Color: strongest material. Paler: less of it.",
+    water::String = "Water",
+    lung::Bool = false,
+)
+    if line != ""
+        put_text!(ax, x, y, line, FIG_STYLE.text, 25; left = true, bold = false)
+        x += 530.0
+    end
+    for (m, name) in ((3, water), (2, "Fat"), (4, "Contrast"), (5, "Calcium"), (1, "Lung"))
+        m == 1 && !lung && continue
+        w = 45.0
+        for k in 1:5
+            col = m == 1 ?
+                "#ffffff" :
+                m == 3 ? FIG_STYLE.body : blend(FIG_STYLE.body, MIX.colors[m], k / 5)
+            poly!(
+                ax,
+                box_pts(x + w * (k - 1) / 5, x + w * k / 5, y - 13.0, y + 13.0);
+                color = col,
+                strokewidth = 0,
+            )
+        end
+        lines!(
+            ax,
+            [x, x + w, x + w, x, x],
+            [y - 13.0, y - 13.0, y + 13.0, y + 13.0, y - 13.0];
+            color = FIG_STYLE.spine,
+            linewidth = 2,
+        )
+        put_text!(
+            ax,
+            x + w + 9.0,
+            y,
+            name,
+            m == 1 ? FIG_STYLE.text : MIX.colors[m],
+            25;
+            left = true,
+        )
+        x += w + 28.0 + 13.5 * length(name)
+    end
+    return nothing
+end
+
 # ╔═╡ a81cc597-48dc-4e23-85f1-51bd4aaebe03
 # The loop of Section 6, for one angle of the 80 kVp scan. The tube is on the left, and every row of the two plots belongs to
 # the detector cell at the same height. Step 1: the guess. Step 2: the photons that it predicts. Step 3: the counted photons.
@@ -7684,9 +7794,7 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
             )
         end
         lines!(ax, [fm(0.0), fm(0.0)], [b, t]; color = FIG_STYLE.muted, linewidth = 2)
-        for (x, m) in ((95.0, 3), (200.0, 2), (330.0, 4), (480.0, 5))
-            put_text!(ax, x, 45.0, MIX.names[m], MIX.colors[m], 26)
-        end
+        put_map_key!(ax, 20.0, 40.0; line = "")
         return fig
     end
     run = s.water
@@ -8428,22 +8536,20 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                 fig,
                 ax,
                 x,
-                300,
+                260,
                 366,
                 mix_picture(F),
                 MIX_SHADES,
                 (1.0, 32.0),
                 FIG_STYLE.gray_dark,
             )
-            put_text!(ax, x + 183.0, 265.0, "Simulated Patient $n", FIG_STYLE.text, 28)
+            put_text!(ax, x + 183.0, 225.0, "Simulated Patient $n", FIG_STYLE.text, 28)
         end
-        for (x, m) in ((270.0, 3), (460.0, 2), (680.0, 4), (920.0, 5))
-            put_text!(ax, x, 205.0, MIX.names[m], MIX.colors[m], 28)
-        end
+        put_map_key!(ax, 20.0, H - 118.0)
         put_text!(
             ax,
             600.0,
-            120.0,
+            160.0,
             "The rods have random places, sizes, and materials. Eqs. (3) and (4) simulate the scan.",
             FIG_STYLE.text,
             25;
@@ -8473,7 +8579,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                 ax,
                 165.0,
                 y + 312.0,
-                "Image at " * name,
+                "CT Image at " * name,
                 (FIG_STYLE.ray, FIG_STYLE.high)[n],
                 26,
             )
@@ -8658,9 +8764,12 @@ rods_of(s, F) = [
 # ╔═╡ d3a77699-9a71-4916-a0b1-a9022f88aba9
 # One patient, and the maps of two networks. Step 1: the maps. Step 2: the scan that each map predicts is compared with the counted photons.
 function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
-    H, size, y = 930, 330, 440
+    H, size, y = 960, 330, 440
     fig, ax = beam_figure(H, layer)
-    layer === :base && return fig
+    if layer === :base
+        put_map_key!(ax, 20.0, H - 118.0)
+        return fig
+    end
     items = (
         ("True Materials", s.truth),
         ("Trained With Contrast", o.both),
@@ -8961,7 +9070,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
     x_rod = spread(M, s.rods[rod])[1]
     l, r = 520.0, 1130.0
     if layer === :base
-        put_text!(ax, 210.0, 592.0, "Image at 80 kVp", FIG_STYLE.text, 28)
+        put_text!(ax, 210.0, 592.0, "CT Image at 80 kVp", FIG_STYLE.text, 28)
         return fig
     end
     if layer === :still
@@ -9190,9 +9299,12 @@ end
 # ╔═╡ b97e726d-c949-4c20-89db-f67c94ff2110
 # The maps from one energy. Step 1: a patient without contrast agent. Step 2: a patient with contrast agent.
 function one_energy_scene(s, o, step_no::Int, layer::Symbol)
-    H = 700
+    H = 730
     fig, ax = beam_figure(H, layer)
-    layer === :base && return fig
+    if layer === :base
+        put_map_key!(ax, 20.0, H - 118.0)
+        return fig
+    end
     if step_no == 1
         truth = true_maps(1)
         put_disks!(
@@ -9297,9 +9409,12 @@ end
 # ╔═╡ 7b2f50a1-d2df-43cb-ab59-3d0fc832cf86
 # Two patients and one scan. The plots show how much the photon counts of the two patients differ. Step 1: 80 kVp. Step 2: also 140 kVp.
 function two_answers_scene(o, step_no::Int, layer::Symbol)
-    H, size = 850, 270
+    H, size = 880, 270
     fig, ax = beam_figure(H, layer)
-    layer === :base && return fig
+    if layer === :base
+        put_map_key!(ax, 20.0, H - 118.0)
+        return fig
+    end
     for (F, y, name, line, m) in (
             (true_maps(1), 425, "Patient A", "Rod: Calcium 0.05", 5),
             (
@@ -9379,7 +9494,10 @@ end
 function population_scene(s, o, step_no::Int, layer::Symbol)
     H = 800
     fig, ax = beam_figure(H, layer)
-    layer === :base && return fig
+    if layer === :base
+        put_map_key!(ax, 20.0, H - 118.0)
+        return fig
+    end
     order = (2, 1, 3)[1:step_no]
     titles = ("90% Calcium Rods", "Half and Half", "90% Contrast Rods")
     put_disks!(
@@ -9496,10 +9614,11 @@ Four choices keep this review short. Each one has a limit, and the limit was tes
 # ╔═╡ a01c3b0e-628a-4a42-bb3f-d6c8243d6e83
 # Animation 9.1. One step per scan, one picture per method: contrast and calcium, with the numbers of the two bright rods.
 function six_scans_scene(o, step_no::Int, layer::Symbol)
-    H = 595
+    H = 635
     fig, ax = beam_figure(H, layer)
     names = ("Rays First", "Voxels First", "One Step", "Network", "One Energy")
     if layer === :base
+        put_map_key!(ax, 20.0, H - 118.0)
         for (n, name) in enumerate(names)
             x = 117.0 + 238.0 * (n - 1)
             put_text!(ax, x, 460.0, name, FIG_STYLE.text, 28)
@@ -9644,6 +9763,21 @@ RAY_TESTS = let
     # A ray through two rods: calcium and contrast, or calcium and fat.
     with_contrast = limits(four, table((3, 5, 4)), [9.1, 0.15, 0.9])
     with_fat = limits(four, table((3, 5, 2)), [8.5, 0.15, 1.5])
+    # The swap of Animation 4.6: the third material is taken out, and water and calcium are set so that bins 3 and 4 count the same.
+    swap = map(((:fat, 2, [8.5, 0.15, 1.5]), (:contrast, 4, [9.1, 0.15, 0.9]))) do (
+        name,
+        m,
+        cm,
+    )
+        Y = four * exp.(-(table((3, 5, m)) * cm))
+        w = solve_counts(four[3:4, :], table((3, 5)), Y[3:4], [10.0, 0.15])
+        (;
+            name,
+            with = [(cm[1], :water), (cm[3], name), (cm[2], :calcium)],
+            without = [(w[1], :water), (w[2], :calcium)],
+            photons = (Y, four * exp.(-(table((3, 5)) * w))),
+        )
+    end
     # The same with a detector that measures the energy of every photon exactly: one reading for each energy.
     sent = findall(>(0.0), P)
     exact = [
@@ -9702,6 +9836,9 @@ RAY_TESTS = let
     layers = decode_mat18(d.dl_S)
     (;
         E,
+        swap,
+        beam = P ./ sum(P),
+        mu = (water = mu[3], fat = mu[2], contrast = mu[4], calcium = mu[5]),
         relative = [mu[m] ./ mu[3] for m in 2:5],
         fat = copy_of(2),
         contrast = copy_of(4),
@@ -9729,7 +9866,9 @@ let
         " |"
     Markdown.parse(
         """
-    **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the detected spectrum adds one more. More bins lower the noise, but they do not add a third material: the fat in this ray has a typical error of `$(@sprintf("%.0f", t.with_fat[3])) cm` with four bins and still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measured every photon energy exactly. Fat therefore needs the extra rule of Section 5.
+    **Why?** The attenuation of fat changes with energy almost exactly like that of water with slightly less calcium, so the swap goes unnoticed. In numbers, solving one ray for fat gives a typical error of `$(@sprintf("%.0f", t.with_fat[3])) cm`, although the ray contains only `1.5 cm` of fat. For contrast, the error is `$(@sprintf("%.2f", t.with_contrast[3])) cm` for `0.90 cm`.
+
+    **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the detected spectrum adds one more. More bins lower the noise, but they do not add a third material: the error of the fat is still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measures every photon energy exactly. Fat therefore needs the extra rule of Section 5.
 
     **Which two?** Two materials describe all others only approximately. The table shows the CT numbers at 70 and 140 keV of the three rods when each ray is solved for one pair, without noise.
 
@@ -9750,128 +9889,163 @@ let
 end
 
 # ╔═╡ 38d6f727-cc35-4f8e-b6b3-04980166994a
-# What the energy can separate. Steps 1 and 2: water and calcium copy the curve of fat, but not that of contrast. Step 3: the noise of the third
-# material when one ray is solved with four energy bins.
-function copy_scene(t, step_no::Int, layer::Symbol)
-    H = 900
+# Can water and calcium replace a third material? Patient A contains it, and patient B does not. Steps 1 and 2: fat. Steps 3 and 4: contrast.
+# In steps 1 and 3, the beam crosses both patients (`u` from 0 to 1), and bins 3 and 4 agree. In steps 2 and 4, bins 1 and 2 are added.
+function copy_scene(t, step_no::Int, u::Float64, layer::Symbol)
+    H = 800
     fig, ax = beam_figure(H, layer)
-    boxes = ((110.0, 570.0, 330.0, 700.0), (700.0, 1160.0, 330.0, 700.0))
-    fx(l, r, v) = l + (r - l) * (v - 20.0) / 120.0
-    fy(v) = 330.0 + 370.0 * v / 6.0
-    cm(v) = 330.0 + 720.0 * v / 60.0
+    bins = (340.0, 580.0, 820.0, 1060.0)
+    x_t, x0, px, x_d = 110.0, 150.0, 62.0, 850.0
+    ground, high = 158.0, 150.0
     if layer === :base
-        for (l, r, b, u) in boxes
-            poly!(
-                ax,
-                box_pts(l, r, b, u);
-                color = "#ffffff",
-                strokecolor = FIG_STYLE.gray_light,
-                strokewidth = 2,
-            )
-            for v in (20, 60, 100, 140)
-                put_text!(
-                    ax,
-                    fx(l, r, v),
-                    b - 22.0,
-                    string(v),
-                    FIG_STYLE.text,
-                    23;
-                    bold = false,
-                )
-            end
-            for v in 0:2:6
-                put_text!(ax, l - 24.0, fy(v), string(v), FIG_STYLE.text, 23; bold = false)
-            end
-            put_text!(
-                ax,
-                0.5 * (l + r),
-                b - 56.0,
-                "Photon Energy (keV)",
-                FIG_STYLE.text,
-                25,
-            )
-        end
-        return fig
-    end
-    for (k, name, curve, copied, col) in (
-            (1, "Fat", t.relative[1], t.fat, MIX.colors[2]),
-            (2, "Contrast", t.relative[3], t.contrast, MIX.colors[4]),
-        )
-        k > step_no && continue
-        l, r = boxes[k][1], boxes[k][2]
-        x = [fx(l, r, e) for e in t.E]
-        lines!(ax, x, fy.(curve); color = col, linewidth = 7)
+        put_text!(ax, 20.0, 352.0, "Photons Counted", FIG_STYLE.text, 28; left = true)
+        put_text!(ax, 200.0, ground + high, "100%", FIG_STYLE.subtitle, 23; bold = false)
         lines!(
             ax,
-            x,
-            fy.(copied.curve);
-            color = "#000000",
-            linewidth = 3,
-            linestyle = :dash,
+            [235.0, 1170.0],
+            [ground + high, ground + high];
+            color = FIG_STYLE.muted,
+            linewidth = 2,
         )
-        put_text!(ax, 0.5 * (l + r), 725.0, name * ", Compared With Water", col, 28)
-        put_text!(ax, r - 15.0 - 7.2 * 21, 660.0, "Water and Calcium", FIG_STYLE.text, 26)
-        put_text!(
+        lines!(
             ax,
-            r - 15.0 - 7.2 * 21,
-            625.0,
-            @sprintf("miss by up to %.0f%%", copied.miss),
-            FIG_STYLE.text,
-            26,
+            [235.0, 1170.0],
+            [ground, ground];
+            color = FIG_STYLE.spine,
+            linewidth = 3,
         )
-    end
-    if step_no == 3
-        for (y, name, v, col) in (
-                (190.0, "Contrast", t.with_contrast[3], MIX.colors[4]),
-                (130.0, "Fat", t.with_fat[3], MIX.colors[2]),
-                (70.0, "Patient", 10.15, FIG_STYLE.gray_dark),
+        for (x, name, range) in zip(
+                bins,
+                ("Bin 1", "Bin 2", "Bin 3", "Bin 4"),
+                ("20–33", "33–50", "50–70", "70–140"),
             )
-            put_text!(ax, 110.0, y, name, col, 28; left = true)
+            put_text!(ax, x, 134.0, "$name: $range keV", FIG_STYLE.subtitle, 23)
+        end
+        put_text!(ax, 20.0, 92.0, "Patient A", FIG_STYLE.text, 26; left = true)
+        put_text!(ax, 20.0, 54.0, "Patient B", FIG_STYLE.text, 26; left = true)
+        return fig
+    end
+    s = t.swap[step_no < 3 ? 1 : 2]
+    what = s.name === :fat ? "Fat" : "Contrast"
+    col = s.name === :fat ? FIG_STYLE.fat : FIG_STYLE.iodine
+    if layer === :still
+        put_headline!(
+            ax,
+            Float64(H),
+            (
+                "1. Swap the Fat for Water and Calcium",
+                "2. The Detector Cannot Tell",
+                "3. Swap the Contrast in the Same Way",
+                "4. Now the Detector Can Tell",
+            )[step_no],
+            (
+                "Patient B has no fat. Its water and calcium are set so that bins 3 and 4 agree.",
+                "Bins 1 and 2 agree as well. Nothing in the four counts says that patient A has fat.",
+                "Patient B has no contrast. Its water and calcium are set so that bins 3 and 4 agree.",
+                "Below its jump at 33.2 keV, iodine lets many photons pass. The added calcium stops them.",
+            )[step_no],
+            step_no,
+            4,
+        )
+        return fig
+    end
+    # the share of all photons that is left after `cm` centimeters of the blocks
+    left_after(parts) = cm -> begin
+        path = zeros(length(t.beam))
+        for (len, m) in parts
+            path .+= clamp(cm, 0.0, len) .* getfield(t.mu, m)
+            cm -= len
+        end
+        sum(t.beam .* exp.(-path))
+    end
+    go = isodd(step_no) ? u : 1.0
+    for (y, parts, name, line) in (
+            (612.0, s.with, "Patient A", "With " * what),
+            (448.0, s.without, "Patient B", "Without " * what),
+        )
+        put_tube!(ax, 20.0, x_t, y - 42.0, y + 42.0, "Tube")
+        put_beams!(
+            ax,
+            [(left_after(parts), x_t + go * (x_d - x_t), y, 32.0, FIG_STYLE.gray_dark)],
+            parts,
+            x_t,
+            x0,
+            px,
+            x_d,
+            y - 42.0,
+            y + 42.0;
+            wall = 30.0,
+        )
+        x = x0
+        for (cm, m) in parts
+            mid = x + 0.5 * px * cm
+            x += px * cm
+            label = @sprintf("%.2f cm ", cm)
+            if m === :calcium
+                put_text!(ax, x - 85.0, y - 62.0, label * "Calcium", FIG_STYLE.calcium, 25)
+            else
+                put_text!(
+                    ax,
+                    mid + 14.0,
+                    y + 77.0,
+                    label * (m === :water ? "Water" : what),
+                    m === :water ? FIG_STYLE.water : col,
+                    25,
+                )
+            end
+        end
+        put_text!(ax, 930.0, y + 22.0, name, FIG_STYLE.text, 29; left = true)
+        put_text!(ax, 930.0, y - 14.0, line, FIG_STYLE.text, 26; left = true, bold = false)
+    end
+    grow = isodd(step_no) ? 0.0 : u
+    for k in 1:4
+        share = k > 2 ? (go < 1.0 ? 0.0 : 1.0) : grow
+        share > 0.0 || continue
+        a, b = s.photons[1][k], s.photons[2][k]
+        for (side, v, fill) in ((-1, 1.0, FIG_STYLE.gray_dark), (1, b / a, "#ffffff"))
+            x = bins[k] + 36.0 * side
             poly!(
                 ax,
-                box_pts(330.0, cm(v), y - 18.0, y + 18.0);
-                color = col,
-                strokewidth = 0,
+                box_pts(x - 32.0, x + 32.0, ground, ground + high * v * share);
+                color = fill,
+                strokecolor = FIG_STYLE.gray_dark,
+                strokewidth = 4,
             )
+            share < 1.0 && continue
             put_text!(
                 ax,
-                cm(v) + 15.0,
-                y,
-                v < 1.0 ? @sprintf("%.2f cm", v) : @sprintf("%.0f cm", v),
-                FIG_STYLE.text,
-                28;
-                left = true,
+                x,
+                ground + (high * v < 50.0 ? high * v + 20.0 : 24.0),
+                side < 0 ? "A" : "B",
+                side < 0 ? "#ffffff" : FIG_STYLE.text,
+                26,
             )
         end
+        share < 1.0 && continue
+        put_text!(ax, bins[k], 92.0, commas(round(a)), FIG_STYLE.text, 27)
+        put_text!(ax, bins[k], 54.0, commas(round(b)), FIG_STYLE.text, 27)
+        # the same: closer than the noise of the count
+        verdict = abs(b - a) < sqrt(a) ? "Same" : "Different"
+        put_text!(ax, bins[k], ground + high + 20.0, verdict, FIG_STYLE.text, 26)
     end
-    put_headline!(
-        ax,
-        Float64(H),
-        (
-            "1. Water and Calcium Together Copy Fat",
-            "2. They Cannot Copy the Jump of Iodine",
-            "3. So Energy Finds the Contrast, but Not the Fat",
-        )[step_no],
-        (
-            "Dashed: a sum of water and calcium. It has nearly the attenuation of fat at every energy.",
-            "The K-edge at 33.2 keV has no counterpart in water or calcium, so contrast is a third material.",
-            "The typical error of one ray with four energy bins. For fat, it is larger than the patient.",
-        )[step_no],
-        step_no,
-        3,
-    )
     return fig
 end
 
 # ╔═╡ f7e9fe50-aa15-44a9-94ab-778bd975a1f9
 let
-    frames = [copy_scene(RAY_TESTS, k, :still) for k in 1:3]
-    LoopingFigure(
-        copy_scene(RAY_TESTS, 1, :base),
-        frames,
-        1.0,
-        [[k] for k in 1:3 for _ in 1:7],
-    )
+    t = RAY_TESTS
+    frames = Figure[]
+    ticks = Vector{Int}[]
+    for (step_no, n, hold) in ((1, 14, 34), (2, 7, 50), (3, 14, 34), (4, 7, 60))
+        push!(frames, copy_scene(t, step_no, 1.0, :still))
+        still = length(frames)
+        for i in 1:n
+            push!(frames, copy_scene(t, step_no, i / n, :moving))
+            push!(ticks, [still, length(frames)])
+        end
+        append!(ticks, fill([still, length(frames)], hold))
+    end
+    LoopingFigure(copy_scene(t, 1, 0.0, :base), frames, 10.0, ticks)
 end
 
 # ╔═╡ 38528273-42ef-4125-a754-2033727caf5d
@@ -10453,7 +10627,7 @@ function learn_chest_scene(c, one, o, step_no::Int, layer::Symbol)
     if step_no == 1
         for (n, F) in enumerate(o.samples)
             x = 20 + 397 * (n - 1)
-            im_ax = stage_axis(fig, x, x + 366, 230, 596, (0.5, 96.5), (0.5, 96.5))
+            im_ax = stage_axis(fig, x, x + 366, 200, 566, (0.5, 96.5), (0.5, 96.5))
             g = Float64.(1:96)
             heatmap!(
                 im_ax,
@@ -10466,21 +10640,13 @@ function learn_chest_scene(c, one, o, step_no::Int, layer::Symbol)
             lines!(
                 ax,
                 Float64[x, x + 366, x + 366, x, x],
-                [230.0, 230.0, 596.0, 596.0, 230.0];
+                [200.0, 200.0, 566.0, 566.0, 200.0];
                 color = FIG_STYLE.gray_dark,
                 linewidth = 3,
             )
-            put_text!(ax, x + 183.0, 195.0, "Drawing $n", FIG_STYLE.text, 28)
+            put_text!(ax, x + 183.0, 165.0, "Drawing $n", FIG_STYLE.text, 28)
         end
-        for (x, name, col) in (
-                (190.0, "Soft Tissue", MIX.colors[3]),
-                (420.0, "Fat", MIX.colors[2]),
-                (620.0, "Contrast", MIX.colors[4]),
-                (840.0, "Calcium", MIX.colors[5]),
-                (1040.0, "Lung (white)", FIG_STYLE.gray_dark),
-            )
-            put_text!(ax, x, 125.0, name, col, 28)
-        end
+        put_map_key!(ax, 20.0, H - 118.0; line = "", water = "Soft Tissue", lung = true)
     elseif step_no == 2
         put_chest_rows!(fig, ax, c, runs)
     else
@@ -10516,128 +10682,6 @@ let
         frames,
         1.0,
         [[k] for k in 1:3 for _ in 1:7],
-    )
-end
-
-# ╔═╡ 18d6efff-2542-4937-be07-89f8031e27d9
-# The aorta at one energy. Step 1: the image at 80 kVp. Steps 2 to 4: the maps with all materials, without contrast, and from
-# two energies (Section 6).
-function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
-    H = 1000
-    fig, ax = beam_figure(H, layer)
-    half = 21
-    i0 = argmin(abs.(c.x_cm.(axes(c.label, 1)) .- c.place[1]))
-    j0 = argmin(abs.(c.y_cm.(axes(c.label, 2)) .- c.place[2]))
-    rx, ry = (i0 - half):(i0 + half), (j0 - half):(j0 + half)
-    if layer === :base
-        put_text!(ax, 215.0, 836.0, "Aorta at 80 kVp", FIG_STYLE.text, 28)
-        put_slice!(
-            fig,
-            ax,
-            20,
-            425,
-            390,
-            c.kvp[1],
-            rx,
-            ry,
-            :grays,
-            (-200.0, 700.0),
-            FIG_STYLE.gray_dark,
-        )
-        for (n, (name, v, col)) in enumerate((
-                ("Blood", c.aorta, FIG_STYLE.iodine),
-                ("Plaque", c.plaque, FIG_STYLE.calcium),
-            ))
-            put_text!(ax, 20.0, 380.0 - 42.0 * (n - 1), name, col, 28; left = true)
-            put_text!(
-                ax,
-                170.0,
-                380.0 - 42.0 * (n - 1),
-                @sprintf("%.0f ± %.0f HU", spread(c.kvp[1], v)...),
-                FIG_STYLE.text,
-                28;
-                left = true,
-            )
-        end
-        put_text!(ax, 795.0, 836.0, "Contrast", MIX.colors[4], 30)
-        put_text!(ax, 1065.0, 836.0, "Calcium", MIX.colors[5], 30)
-        return fig
-    end
-    rows = (
-        ("All Materials", o.chest_any),
-        ("Contrast Not Listed", o.chest_plain),
-        ("Two Energies", one.maps),
-    )
-    for (n, (name, F)) in enumerate(rows[1:(step_no - 1)])
-        y = 560 - 270 * (n - 1)
-        put_text!(ax, 440.0, y + 225.0, name, FIG_STYLE.text, 24; left = true)
-        for (i, (label, voxels, m)) in enumerate((
-                ("Blood", c.aorta, 4),
-                ("", c.aorta, 5),
-                ("Plaque", c.plaque, 4),
-                ("", c.plaque, 5),
-            ))
-            yy = y + 180.0 - 34.0 * (i - 1) - 14.0 * div(i - 1, 2)
-            put_text!(ax, 440.0, yy, label, FIG_STYLE.text, 24; left = true)
-            v = spread(F[:, :, m], voxels)[1]
-            put_text!(
-                ax,
-                530.0,
-                yy,
-                m == 4 ? @sprintf("%.2f", v) : @sprintf("%.3f", v),
-                MIX.colors[m],
-                25;
-                left = true,
-            )
-        end
-        for (q, (m, top)) in enumerate(((4, 0.35), (5, 0.1)))
-            put_slice!(
-                fig,
-                ax,
-                670 + 270 * (q - 1),
-                y,
-                250,
-                F[:, :, m],
-                rx,
-                ry,
-                ["#ffffff", MIX.colors[m]],
-                (0.0, top),
-                MIX.colors[m],
-            )
-        end
-    end
-    put_headline!(
-        ax,
-        Float64(H),
-        (
-            "1. One Image of the Chest",
-            "2. All Materials in the List",
-            "3. No Contrast in the List",
-            "4. Two Energies",
-        )[step_no],
-        (
-            "The plaque is less bright than the blood around it.",
-            "The plaque becomes blood with less contrast. No calcium appears on the wall of the aorta.",
-            "The blood becomes calcium. This list is only correct for a scan without contrast agent.",
-            "Two energies separate the plaque from the blood (Section 6).",
-        )[step_no],
-        step_no,
-        4,
-    )
-    return fig
-end
-
-# ╔═╡ 9ed4497a-29b8-4e09-85be-d4cc92bb65bc
-let
-    frames = [
-        one_energy_chest_scene(CHEST, ONE_ENERGY, ONE_STEP_CHEST, k, :still)
-        for k in 1:4
-    ]
-    LoopingFigure(
-        one_energy_chest_scene(CHEST, ONE_ENERGY, ONE_STEP_CHEST, 1, :base),
-        frames,
-        1.0,
-        [[k] for k in 1:4 for _ in 1:6],
     )
 end
 
@@ -10727,6 +10771,148 @@ end
 # ╔═╡ 42f01af2-8589-4951-ba51-c0ce2e460cc6
 const GRAY = ["#000000", "#ffffff"]
 
+# ╔═╡ e6b2d9c4-1a7f-43f8-8c56-0d9e5b3a2f71
+# The words "Blood" and "Plaque" in an enlarged image of the aorta, each with an arrow to its place. The words stand on the lung, which is
+# black in a CT image and white in a map. `spot` is the lower left corner of the image.
+function put_vessel_names!(ax::Axis, c, spot, tile, rx, ry, is_ct::Bool)
+    z = tile / length(rx)
+    for (name, v, tx, ty, sx, sy) in (
+            ("Blood", c.aorta, 0.845, 0.71, -0.14, -0.01),
+            ("Plaque", c.plaque, 0.77, 0.13, -0.05, 0.07),
+        )
+        x = spot[1] + z * (sum(I[1] for I in v) / length(v) - first(rx) + 0.5)
+        y = spot[2] + z * (sum(I[2] for I in v) / length(v) - first(ry) + 0.5)
+        a, b = spot[1] + tx * tile, spot[2] + ty * tile
+        put_pointer!(ax, a + sx * tile, b + sy * tile, x, y)
+        put_text!(ax, a, b, name, is_ct ? "#ffffff" : FIG_STYLE.text, 23)
+    end
+    return nothing
+end
+
+# ╔═╡ 18d6efff-2542-4937-be07-89f8031e27d9
+# The aorta at one energy. Step 1: the image at 80 kVp. Steps 2 to 4: the maps with all materials, without contrast, and from
+# two energies (Section 6).
+function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
+    H = 1000
+    fig, ax = beam_figure(H, layer)
+    half = 21
+    i0 = argmin(abs.(c.x_cm.(axes(c.label, 1)) .- c.place[1]))
+    j0 = argmin(abs.(c.y_cm.(axes(c.label, 2)) .- c.place[2]))
+    rx, ry = (i0 - half):(i0 + half), (j0 - half):(j0 + half)
+    if layer === :base
+        put_text!(ax, 215.0, 836.0, "CT Image at 80 kVp", FIG_STYLE.text, 28)
+        put_slice!(
+            fig,
+            ax,
+            20,
+            425,
+            390,
+            c.kvp[1],
+            rx,
+            ry,
+            :grays,
+            (-200.0, 700.0),
+            FIG_STYLE.gray_dark,
+        )
+        top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        put_vessel_names!(top, c, (20, 425), 390, rx, ry, true)
+        for (n, (name, v, col)) in enumerate((
+                ("Blood", c.aorta, FIG_STYLE.iodine),
+                ("Plaque", c.plaque, FIG_STYLE.calcium),
+            ))
+            put_text!(ax, 20.0, 380.0 - 42.0 * (n - 1), name, col, 28; left = true)
+            put_text!(
+                ax,
+                170.0,
+                380.0 - 42.0 * (n - 1),
+                @sprintf("%.0f ± %.0f HU", spread(c.kvp[1], v)...),
+                FIG_STYLE.text,
+                28;
+                left = true,
+            )
+        end
+        put_text!(ax, 795.0, 836.0, "Contrast Map", MIX.colors[4], 30)
+        put_text!(ax, 1065.0, 836.0, "Calcium Map", MIX.colors[5], 30)
+        return fig
+    end
+    rows = (
+        ("All Materials", o.chest_any),
+        ("Contrast Not Listed", o.chest_plain),
+        ("Two Energies", one.maps),
+    )
+    for (n, (name, F)) in enumerate(rows[1:(step_no - 1)])
+        y = 560 - 270 * (n - 1)
+        put_text!(ax, 440.0, y + 225.0, name, FIG_STYLE.text, 24; left = true)
+        for (i, (label, voxels, m)) in enumerate((
+                ("Blood", c.aorta, 4),
+                ("", c.aorta, 5),
+                ("Plaque", c.plaque, 4),
+                ("", c.plaque, 5),
+            ))
+            yy = y + 180.0 - 34.0 * (i - 1) - 14.0 * div(i - 1, 2)
+            put_text!(ax, 440.0, yy, label, FIG_STYLE.text, 24; left = true)
+            v = spread(F[:, :, m], voxels)[1]
+            put_text!(
+                ax,
+                530.0,
+                yy,
+                m == 4 ? @sprintf("%.2f", v) : @sprintf("%.3f", v),
+                MIX.colors[m],
+                25;
+                left = true,
+            )
+        end
+        for (q, (m, top)) in enumerate(((4, 0.35), (5, 0.1)))
+            put_slice!(
+                fig,
+                ax,
+                670 + 270 * (q - 1),
+                y,
+                250,
+                F[:, :, m],
+                rx,
+                ry,
+                ["#ffffff", MIX.colors[m]],
+                (0.0, top),
+                MIX.colors[m],
+            )
+        end
+    end
+    put_headline!(
+        ax,
+        Float64(H),
+        (
+            "1. One Image of the Chest",
+            "2. All Materials in the List",
+            "3. No Contrast in the List",
+            "4. Two Energies",
+        )[step_no],
+        (
+            "The plaque is less bright than the blood around it.",
+            "The plaque becomes blood with less contrast. No calcium appears on the wall of the aorta.",
+            "The blood becomes calcium. This list is only correct for a scan without contrast agent.",
+            "Two energies separate the plaque from the blood (Section 6).",
+        )[step_no],
+        step_no,
+        4,
+    )
+    return fig
+end
+
+# ╔═╡ 9ed4497a-29b8-4e09-85be-d4cc92bb65bc
+let
+    frames = [
+        one_energy_chest_scene(CHEST, ONE_ENERGY, ONE_STEP_CHEST, k, :still)
+        for k in 1:4
+    ]
+    LoopingFigure(
+        one_energy_chest_scene(CHEST, ONE_ENERGY, ONE_STEP_CHEST, 1, :base),
+        frames,
+        1.0,
+        [[k] for k in 1:4 for _ in 1:6],
+    )
+end
+
 # ╔═╡ 24a12cd0-ad0f-4b08-9f74-9675f28a671b
 # Why one CT image is not enough. Step 1: in the 140 kVp image, plaque and contrast have nearly the same CT number.
 # Step 2: the 80 kVp image differs. Step 3: the two maps separate them.
@@ -10782,8 +10968,8 @@ function why_scene(c, step_no::Int, layer::Symbol)
     for q in shown
         x, y = spots[q]
         M, map_, range, name, col = (
-            (c.kvp[1], GRAY, (-400.0, 1000.0), "80 kVp", FIG_STYLE.ray),
-            (c.kvp[2], GRAY, (-400.0, 600.0), "140 kVp", FIG_STYLE.high),
+            (c.kvp[1], GRAY, (-400.0, 1000.0), "CT at 80 kVp", FIG_STYLE.ray),
+            (c.kvp[2], GRAY, (-400.0, 600.0), "CT at 140 kVp", FIG_STYLE.high),
             (
                 c.smooth[:, :, 4],
                 ["#ffffff", MIX.colors[4]],
@@ -10802,33 +10988,19 @@ function why_scene(c, step_no::Int, layer::Symbol)
         put_slice!(fig, ax, x, y, tile, M, zx, zy, map_, range, col)
         put_text!(ax, x + 0.5 * tile, y + tile + 22.0, name, col, 28)
     end
-    # the two places inside the vessel
+    # the names of the two places inside the vessel
     top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-    z = tile / (2 * n_z)
-    center(v) = (sum(I[1] for I in v) / length(v), sum(I[2] for I in v) / length(v))
     for q in shown
-        for (v, col) in ((c.aorta, MIX.colors[4]), (c.plaque, MIX.colors[5]))
-            a = center(v)
-            put_mark!(
-                top,
-                circle_pts(
-                    spots[q][1] + z * (a[1] - first(zx) + 0.5),
-                    spots[q][2] + z * (a[2] - first(zy) + 0.5),
-                    v === c.aorta ? 24.0 : 17.0,
-                ),
-                col,
-            )
-        end
+        put_vessel_names!(top, c, spots[q], tile, zx, zy, q < 3)
     end
     hu(n, v) = @sprintf("%d HU", round(Int, spread(c.kvp[n], v)[1]))
     put_text!(ax, 385.0, 150.0, "140 kVp", FIG_STYLE.high, 26)
     step_no > 1 && put_text!(ax, 530.0, 150.0, "80 kVp", FIG_STYLE.ray, 26)
     for (n, v, name, col, y) in (
-            (1, c.aorta, "Contrast in Blood", MIX.colors[4], 105.0),
+            (1, c.aorta, "Blood With Contrast", MIX.colors[4], 105.0),
             (2, c.plaque, "Calcified Plaque", MIX.colors[5], 60.0),
         )
-        lines!(ax, circle_pts(32.0, y, 13.0); color = col, linewidth = 5)
-        put_text!(ax, 58.0, y, name, col, 26; left = true)
+        put_text!(ax, 20.0, y, name, col, 26; left = true)
         put_text!(ax, 385.0, y, hu(2, v), FIG_STYLE.text, 27)
         step_no > 1 && put_text!(ax, 530.0, y, hu(1, v), FIG_STYLE.text, 27)
     end
@@ -10841,7 +11013,7 @@ function why_scene(c, step_no::Int, layer::Symbol)
             "3. Two Images Become Material Maps",
         )[step_no],
         (
-            "Inside the aorta, contrast agent and calcified plaque have nearly the same brightness.",
+            "Inside the aorta, blood with contrast and calcified plaque have nearly the same gray.",
             "At 80 kVp the two materials change by different amounts.",
             "The contrast map shows the blood. The calcium map shows the plaque and the bone.",
         )[step_no],
@@ -11512,6 +11684,7 @@ end
 # ╠═d3272db3-34d2-4d95-81db-cab063a07c62
 # ╠═cb6f9ce4-5e4c-4427-b1a0-ae1d68663158
 # ╠═24c48661-4b13-4772-bee8-814ba041cd17
+# ╠═5c0e7a52-6f0b-4d0e-9a35-2b1c8e4f7d10
 # ╠═97a46395-1b10-4b95-83c0-8951a4efd918
 # ╠═29cd86f4-5e43-44b5-9fbd-60cbd8223317
 # ╠═3b73c678-b3da-47c2-afb4-d09c000cc3d7
@@ -11605,6 +11778,7 @@ end
 # ╠═375d7b50-706c-446d-a8d6-f52a8f8f5bf9
 # ╠═6791469b-2f43-400f-8f2c-190376ae79c0
 # ╠═e2109a5a-8d30-487e-8951-78aa9aa95649
+# ╠═8d3f6b1e-27c4-4e59-b8a0-61f0c9d2e735
 # ╠═a81cc597-48dc-4e23-85f1-51bd4aaebe03
 # ╠═f30ff59d-51e3-401d-8c09-3ab5fb217b12
 # ╠═59e3760f-27df-4b17-80b3-bff9f2fc61f7
@@ -11654,6 +11828,7 @@ end
 # ╟─58321a68-3f73-4688-8f87-128b60164728
 # ╠═c22efec4-87c7-4b83-b788-542b7879ed01
 # ╠═42f01af2-8589-4951-ba51-c0ce2e460cc6
+# ╠═e6b2d9c4-1a7f-43f8-8c56-0d9e5b3a2f71
 # ╠═24a12cd0-ad0f-4b08-9f74-9675f28a671b
 # ╠═fe5a7757-5ee0-40c6-862c-61f417962cd6
 # ╠═78a10f9b-0f52-431f-ab9e-722bad2f8393
