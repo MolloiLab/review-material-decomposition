@@ -26,3 +26,8 @@
 .lazy-figure { box-sizing: content-box; display: grid; place-items: center; padding-bottom: 37px; background: var(--shade); }
 .looping-figure:not(.lazy-figure) { aspect-ratio: auto !important; }
 .lazy-note { color: var(--ink-soft); }
+
+/* The overlay has its full drawing width until it is first drawn. */
+.looping-top {
+  max-width: 100%;
+}

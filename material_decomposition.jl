@@ -55,9 +55,11 @@ Open-source companion notebook for the *Medical Physics* review paper on compute
 
 # 1. Introduction
 
-A computed tomography (CT) image consists of small boxes of tissue, called **voxels**. Each voxel has one **CT number**, which says how strongly the tissue removes X-rays. The scale is in Hounsfield units (HU): water is 0 HU, and air is -1000 HU.
+A computed tomography (CT) image consists of small boxes of tissue, called **voxels**. Each voxel has one **CT number**, which says how strongly the tissue **attenuates** X-rays. **Attenuation** is the loss of photons from the X-ray beam, because the tissue absorbs some photons and scatters others out of the beam. Bone attenuates more than muscle, and muscle attenuates more than fat. The CT number compares the attenuation of a voxel with that of water. The scale is in Hounsfield units (HU): water is 0 HU, and air is -1000 HU.
 
-One number cannot tell what is in the voxel. A dense calcified plaque and blood with a contrast agent can have the same CT number, although they are different materials. **Material decomposition** uses a second measurement with other X-ray energies to estimate how much of each material a voxel contains. The result is one map per material.
+Attenuation also changes with the energy of the photons, and this change is different for each material. Material decomposition is built on this fact.
+
+One CT number cannot tell what is in the voxel. A dense calcified plaque and blood with a contrast agent can have the same CT number, although they are different materials. **Material decomposition** measures the attenuation again with other X-ray energies to estimate how much of each material a voxel contains. The result is one map per material.
 
 These maps can help to detect disease, to characterize lesions, and to measure the amount of a contrast agent. They can also be combined into other images, which Section 3.4 explains. How much this adds to an ordinary CT image depends on the clinical question, the scanner, and the noise of the maps.
 
@@ -69,7 +71,7 @@ The slice shows a realistic chest (the XCAT phantom) after a contrast injection.
 
 **What is a CT image, and what is a map?** A CT image is always gray, and brighter means a higher CT number. Any picture with material colors is a material map or a list of true materials, and a paler color means less of the material. Frames, arrows, circles, and words are drawn on top and are not part of an image.
 
-**One color, one meaning.** The patient is drawn in natural tissue colors. Materials are blue (water or soft tissue), yellow (fat), brown (calcium), and purple (iodine or contrast agent). Orange is an X-ray beam or the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray are models, guesses, and equipment.
+**One color, one meaning.** The patient is drawn in natural tissue colors. Materials are blue (water or soft tissue), yellow (fat), brown (calcium), and purple (iodine or contrast agent). Orange is an X-ray beam or the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray are models, estimates, and equipment.
 """
 
 # ╔═╡ 9efc28ac-a120-49f4-b6f7-1b0d0e266b5c
@@ -98,8 +100,8 @@ One simplified patient, a water disk with a calcium rod, runs through Sections 3
 | **Section 2** | Literature Search and Scope | How many papers exist, and which scanners and approaches they name |
 | **Section 3** | The Physical Model: One Patient, One Ray | From the patient to the photon counts, the shared symbols, the focus paper of each section, and the shared settings |
 | **Section 4** | Projection-Domain Decomposition: Solve Each Ray First | From the photon counts of each ray to its water and calcium, including noise, calibration, and K-edge separation |
-| **Section 5** | Image-Domain Decomposition: Rebuild First, Then Solve Each Voxel | From two CT images to two, three, and many materials per voxel, and an iterative solution that reduces the noise |
-| **Section 6** | Joint (One-Step) Material Decomposition | From the photon counts of all rays directly to all maps: guess, predict, compare, and correct, also when no ray is measured twice |
+| **Section 5** | Image-Domain Decomposition: Reconstruct First, Then Solve Each Voxel | From two CT images to two, three, and many materials per voxel, and an iterative solution that reduces the noise |
+| **Section 6** | Joint (One-Step) Material Decomposition | From the photon counts of all rays directly to all maps: estimate, predict, compare, and update, also when no ray is measured twice |
 | **Section 7** | Learning-Based Multi-Energy Material Decomposition | What a network is, how it learns to solve rays, images, or a whole scan from examples, and what happens when a material was missing from the examples |
 | **Section 8** | Single-Energy Material Decomposition | One reading in each of the four families, and which information takes the place of the second reading |
 | **Section 9** | Comparison, Clinical Use, and Discussion | Five methods in six scans of the same patient and in the chest, which method fits which question, three more scans with scatter, lost counts, and a slow movement, and what changes in a real clinic |
@@ -110,7 +112,7 @@ One simplified patient, a water disk with a calcium rod, runs through Sections 3
 md"""
 ### Animation 1.2: Where Each Family Solves for the Materials
 
-The patient is drawn in natural tissue colors, because real tissue is more than a few materials. The scanner measures photon counts, and every method in this review estimates material maps from them. The first three families differ in the route, and the fourth learns a step of any route. **Rebuilding**, also called reconstruction, turns the rays of all scanner angles into an image. Single-energy CT is not a fifth family. It is one reading in place of two, and each family can use it if other information is added. The maps in the animation are results of this notebook for the same chest. Step 3 solves the 80 and 140 kVp images directly. In the pictures of the photon counts and the path lengths, each column is one scanner angle and each row is one detector cell. In step 2, two readings per ray give two maps, water and iodine, so the plaque has no map of its own. In step 6, the calcium map is empty, because one CT number cannot separate calcium from contrast.
+The patient is drawn in natural tissue colors, because real tissue is more than a few materials. The scanner measures photon counts, and every method in this review estimates material maps from them. The first three families differ in the route, and the fourth learns a step of any route. **Reconstruction** turns the rays of all scanner angles into an image. Single-energy CT is not a fifth family. It is one reading in place of two, and each family can use it if other information is added. The maps in the animation are results of this notebook for the same chest. Step 3 solves the 80 and 140 kVp images directly. In the pictures of the photon counts and the path lengths, each column is one scanner angle and each row is one detector cell. Such a picture is called a **sinogram**. In step 2, two readings per ray give two maps, water and iodine, so the plaque has no map of its own. In step 6, the calcium map is empty, because one CT number cannot separate calcium from contrast.
 """
 
 # ╔═╡ b26e4797-6c1b-4a8d-9f89-31d0735ad23a
@@ -136,26 +138,26 @@ One small patient appears in every section. The patient is a disk of water with 
 md"""
 ### Three Routes From Counts to Maps
 
-The scanner measures photon counts, and we want material maps. Two steps are needed: **solve** separates the materials, and **rebuild** (reconstruction) turns rays into an image. The main difference between the routes is the order of these two steps.
+The scanner measures photon counts, and we want material maps. Two steps are needed: **solve** separates the materials, and **reconstruct** turns rays into an image. The main difference between the routes is the order of these two steps.
 
 | Route | First | Then | Section |
 | :--- | :--- | :--- | :---: |
-| **Projection domain** | Solve each ray | Rebuild one map per material | 4 |
-| **Image domain** | Rebuild one CT image per reading | Solve each voxel | 5 |
-| **One step** | Solve and rebuild together | No separate second step | 6 |
+| **Projection domain** | Solve each ray | Reconstruct one map per material | 4 |
+| **Image domain** | Reconstruct one CT image per reading | Solve each voxel | 5 |
+| **One step** | Solve and reconstruct together | No separate second step | 6 |
 
 Learning-based methods (Section 7) are the fourth family. They can replace a step of each route.
 
 ### The Paper Behind Each Section
 
-Many papers exist for each route. Each section works through one focus paper (Section 5 uses two, and Section 7 uses one per route), rewritten in the symbols of this section. The other papers are cited where they add something. The next pages explain the symbols: ``f_m`` is the share of a voxel that material ``m`` fills, ``A_{im}`` is how many centimeters of it ray ``i`` crosses, and ``Y_{ik}`` is the photon count of ray ``i`` in reading ``k``.
+Many papers exist for each route. Each section works through one focus paper (Section 5 uses two, and Section 7 uses one per route), rewritten in the symbols of this section. The other papers are cited where they add something. The next pages explain the symbols: ``f_m`` is the volume fraction of material ``m`` in a voxel, ``A_{im}`` is how many centimeters of it ray ``i`` crosses, and ``Y_{ik}`` is the photon count of ray ``i`` in reading ``k``.
 
 | Section | Focus Paper | What We Take, in Our Symbols | Why This Paper |
 | :--- | :--- | :--- | :--- |
 | **4** | [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) | Find the path lengths ``A_{im}`` of each ray from its counts ``Y_{ik}`` | The same step works for any number of readings, and it allows a contrast agent with a K-edge as a third material |
 | **5** | [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) | Find ``f_m`` in each voxel from two CT images at single photon energies, with fractions that add up to 1 | The paper already uses volume fractions, and handles more materials than spectra |
 | **5** | [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) | Solve all voxels together from two kVp images, with the noise of the images and the neighbors | The paper shows how to reduce the noise that every direct solution has |
-| **6** | [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) | Find all maps ``f_m`` directly from all counts ``Y_{ik}``, with at most three materials per voxel | The paper uses volume fractions and the curved model of Eqs. (1) to (4), and compares its result with Mendonça's method |
+| **6** | [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) | Find all maps ``f_m`` directly from all counts ``Y_{ik}``, with at most three materials per voxel | The paper uses volume fractions and the nonlinear model of Eqs. (1) to (4), and compares its result with Mendonça's method |
 | **7** | [Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946), [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489), [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) | Learn part of the solution from data | One paper for each of the three routes |
 | **8** | [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | Find ``f_m`` from one kVp image, with fractions that add up to 1 and few materials per voxel | The paper uses volume fractions with a single spectrum |
 """
@@ -177,14 +179,14 @@ md"""
 
 Our patient is `10.15 cm` wide. The rod is `3 cm` wide, and calcium fills 5% of the rod by volume. Water fills the rest. "Calcium" means calcium mineral (hydroxyapatite) in every section, because this is the form of calcium in bone and in plaque.
 
-**What is at each point?** The **volume fraction** ``f_m`` is the share of a tiny piece of tissue that material ``m`` fills. Inside the rod, ``f_{\mathrm{Ca}} = 0.05`` and ``f_{\mathrm{w}} = 0.95``. Outside the rod, ``f_{\mathrm{w}} = 1``.
-If the volumes of the materials simply add up when they mix, the attenuation of the mixture at a point ``\mathbf{r}`` is the sum of the pure materials, weighted by these shares. This is a good approximation for many tissues, but not an exact law:
+**What is at each point?** The **volume fraction** ``f_m`` is the part of a tiny piece of tissue that material ``m`` fills. Inside the rod, ``f_{\mathrm{Ca}} = 0.05`` and ``f_{\mathrm{w}} = 0.95``. Outside the rod, ``f_{\mathrm{w}} = 1``.
+If the volumes of the materials simply add up when they mix, the attenuation of the mixture at a point ``\mathbf{r}`` is the sum of the attenuations of the pure materials, weighted by their volume fractions. The attenuation is described by the **linear attenuation coefficient** ``\mu``, in units of 1/cm. It is the fraction of photons that a very thin layer attenuates, per centimeter of its thickness, and it depends on the photon energy ``E``. Adding the materials in this way is a good approximation for many tissues, but not an exact law:
 
 ```math
 \mu(\mathbf{r}, E) = \sum_{m=1}^{M} f_m(\mathbf{r})\,\mu_m(E) \qquad \text{(Eq. 1)}
 ```
 
-**What does one ray cross?** The **path length** ``A_m`` is how many centimeters of pure material ``m`` the ray crosses in total. The ray through the middle of our patient crosses `3 cm` of rod at 5% calcium, which gives ``A_{\mathrm{Ca}} = 0.05 \times 3 = 0.15`` cm. The rest of the `10.15 cm` is water, so ``A_{\mathrm{w}} = 10.0`` cm:
+**What does one ray cross?** The **path length** ``A_m`` is how many centimeters of pure material ``m`` the ray crosses in total. In mathematics, a total along a line is called a **line integral**. The ray through the middle of our patient crosses `3 cm` of rod at 5% calcium, which gives ``A_{\mathrm{Ca}} = 0.05 \times 3 = 0.15`` cm. The rest of the `10.15 cm` is water, so ``A_{\mathrm{w}} = 10.0`` cm:
 
 ```math
 A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 2)}
@@ -201,8 +203,8 @@ A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 
 | ``E`` | **Energy** of a photon | 20 to 140 keV |
 | ``f_m`` | **Volume fraction**, from 0 to 1 | 0.05 calcium in the rod |
 | ``A_{im}`` | **Path length** in cm of pure material | 10.0 cm and 0.15 cm |
-| ``\mu_m(E)`` | **Attenuation**: how fast material ``m`` removes photons, per cm | 0.206 per cm for water at 60 keV |
-| ``S_k(E)`` | Photons **sent** at each energy ``E`` | 1.5 million per reading, added up over all energies |
+| ``\mu_m(E)`` | **Linear attenuation coefficient** of material ``m``, per cm. This review calls it the attenuation | 0.206 per cm for water at 60 keV |
+| ``S_k(E)`` | Photons **sent** at each energy ``E``, the incident spectrum | 1.5 million per reading, added up over all energies |
 | ``\lambda_{ik}`` | Photons **expected** at the detector | 107,826 at 80 kVp |
 | ``Y_{ik}`` | Photons **counted** in one real scan | Close to 107,826, different every time |
 
@@ -212,34 +214,34 @@ A CT image shows the attenuation ``\mu`` of a voxel as a **CT number**, ``1000\,
 
 ### Animation 3.2: From One Centimeter of Water to the Full Equation
 
-The height of the beam is the share of photons that is left. Each step adds one piece to the equation, marked in gray. Step 4 draws three energies as layers, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray, as in the spectrum of step 5. Every animation can be paused, and its timeline can be dragged to any moment.
+The height of the beam is the **transmission**, the fraction of the photons that the patient does not attenuate. Each step adds one piece to the equation, marked in gray. Step 4 draws three energies as layers, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray, as in the spectrum of step 5. Every animation can be paused, and its timeline can be dragged to any moment.
 """
 
 # ╔═╡ 6de69738-ef22-4764-b78e-1d595827b598
 md"""
 !!! info "Math Reminder: Why an Exponential"
-    Suppose that ``N_0`` photons enter a material and ``N`` of them reach the depth ``x``. A thin slice of thickness ``\mathrm{d}x`` removes a share ``\mu\,\mathrm{d}x`` of these photons, so ``N`` changes as ``\frac{\mathrm{d}N}{\mathrm{d}x} = -\mu N``. The function whose slope is proportional to itself is the exponential, so ``N(x) = N_0\,e^{-\mu x}``. Here ``\exp[u]`` is another way to write ``e^u``.
+    Suppose that ``N_0`` photons enter a material and ``N`` of them reach the depth ``x``. A thin slice of thickness ``\mathrm{d}x`` attenuates the fraction ``\mu\,\mathrm{d}x`` of these photons, so ``N`` changes as ``\frac{\mathrm{d}N}{\mathrm{d}x} = -\mu N``. The function whose slope is proportional to itself is the exponential, so ``N(x) = N_0\,e^{-\mu x}``. This is the **Beer–Lambert law**. The transmission is ``N / N_0 = e^{-\mu x}``. Here ``\exp[u]`` is another way to write ``e^u``.
 
 !!! info "Math Reminder: Why the Exponents Add"
-    Water lets the share ``e^{-A_{\mathrm{w}}\mu_{\mathrm{w}}}`` through, and calcium lets the share ``e^{-A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}}`` of the remaining photons through. The two shares multiply, and ``e^{-a}\,e^{-b} = e^{-(a+b)}``.
+    Water transmits the fraction ``e^{-A_{\mathrm{w}}\mu_{\mathrm{w}}}`` of the photons, and calcium transmits the fraction ``e^{-A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}}`` of the remaining photons. The two transmissions multiply, and ``e^{-a}\,e^{-b} = e^{-(a+b)}``.
 
-!!! info "Physics Reminder: Two Ways to Lose a Photon"
+!!! info "Physics Reminder: The Two Causes of Attenuation"
     In the **photoelectric effect**, an atom absorbs the photon. This effect is strong at low energies and in heavy elements such as calcium and iodine, and it falls roughly as ``1/E^3``. In **Compton scattering**, an electron deflects the photon, and this effect changes little with energy. The attenuation of every material is nearly a sum of these two curves, unless it has a sudden jump, called a K-edge (Section 4.4). Section 4.5 shows what follows from this.
 
 The five steps together give the equation that this review builds on:
 
 ```math
-\underbrace{\lambda_{ik}}_{\text{expected count}} = \underbrace{\sum_{E}}_{\text{all energies}}\; \underbrace{S_k(E)}_{\text{photons sent}}\; \underbrace{\exp\!\left[-\sum_{m=1}^{M} A_{im}\,\mu_m(E)\right]}_{\text{share that gets through}} \qquad \text{(Eq. 3)}
+\underbrace{\lambda_{ik}}_{\text{expected count}} = \underbrace{\sum_{E}}_{\text{all energies}}\; \underbrace{S_k(E)}_{\text{photons sent}}\; \underbrace{\exp\!\left[-\sum_{m=1}^{M} A_{im}\,\mu_m(E)\right]}_{\text{transmission}} \qquad \text{(Eq. 3)}
 ```
 
-Read from left to right: the expected count of unscattered photons is what the tube sends, times the share that gets through, added up over all energies.
+Read from left to right: the expected count of unscattered photons is what the tube sends, times the transmission, added up over all energies. A larger attenuation ``\mu_m`` or a longer path length ``A_{im}`` means a lower transmission.
 The tube and the detector are combined in ``S_k(E)``, which therefore means photons that would be counted if no patient were there.
 
 ## 3.3 One Ray in the Scanner (Eqs. 3 and 4)
 
 ### Animation 3.3: Equation (3) on the Scanner
 
-The equation below the scanner belongs to the ray that is drawn. Water is blue, calcium is brown, and the 80 kVp beam and its photons are orange. Every orange dot is one simulated photon. A photon that is absorbed flashes in the color of the material that took it.
+The equation below the scanner belongs to the ray that is drawn. Water is blue, calcium is brown, and the 80 kVp beam and its photons are orange. Every orange dot is one simulated photon. A photon that is attenuated flashes in the color of the material that absorbed or scattered it.
 """
 
 # ╔═╡ 521629c4-fbd6-436f-bccf-dc06f8c40f3a
@@ -248,7 +250,7 @@ Two other cases of Eq. (3) are useful later, and one effect needs a name:
 
 - **A ray that misses the patient:** both path lengths are 0 and ``e^0 = 1``, so every photon arrives.
 - **A second tube setting:** at 140 kVp the path lengths stay the same, but the count changes from `107,826` to `230,969`. The patient did not change, so this second reading is new information. Section 4 uses both.
-- **Low energies fade first:** step 4 of Animation 3.2 shows that 1% of the photons at 30 keV are left, compared with 11% at 60 keV. The beam behind the patient therefore has a higher average energy, which is called **beam hardening**.
+- **Low energies are attenuated more:** in step 4 of Animation 3.2, the transmission is 1% at 30 keV and 11% at 60 keV. The beam behind the patient therefore has a higher average energy, which is called **beam hardening**.
 
 **Counting is random.** Equation (3) gives the average count. One real scan gives a count ``Y_{ik}`` that scatters around this average:
 
@@ -257,7 +259,7 @@ Y_{ik} \sim \operatorname{Poisson}(\lambda_{ik}) \qquad \text{(Eq. 4)}
 ```
 
 !!! info "Math Reminder: Random Counts"
-    The symbol ``\sim`` means "is drawn at random from". For an average of ``\lambda``, the probability of counting ``Y`` photons is ``\lambda^Y e^{-\lambda} / Y!``. A Poisson count typically differs from the average by about ``\sqrt{\lambda}``. For our ray, ``\sqrt{107{,}826} \approx 330`` photons, or 0.3%. More photons make the relative error smaller.
+    The symbol ``\sim`` means "is drawn at random from". For an average of ``\lambda``, the probability of counting ``Y`` photons is ``\lambda^Y e^{-\lambda} / Y!``. A Poisson count typically differs from the average by about ``\sqrt{\lambda}``. This typical difference is called the **standard deviation**. For our ray, ``\sqrt{107{,}826} \approx 330`` photons, or 0.3%. More photons make the relative error smaller.
 
 The drawing leaves out scatter and places the tube and the detector closer to the patient than in a real scanner. All scans in this notebook count photons, also at 80 and 140 kVp. Most dual-energy scanners add up the energy of the photons instead, so photons of high energy have more weight and the noise differs from Eq. (4).
 
@@ -321,7 +323,7 @@ Papers use different variables for the same patient. Under the assumption of Eq.
 | **Photoelectric and Compton parts** | An approximate change of basis: two parts of attenuation in place of two materials | [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002) |
 
 !!! tip "Section 3 Checkpoint"
-    - **The patient is described by ``f_m``**, the share of each material at each point.
+    - **The patient is described by ``f_m``**, the volume fraction of each material at each point.
     - **A ray sees only the totals ``A_{im}``**, the centimeters of each material along its line.
     - **Equation (3) turns these totals into a count.** For our ray, 10.0 cm of water and 0.15 cm of calcium give 107,826 photons at 80 kVp and 230,969 at 140 kVp.
     - **Next:** Section 4 receives only these two counts and has to find the 10.0 cm and the 0.15 cm.
@@ -331,45 +333,45 @@ Papers use different variables for the same patient. Under the assumption of Eq.
 md"""
 # 4. Projection-Domain Decomposition: Solve Each Ray First
 
-Section 3 went from the patient to the counts. This section goes back: **from the two counts of one ray to the water and calcium that the ray crossed.** Every ray is solved in this way, and the images are rebuilt afterward.
+Section 3 went from the patient to the counts. This section goes back: **from the two counts of one ray to the water and calcium that the ray crossed.** Every ray is solved in this way, and the images are reconstructed afterward.
 
-**Focus paper.** [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) find the amounts ``A_{im}`` along one ray that best explain its photon counts ``Y_{ik}``. They simulate a photon-counting scanner with eight energy bins and separate a contrast agent from calcified plaque in a coronary artery, which look alike in their conventional CT image. We take their solving step (Eq. 9) and begin with the simplest case, two readings and two materials. The idea to solve rays before the image is rebuilt comes from [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002), who also described the most likely answer and its noise limit for two readings.
+**Focus paper.** [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) find the amounts ``A_{im}`` along one ray that best explain its photon counts ``Y_{ik}``. They simulate a photon-counting scanner with eight energy bins and separate a contrast agent from calcified plaque in a coronary artery, which look alike in their conventional CT image. We take their solving step (Eq. 9) and begin with the simplest case, two readings and two materials. The idea to solve rays before the image is reconstructed comes from [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002), who also described the most likely answer and its noise limit for two readings.
 
-The animations of this section use the shrinking beam of Animation 3.2. The height of the beam is the share of photons that is left. This is the whole path from the photons to the image:
+The animations of this section use the shrinking beam of Animation 3.2. The height of the beam is the transmission. This is the whole path from the photons to the image:
 
 | | What Happens | Our Ray |
 | :---: | :--- | :--- |
 | **1** | The tube sends photons | 1,500,000 at each voltage |
-| **2** | The patient removes most of them | 10.0 cm of water and 0.15 cm of calcium, which we pretend not to know |
-| **3** | The detector counts what is left | 107,826 (7.2%) at 80 kVp and 230,969 (15.4%) at 140 kVp |
-| **4** | We search for the patient that leaves these two shares | Many mixtures of water and calcium fit one share, and only one fits both |
-| **5** | We repeat this for every ray and rebuild the images | One water image and one calcium image |
+| **2** | The patient attenuates the beam | 10.0 cm of water and 0.15 cm of calcium, which we pretend not to know |
+| **3** | The detector counts the transmitted photons | 107,826 (7.2%) at 80 kVp and 230,969 (15.4%) at 140 kVp |
+| **4** | We search for the patient with these two transmissions | Many mixtures of water and calcium fit one transmission, and only one fits both |
+| **5** | We repeat this for every ray and reconstruct the images | One water image and one calcium image |
 
 ## 4.1 The Example: One Ray, Solved (Eqs. 6–7)
 
-### Animation 4.1: Which Patient Leaves These Two Shares?
+### Animation 4.1: Which Patient Has These Two Transmissions?
 
-The patient is the one from before the contrast injection. The lower plot is not a picture of the patient. **Each dot in the plot is one guess**: its position says how much water and how much calcium that guess contains. The guesses that leave the right share form a line.
+The patient is the one from before the contrast injection. The lower plot is not a picture of the patient. **Each dot in the plot is one estimate**: its position says how much water and how much calcium that estimate contains. The estimates with the right transmission form a line.
 """
 
 # ╔═╡ d1de58c9-c26b-469b-a337-db460d31d697
 md"""
-**The lines in symbols.** Eq. (3) gives the count ``\lambda_{ik}`` that a guess would produce. A guess is on line ``k`` if this count equals the measured count ``Y_{ik}``. Two readings give two equations:
+**The lines in symbols.** Eq. (3) gives the count ``\lambda_{ik}`` that an estimate would produce. An estimate is on line ``k`` if this count equals the measured count ``Y_{ik}``. Two readings give two equations:
 
 ```math
 \lambda_{ik}(A_{i\mathrm{w}},\, A_{i\mathrm{Ca}}) = Y_{ik} \qquad \text{for } k = 1 \text{ and } k = 2 \qquad \text{(Eq. 6)}
 ```
 
 !!! info "Math Reminder: Two Equations, Two Unknowns"
-    One equation with two unknowns has a whole line of solutions. In step 3, water is traded for calcium along this line, and 7.2% of the photons are always left. A second equation gives a second line, and the solution is the point where the lines cross. For this reason, two materials need two readings, or in general ``K \ge M``, unless an extra assumption is added.
+    One equation with two unknowns has a whole line of solutions. In step 3, water is traded for calcium along this line, and the transmission is always 7.2%. A second equation gives a second line, and the solution is the point where the lines cross. For this reason, two materials need two readings, or in general ``K \ge M``, unless an extra assumption is added.
 
-**One number for each reading.** It is often easier to work with the **log-attenuation** ``p_{ik}`` than with the count. Divide the count by the photons sent, ``\lambda_{0k} = \sum_E S_k(E)``, and take the logarithm:
+**One number for each reading.** It is often easier to work with the **log-attenuation** ``p_{ik}`` than with the count. Divide the count by the photons sent, ``\lambda_{0k} = \sum_E S_k(E)``, which gives the transmission, and take the negative logarithm:
 
 ```math
 p_{ik} = -\ln\!\left(\frac{Y_{ik}}{\lambda_{0k}}\right) \qquad \text{(Eq. 7)}
 ```
 
-For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140 kVp. A larger ``p`` means that more photons were removed.
+For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140 kVp. A larger ``p`` means stronger attenuation.
 
 !!! info "Math Reminder: The Logarithm"
     The logarithm undoes the exponential: ``-\ln(e^{-x}) = x``. With a single photon energy, ``p`` would be exactly ``A_{\mathrm{w}}\mu_{\mathrm{w}} + A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}``, a straight-line equation. With many energies the lines bend slightly, because the beam hardens.
@@ -379,13 +381,13 @@ For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140
 md"""
 ### Animation 4.2: Every Ray, Then the Maps
 
-The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two pictures in the middle. All columns together give the two maps on the right. The orange cell and the orange points belong to the same ray.
+The scanner measures many rays at every angle, and each ray is solved in the same way. The solved rays of one angle form one column of the two pictures in the middle, which are called **sinograms**. All columns together give the two maps on the right. The orange cell and the orange points belong to the same ray.
 """
 
 # ╔═╡ a239435a-3ed6-4727-80d8-78e98f117739
 md"""
-!!! info "Math Reminder: Rebuilding an Image"
-    Each solved ray is a total along a line (Eq. 2). **Filtered backprojection** finds the image that has these totals: it sharpens every column, then smears each value back along its ray and adds up all angles. One angle says little. All angles together give the image.
+!!! info "Math Reminder: Reconstructing an Image"
+    Each solved ray is a line integral (Eq. 2). **Filtered backprojection** finds the image that has these totals: it sharpens every column, then smears each value back along its ray and adds up all angles. One angle says little. All angles together give the image.
 
 These images show no beam hardening, because Eq. (3) already includes all energies when each ray is solved. In a real scan, some of it can stay because of scatter (Section 9.4), an error in the assumed spectrum (Section 9.1), or a tissue that the two chosen materials do not describe exactly (Section 4.5).
 """
@@ -394,9 +396,9 @@ These images show no beam hardening, because Eq. (3) already includes all energi
 md"""
 ## 4.2 How a Computer Finds the Crossing (Eqs. 8–9)
 
-Animation 4.1 found the crossing by trying many guesses. A scanner measures millions of rays, so it needs a faster way.
+Animation 4.1 found the crossing by trying many estimates. A scanner measures millions of rays, so it needs a faster way.
 
-**Option 1: a formula.** Scan known plates of water and calcium first, and record the reading of each one. Then fit a formula that turns readings directly into centimeters. The numbers ``c`` are chosen so that the formula agrees with the known plates:
+**Option 1: a formula.** This is a **calibration**. Scan plates of water and calcium with known thickness first, and record the reading of each one. Then fit a formula that turns readings directly into centimeters. The numbers ``c`` are chosen so that the formula agrees with the calibration plates:
 
 ```math
 \hat{A}_{im} = c_{m,0} + c_{m,1}\,p_{i1} + c_{m,2}\,p_{i2} + c_{m,3}\,p_{i1}^2 + \dots \qquad \text{(Eq. 8)}
@@ -409,7 +411,7 @@ Animation 4.1 found the crossing by trying many guesses. A scanner measures mill
 ```
 
 !!! info "Math Reminder: Finding a Minimum"
-    ``\arg\min`` means "the input that gives the smallest value". The negative logarithm of the Poisson probability in Section 3.3 is ``\lambda - Y \ln \lambda`` plus a number that does not depend on the path lengths. The readings are independent, so their probabilities multiply and the logarithms add up. The smallest sum therefore makes the measured counts most likely. The slope of one bracket with respect to ``\lambda`` is ``1 - Y/\lambda``. If photons were counted, it is negative below ``Y``, zero at ``\lambda = Y``, and positive above ``Y``. The minimum is therefore where the expected counts equal the measured counts, which is the crossing in Animation 4.1. The computer walks there in a few steps. We use Newton's method, and Roessl and Proksa use a different search (Nelder-Mead) for the same minimum.
+    ``\arg\min`` means "the input that gives the smallest value". The negative logarithm of the Poisson probability in Section 3.3 is ``\lambda - Y \ln \lambda`` plus a number that does not depend on the path lengths. The readings are independent, so their probabilities multiply and the logarithms add up. The smallest sum therefore makes the measured counts most likely. The slope of one bracket with respect to ``\lambda`` is ``1 - Y/\lambda``. If photons were counted, it is negative below ``Y``, zero at ``\lambda = Y``, and positive above ``Y``. The minimum is therefore where the expected counts equal the measured counts, which is the crossing in Animation 4.1. The computer finds it in a few iterations. We use Newton's method, and Roessl and Proksa use a different search (Nelder-Mead) for the same minimum.
 
 With more readings than materials, the lines no longer cross in a single point. Equation (9) then finds the path lengths that make the counts most likely, and bins with more photons have more influence. If a reading counts no photon at all, the slope of its bracket is 1 for every ``\lambda``, so it pushes the expected count toward zero. If too few other readings of the ray contain photons, the path lengths then grow without limit unless they are restricted.
 
@@ -422,7 +424,7 @@ The water is always `10 cm` here, so one reading is enough to find the calcium. 
 
 # ╔═╡ 5d8679a7-0e9a-48df-81bf-d59677ddd7e1
 md"""
-The formula works between the known plates. Beyond them, the straight line reads `0.75 cm` of calcium as `0.69 cm`. A formula with more terms can follow the bend, but it has not been tested beyond the plates. The physics model stays exact here because the simulation uses the same spectrum. In a real scanner, an error in the assumed spectrum also affects the physics model.
+The formula works between the calibration plates. Beyond them, the straight line reads `0.75 cm` of calcium as `0.69 cm`. A formula with more terms can follow the bend, but it has not been tested beyond the plates. The physics model stays exact here because the simulation uses the same spectrum. In a real scanner, an error in the assumed spectrum also affects the physics model.
 
 
 
@@ -444,11 +446,11 @@ The dots form a tilted cloud. If a scan finds too much water, it finds too littl
 ```
 
 !!! info "Math Reminder: Reading Eq. (10)"
-    ``J_{km}`` is a slope: the change of the expected count of reading ``k`` per centimeter of material ``m``, for a very small change of the path length. The symbol ``\partial`` means that the other path lengths stay fixed. The covariance ``\operatorname{Cov}`` is a small table with the squared size of each error and how the errors move together. ``\mathbf{J}^\top`` is the table ``\mathbf{J}`` with rows and columns exchanged, and ``\boldsymbol{\lambda}_i`` is the list of the expected counts ``\lambda_{i1}, \lambda_{i2}, \ldots`` of ray ``i``. The case of one reading and one material shows the idea: a count error ``\delta Y`` changes the solved path length by ``\delta Y / J``. The variance is the squared typical error. For a Poisson count, it is ``\lambda``, so the variance of the path length is ``\lambda / J^2``. The square root of each diagonal entry of Eq. (10) is the typical error of one path length. Equation (10) is the same relation for several readings and materials. The table ``\operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}`` holds ``1/\lambda_{ik}`` on its diagonal and zeros elsewhere, and the outer inverse takes the place of the division by ``J^2``. If the ratio of the calcium slope to the water slope is nearly the same in both readings, the two lines of Animation 4.4 are nearly parallel, the inverse becomes large and so does the noise. A method that solves each ray alone and is right on average cannot have less noise than Eq. (10), which is called the **Cramér-Rao lower bound**.
+    ``J_{km}`` is a slope: the change of the expected count of reading ``k`` per centimeter of material ``m``, for a very small change of the path length. The symbol ``\partial`` means that the other path lengths stay fixed. The covariance ``\operatorname{Cov}`` is a small table. Its diagonal holds the **variance** of each path length, which is the squared standard deviation, and the other entries show how the errors change together. ``\mathbf{J}^\top`` is the table ``\mathbf{J}`` with rows and columns exchanged, and ``\boldsymbol{\lambda}_i`` is the list of the expected counts ``\lambda_{i1}, \lambda_{i2}, \ldots`` of ray ``i``. The case of one reading and one material shows the idea: a count error ``\delta Y`` changes the solved path length by ``\delta Y / J``. For a Poisson count, the variance is ``\lambda``, so the variance of the path length is ``\lambda / J^2``. The square root of each diagonal entry of Eq. (10) is the typical error of one path length. Equation (10) is the same relation for several readings and materials. The table ``\operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}`` holds ``1/\lambda_{ik}`` on its diagonal and zeros elsewhere, and the outer inverse takes the place of the division by ``J^2``. If the ratio of the calcium slope to the water slope is nearly the same in both readings, the two lines of Animation 4.4 are nearly parallel, the inverse becomes large and so does the noise. A method that solves each ray alone and is **unbiased**, which means right on average, cannot have less noise than Eq. (10), which is called the **Cramér-Rao lower bound**.
 
-The similar spectra in the animation come from one tube and a detector with two layers. The front layer absorbs more of the low energies, and the back layer receives the rest. For our ray, the typical error with the similar spectra is `0.83 mm` of water and `0.13 mm` of calcium. The tin filter in the 140 kVp beam removes low energies and pulls the two spectra further apart. With these different spectra, the error is `0.28 mm` and `0.05 mm`, about three times smaller. Without a patient, both systems count the same number of photons in this comparison. This is not the same patient dose.
+The similar spectra in the animation come from one tube and a detector with two layers. The front layer absorbs more of the low energies, and the back layer receives the rest. For our ray, the standard deviation with the similar spectra is `0.83 mm` of water and `0.13 mm` of calcium. The tin filter in the 140 kVp beam attenuates mostly the low energies and pulls the two spectra further apart. With these different spectra, it is `0.28 mm` and `0.05 mm`, about three times smaller. Without a patient, both systems count the same number of photons in this comparison. This is not the same patient dose.
 
-**Formula or physics model?** The two options of Section 4.2 also differ in noise when there are more readings than materials. We tested this with a photon-counting detector that sorts the photons into four energy bins (split at 50, 65, and 85 keV). The calcium noise of the straight formula was `3.4` times the lowest value of Eq. (10), and that of a curved formula (Eq. 8 with powers up to 3) was `3.1` times. Both formulas were fitted without regard to the noise, so bins with few photons received too much weight. The physics model (Eq. 9) gives each bin the right weight and reached the lowest value. This comparison used 20,000 simulated scans of a thicker ray with 25 cm of water and 0.4 cm of calcium. [Alvarez (2011)](https://doi.org/10.1118/1.3570658) reported a faster method whose noise is also close to the lowest value.
+**Formula or physics model?** The two options of Section 4.2 also differ in noise when there are more readings than materials. We tested this with a photon-counting detector that sorts the photons into four energy bins (split at 50, 65, and 85 keV). The calcium noise of the linear formula was `3.4` times the lowest value of Eq. (10), and that of a polynomial (Eq. 8 with powers up to 3) was `3.1` times. Both formulas were fitted without regard to the noise, so bins with few photons received too much weight. The physics model (Eq. 9) gives each bin the right weight and reached the lowest value. This comparison used 20,000 simulated scans of a thicker ray with 25 cm of water and 0.4 cm of calcium. [Alvarez (2011)](https://doi.org/10.1118/1.3570658) reported a faster method whose noise is also close to the lowest value.
 
 ## 4.4 A Third Material Needs More Energy Bins
 
@@ -465,10 +467,10 @@ The left plot shows pure materials, and each number of its vertical scale is ten
 
 # ╔═╡ e7cf2087-f981-415b-a6a5-5841f738f906
 md"""
-Iodine adds the most to bin 2, just above the jump. More calcium or more water would add the most to bin 1, so the pattern across the four bins tells the materials apart. Equation (10) gives the typical error of the contrast path length, `0.07 cm`. Divided by the `3 cm` width of the rod and multiplied by the `40 mg/mL` of contrast, this is `0.9 mg/mL` for the `12 mg/mL` iodine rod.
+Iodine adds the most to bin 2, just above the jump. More calcium or more water would add the most to bin 1, so the pattern across the four bins tells the materials apart. Equation (10) gives the standard deviation of the contrast path length, `0.07 cm`. Divided by the `3 cm` width of the rod and multiplied by the `40 mg/mL` of contrast, this is `0.9 mg/mL` for the `12 mg/mL` iodine rod.
 
 !!! info "Why Patient Size Matters"
-    A larger patient absorbs almost all photons near `33.2 keV`, so the bins around the jump become nearly empty. With `30 cm` of water in place of `10 cm`, the typical error grows from `0.9` to about `23 mg/mL`, which is larger than the `12 mg/mL` in the rod. This is the random error of one ray. A higher dose reduces it. An average over many rays also reduces it, but behind `30 cm` of water most rays have no photon at all in the lowest bin, and a ray that is solved alone is then also wrong on average (Section 6.6). Other options are a contrast agent with a jump at a higher energy, such as the gadolinium of Roessl and Proksa, or the extra rule of Section 5: the volume fractions in every voxel add up to 1.
+    A larger patient attenuates almost all photons near `33.2 keV`, so the bins around the jump become nearly empty. With `30 cm` of water in place of `10 cm`, the standard deviation grows from `0.9` to about `23 mg/mL`, which is larger than the `12 mg/mL` in the rod. This is the random error of one ray. A higher dose reduces it. An average over many rays also reduces it, but behind `30 cm` of water most rays have no photon at all in the lowest bin, and a ray that is solved alone then also has a **bias**, an error of the average (Section 6.6). Other options are a contrast agent with a jump at a higher energy, such as the gadolinium of Roessl and Proksa, or the extra rule of Section 5: the volume fractions in every voxel add up to 1.
 """
 
 # ╔═╡ a94e6b13-2f58-4c07-8d3a-71b5c0e9d842
@@ -522,14 +524,14 @@ The example in this section uses the 80 and 140 kVp spectra as if both followed 
     - **Two counts became two path lengths.** From 107,826 and 230,969 photons we found 10.0 cm of water and 0.15 cm of calcium.
     - **The answer is where two lines cross.** Spectra that differ more make the crossing sharper.
     - **Energy separates two materials, and one more for each K-edge inside the detected spectrum.** Any other material needs an extra assumption.
-    - **Next:** in dual-source CT the two readings follow different lines, so one ray does not give a crossing directly. Section 5 rebuilds two CT images first and solves the same patient voxel by voxel.
+    - **Next:** in dual-source CT the two readings follow different lines, so one ray does not give a crossing directly. Section 5 reconstructs two CT images first and solves the same patient voxel by voxel.
 """
 
 # ╔═╡ 13806cb2-7a9e-4526-a4a2-edda20330d5d
 md"""
-# 5. Image-Domain Decomposition: Rebuild First, Then Solve Each Voxel
+# 5. Image-Domain Decomposition: Reconstruct First, Then Solve Each Voxel
 
-Section 4 solved each ray and then rebuilt the maps. This section changes the order: **each scan is first rebuilt into its own CT image, and then every voxel is solved.** The two scans no longer need to share a ray. They only need to show the same voxel.
+Section 4 solved each ray and then reconstructed the maps. This section changes the order: **each scan is first reconstructed into its own CT image, and then every voxel is solved.** The two scans no longer need to share a ray. They only need to show the same voxel.
 
 The section is one path with five stops. Each stop solves the same patient, shows what still goes wrong, and adds one idea to fix it.
 
@@ -564,11 +566,11 @@ Section 3 defined a mixture by the volume fractions ``f_m``. The attenuation of 
 | :---: | :--- | :--- |
 | ``\mu_k`` | Attenuation of this voxel in image ``k`` | Measured: ``\mu_k = \mu_{\mathrm{w},k}\,(1 + \mathrm{HU}_k / 1000)`` |
 | ``\mu_{m,k}`` | Attenuation of pure material ``m`` in image ``k`` | Known: for kVp images, the mean of ``\mu_m(E)`` over the photons that are left behind 10 cm of water |
-| ``f_m`` | Share of material ``m`` in this voxel | Unknown |
+| ``f_m`` | Volume fraction of material ``m`` in this voxel | Unknown |
 
-**The kVp images were corrected for water.** Before the rebuilding, each log-attenuation was converted to the thickness of water that causes it. This removes the beam hardening of water, but not the stronger beam hardening of iodine or calcium.
+**The kVp images were corrected for water.** Before the reconstruction, each log-attenuation was converted to the thickness of water that causes it. This removes the beam hardening of water, but not the stronger beam hardening of iodine or calcium.
 
-**Compared with Section 4.** Equation (3) kept every energy and gave curved lines. Equation (11) uses one attenuation value per material and image, so everything becomes a straight line. The equations are simpler, but they are an approximation: the energy mix of the beam changes along its way through the patient, and one value cannot follow it.
+**Compared with Section 4.** Equation (3) kept every energy and is **nonlinear**, so its lines are curved. Equation (11) uses one attenuation value per material and image and is **linear**, so everything becomes a straight line. The equations are simpler, but they are an approximation: the spectrum of the beam changes along its way through the patient, and one value cannot follow it.
 
 ## 5.2 Two Materials (Eq. 12)
 
@@ -600,13 +602,13 @@ f_{\mathrm{Ca}} = \frac{\mu_2\, \mu_{\mathrm{w},1} - \mu_1\, \mu_{\mathrm{w},2}}
 !!! info "Math Reminder: Two Equations, Two Unknowns"
     Multiply the first equation by ``\mu_{\mathrm{Ca},2}`` and the second by ``\mu_{\mathrm{Ca},1}``, then subtract. Calcium cancels, and only ``f_{\mathrm{w}}`` is left. The size of the denominator is close to zero when the two materials change in the same way between the images. The two arrows are then nearly parallel, and a small error in the dot changes the two lengths a lot. This is the same problem as the two nearly parallel lines in Animation 4.4.
 
-The calcium rod gives 0.96 water and 0.047 calcium, and the true values are 0.95 and 0.05. The HU above air can be used in Eq. (12) in place of every ``\mu``, because the attenuation of water cancels: ``f_{\mathrm{Ca}} = (1159 \cdot 1000 - 1364 \cdot 1000) / (1000 \cdot 4183 - 1000 \cdot 8521) = 0.047``. Section 4 found `0.15 cm` of calcium along a ray that crosses `3 cm` of rod, which is the same share: ``0.15 / 3 = 0.05``. The small error here comes from the straight lines of Eq. (11).
+The calcium rod gives 0.96 water and 0.047 calcium, and the true values are 0.95 and 0.05. The HU above air can be used in Eq. (12) in place of every ``\mu``, because the attenuation of water cancels: ``f_{\mathrm{Ca}} = (1159 \cdot 1000 - 1364 \cdot 1000) / (1000 \cdot 4183 - 1000 \cdot 8521) = 0.047``. Section 4 found `0.15 cm` of calcium along a ray that crosses `3 cm` of rod, which is the same fraction: ``0.15 / 3 = 0.05``. The small error here comes from the linear model of Eq. (11).
 
 **What goes wrong.** After the contrast injection, two materials describe the iodine rod as 0.79 water and 0.094 calcium. There is no calcium in that rod. Section 4.4 had the same problem and solved it with more energy bins. Here we still have only two images, but the result contains a clue: **the two fractions add up to 0.88 and not to 1.** The box is still 12% empty, although it already has the two CT numbers of the rod.
 
 ## 5.3 Three Materials (Eq. 13)
 
-A voxel is full. If its materials keep their volume when they mix, then their fractions add up to 1. This gives a third equation without a third scan.
+A voxel is full. If its materials keep their volume when they mix, then their fractions add up to 1. This is called **volume conservation**, and we call the equation the **sum rule**. It is a third equation without a third scan.
 
 ### Animation 5.3: Three Pure Voxels Make a Triangle
 
@@ -714,7 +716,7 @@ Half of the voxels in the fatty rod lie in both triangles. For these voxels, bot
 
 **The order of the list is therefore information that we add, and not something that the scan measured.** Mendonça et al. describe it as a strong prior. A list that fits a contrast-enhanced liver may not fit a joint or a lung.
 
-Mendonça et al. use such maps for two clinical tasks. The first is to replace the contrast by the same volume of blood, which gives an image that looks like a scan without contrast. The second is to measure liver fat, also after an injection. The paper notes that the first task has no simple counterpart with kVp images, because the step between kVp images and material maps is curved (Eq. 3).
+Mendonça et al. use such maps for two clinical tasks. The first is to replace the contrast by the same volume of blood, which gives an image that looks like a scan without contrast. The second is to measure liver fat, also after an injection. The paper notes that the first task has no simple counterpart with kVp images, because the relation between kVp images and material maps is nonlinear (Eq. 3).
 
 | | Two Materials | Three Materials | Mendonça's List |
 | :--- | :--- | :--- | :--- |
@@ -725,7 +727,7 @@ Mendonça et al. use such maps for two clinical tasks. The first is to replace t
 | **Picture** | An empty voxel that is filled along two arrows | A full voxel inside one triangle | The first triangle that holds the dot |
 | **Warning sign** | The sum is far from 1 | A negative fraction | No triangle contains the dot |
 
-**What goes wrong.** So far we looked at the average of each rod. Over the single voxels of the fatty rod, the fat fraction is 0.45 ± 0.12 (average ± standard deviation, the typical difference from the average). In plain water, where there is no fat, the list finds 0.04 ± 0.06. The triangle of fat, water, and contrast is thin, so a small noise in the two images becomes a large noise in the fractions.
+**What goes wrong.** So far we looked at the average of each rod. Over the single voxels of the fatty rod, the fat fraction is 0.45 ± 0.12 (average ± standard deviation). In plain water, where there is no fat, the list finds 0.04 ± 0.06. The triangle of fat, water, and contrast is thin, so a small noise in the two images becomes a large noise in the fractions.
 
 ## 5.6 Neighbors Help: Niu's Iterative Decomposition (Eqs. 16 and 17)
 
@@ -736,7 +738,7 @@ All methods so far solved each voxel alone. [Niu et al. (2014)](https://doi.org/
 
 # ╔═╡ 2d69b886-7941-4025-99ba-9eeb60162c57
 md"""
-The cloud is tilted for the same reason as in Section 4.3: too much water in a voxel is balanced by too little calcium, because the sum still has to give the measured CT numbers. Niu et al. search for the maps that make this total as small as possible:
+The cloud is tilted for the same reason as in Section 4.3: too much water in a voxel is balanced by too little calcium, because the sum still has to give the measured CT numbers. Niu et al. search for the maps with the smallest **cost**. The first part of the cost, called the **data term**, is small when the maps agree with the two CT images. The second part is small when neighbors agree. A part that prefers such maps is called **regularization**:
 
 ```math
 \min_{f} \; \underbrace{\sum_{j} \sum_{k=1}^{2} \frac{\left(\mu_{k,j} - \sum_m f_{m,j}\, \mu_{m,k}\right)^2}{\sigma_k^2}}_{\text{agree with the two CT images}} \; + \; \beta\, \underbrace{\sum_{j,\,n} \sum_m w_{jn} \left(f_{m,j} - f_{m,n}\right)^2}_{\text{agree with the neighbors}} \qquad \text{(Eq. 16)}
@@ -749,33 +751,33 @@ The cloud is tilted for the same reason as in Section 4.3: too much water in a v
 | ``f_{m,j}`` | Volume fraction of material ``m`` in voxel ``j``, unknown |
 | ``\sigma_k`` | Noise of CT image ``k``: the standard deviation of ``\mu_{k,j}``, in the same unit. The image with less noise counts more |
 | ``w_{jn}`` | 1 between voxels of the same region, and a small number across an edge (0.1 in the paper, 0.002 here) |
-| ``\beta`` | How strongly neighbors have to agree. With ``\beta = 0``, the result is Eq. (12) again |
+| ``\beta`` | Strength of the regularization: how strongly neighbors have to agree. With ``\beta = 0``, the result is Eq. (12) again |
 
-!!! info "Math Reminder: Finding the Lowest Point"
-    Equation (16) is a sum of squares, so it has the shape of a bowl. At the lowest point of a bowl, every slope is zero. The method starts at the direct solution and walks downhill in rounds. Each direction is chosen so that it does not undo the progress of earlier rounds. This is called the **conjugate gradient** method.
+!!! info "Math Reminder: Finding the Minimum"
+    Equation (16) is a sum of squares, so it has the shape of a bowl. At its minimum, every slope is zero. All slopes together are called the **gradient**. The method starts at the direct solution and goes downhill in small steps, called **iterations**. Each direction is chosen so that it does not undo the progress of earlier iterations. This is called the **conjugate gradient** method.
 
 **Edges stay sharp** because ``w_{jn}`` is small there. The edges are found in the two CT images before the decomposition, where they are easier to see than in the noisy maps. We use a smaller edge weight than the paper, because 0.1 blurred the small calcium rod at our value of ``\beta = 10,000``. 
 
 In our patient, the noise of the water fraction falls by 79%, from 0.0115 to 0.0024, and the averages do not change. In a physical phantom, Niu et al. report that the noise fell by 98% in one map and by 93% in the other, compared with the direct solution. The size of the gain depends on ``\beta``, the object, and the noise of the scan.
 
-The paper starts from the noise of the two maps, including the tilt of the cloud, and simplifies this form to the first part of Eq. (16). For two materials and two images with separate noise, both forms are the same equation.
+The paper starts from the noise of the two maps, including the tilt of the cloud, and simplifies this form to the data term of Eq. (16). For two materials and two images with separate noise, both forms are the same equation.
 """
 
 # ╔═╡ 7a4e1c52-93b6-4d0f-8e27-5c1b60d9f3a8
 md"""
 ### Both Ideas Together: The List and the Neighbors
 
-Mendonça's list handles many materials, and Niu's neighbors handle the noise. [Xue et al. (2017)](https://doi.org/10.1002/mp.12096), from the same group as Niu et al., combine triplets and neighbors. Each voxel still uses one triplet. Its fractions add up to 1, may lie slightly outside 0 to 1, and now also have to agree with those of the neighbors. Their list has no order: every triplet is tried, and the one with the smallest total is kept. We do the same with fractions between 0 and 1, and the ordered list of Section 5.5 gives the start. The result can still depend on this start, because each voxel uses only one triplet and is linked to its neighbors.
+Mendonça's list handles many materials, and Niu's neighbors handle the noise. [Xue et al. (2017)](https://doi.org/10.1002/mp.12096), from the same group as Niu et al., combine triplets and neighbors. Each voxel still uses one triplet. Its fractions add up to 1, may lie slightly outside 0 to 1, and now also have to agree with those of the neighbors. Their list has no order: every triplet is tried, and the one with the smallest cost is kept. We do the same with fractions between 0 and 1, and the ordered list of Section 5.5 gives the start. The result can still depend on this start, because each voxel uses only one triplet and is linked to its neighbors.
 
 **The input is different again.** Xue et al. work directly on kVp images, for example 80 and 140 kVp. We use the idea on the keV images, so that the result can be compared with Mendonça's list.
 
-One detail changes when the list uses keV images. The 80 and 140 kVp images come from separate photons, so their noise is separate. The 70 and 140 keV images are both made from the same two maps, so **their noise is linked**: in our patient, the correlation is ``\kappa = 0.74``. Mendonça et al. also measured linked noise in their 70 and 140 keV images. For each voxel, the misfit in Eq. (16) then becomes:
+One detail changes when the list uses keV images. The 80 and 140 kVp images come from separate photons, so their noise is separate. The 70 and 140 keV images are both made from the same two maps, so **their noise is linked**: in our patient, the correlation is ``\kappa = 0.74``. Mendonça et al. also measured linked noise in their 70 and 140 keV images. For each voxel, the data term of Eq. (16) then becomes:
 
 ```math
 \frac{d_1^2 - 2\kappa\, d_1 d_2 + d_2^2}{1 - \kappa^2}, \qquad d_k = \frac{\mu_k - \sum_m f_m\, \mu_{m,k}}{\sigma_k} \qquad \text{(Eq. 17)}
 ```
 
-Here ``d_k`` is the misfit of image ``k``, counted in units of its noise. With ``\kappa = 0``, this is the first part of Eq. (16). With a positive ``\kappa``, two misfits in the same direction are probably noise and count less, and two misfits in opposite directions count more. Animation 5.8 uses ``\beta = 30`` in place of 10,000. Maps of three materials have about ten times more noise than maps of two, so the squared differences between neighbors are about 100 times larger and need a smaller weight.
+Here ``d_k`` is the **residual** of image ``k``, the measured value minus the value from the maps, in units of its noise. With ``\kappa = 0``, this is the data term of Eq. (16). With a positive ``\kappa``, two residuals in the same direction are probably noise and count less, and two residuals in opposite directions count more. Animation 5.8 uses ``\beta = 30`` in place of 10,000. Maps of three materials have about ten times more noise than maps of two, so the squared differences between neighbors are about 100 times larger and need a smaller weight.
 
 ### Animation 5.8: The Whole Section in One Picture
 
@@ -799,7 +801,7 @@ The neighbors reduce the noise, but they do not change the averages in the rods.
 
 The disk makes every number easy to check. A real patient has more tissues, a larger body, and small structures. The same code is now applied to the chest of Animation 1.1. Each ray is solved, the two keV images are made, the list is used with the same three triplets, and the neighbors of Section 5.6 reduce the noise.
 
-Two corners change. Most of a chest is soft tissue, which is slightly denser than water, so soft tissue replaces the water corner. It also replaces the water in the diluted contrast. The scan uses four times as many photons as the disk, because a chest absorbs far more.
+Two corners change. Most of a chest is soft tissue, which is slightly denser than water, so soft tissue replaces the water corner. It also replaces the water in the diluted contrast. The scan uses four times as many photons as the disk, because a chest attenuates far more.
 
 ### Animation 5.9: From Two Images of a Chest to Four Maps
 """
@@ -810,9 +812,9 @@ md"""
 
 | | Section 4: Projection Domain | Section 5: Image Domain |
 | :--- | :--- | :--- |
-| **Order** | Solve each ray, then rebuild | Rebuild each scan, then solve each voxel |
+| **Order** | Solve each ray, then reconstruct | Reconstruct each scan, then solve each voxel |
 | **Unknown** | Path lengths ``A_{im}`` in cm | Volume fractions ``f_m`` |
-| **Equations** | Curved, with every energy (Eq. 3) | Straight, with one value per material and image (Eq. 11) |
+| **Equations** | Nonlinear, with every energy (Eq. 3) | Linear, with one value per material and image (Eq. 11) |
 | **Beam hardening** | Part of the model | With kVp images, part of it remains. With keV images, most of it is removed before |
 | **Two readings of the same ray** | Needed | Not needed for kVp images, needed for keV images that are made ray by ray |
 | **More materials than readings** | Difficult, because a ray crosses many tissues | Possible, because one voxel holds few materials |
@@ -837,35 +839,35 @@ The two are also partners: Mendonça's list solves voxels, but its keV images co
     - **Most steps added information.** The sum rule gave a third material, the list gave many materials, and the neighbors reduced the noise.
     - **Added information can also be wrong.** A material that is missing from the list, or a wrong order, gives a wrong answer that still agrees with the scan.
     - **kVp and keV images are not the same input.** keV images give each material one attenuation value, but they need both readings on the same ray.
-    - **Next:** kVp images left an error from beam hardening, and keV images left an error in the calcium. Section 6 keeps the curved equations of Section 4 and the maps and neighbors of this section, and solves everything in one step.
+    - **Next:** kVp images left an error from beam hardening, and keV images left an error in the calcium. Section 6 keeps the nonlinear equations of Section 4 and the maps and neighbors of this section, and solves everything in one step.
 """
 
 # ╔═╡ 97c6c540-aa65-4331-a1d5-341d7957017c
 md"""
 # 6. Joint (One-Step) Material Decomposition
 
-**Focus paper.** [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) find all material maps directly from the photon counts of all rays. The input is the raw data of two scans at 80 and 140 kVp. The calculation itself uses only the counts. Reconstructed images give the first guess (70 and 140 keV images in the paper, 80 and 140 kVp images here) and, in our version, the places of the edges.
+**Focus paper.** [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) find all material maps directly from the photon counts of all rays. The input is the raw data of two scans at 80 and 140 kVp. The calculation itself uses only the counts. Reconstructed images give the initial estimate (70 and 140 keV images in the paper, 80 and 140 kVp images here) and, in our version, the places of the edges.
 
 Sections 4 and 5 each solved one half of the problem and lost something at the step between the two halves:
 
 | | What It Keeps | What It Loses |
 | :--- | :--- | :--- |
-| **Section 4: rays first** | Every energy (Eq. 3) and the noise of the counts (Eq. 4) | It needs two readings of the same ray, and it cannot use facts about voxels |
-| **Section 5: voxels first** | Few materials per voxel, fractions that add up to 1, and neighbors | It uses one attenuation value per material and image, so an error from beam hardening remains |
+| **Section 4: projection domain** | Every energy (Eq. 3) and the noise of the counts (Eq. 4) | It needs two readings of the same ray, and it cannot use facts about voxels |
+| **Section 5: image domain** | Few materials per voxel, fractions that add up to 1, and neighbors | It uses one attenuation value per material and image, so an error from beam hardening remains |
 | **Section 6: one step** | All of the above | Time, because the whole scan is solved at once |
 
 **Example.** Our patient again, with all three rods. The scan is the difficult one of Section 4.6: two tubes, and the angles of the second scan lie halfway between those of the first, so **no ray is measured twice**. For this small offset, solving each ray would still give the same averages, but the errors at the edges would be larger. With larger offsets or movement, the problem grows. Each ray and reading uses 1.5 million photons, as before.
 
-## 6.1 The Idea: Guess, Predict, Compare, Correct
+## 6.1 The Idea: Estimate, Predict, Compare, Update
 
-Equation (3) goes from a patient to photon counts. It is easy to compute in this direction and hard to turn around. One-step methods never turn it around. They guess the patient, predict the scan, and improve the guess until the prediction agrees with the scan.
+Equation (3) goes from a patient to photon counts. It is easy to compute in this direction and hard to turn around. One-step methods never turn it around. They estimate the patient, predict the scan, and improve the estimate until the prediction agrees with the scan.
 
 ### Animation 6.1: The Loop
 """
 
 # ╔═╡ 3db3fe57-8f5c-4a84-8785-95b6262fe4bf
 md"""
-The mismatch is the counted minus the predicted number of photons, divided by the predicted number. The plot of the photons ends at 400,000, so the rays that miss the patient are not shown. In the picture of the patient, light blue is water. Every other voxel shows the material that is strongest relative to its full color: fat (0.60), contrast (0.35), or calcium (0.06). A rod with only 5% calcium is therefore dark brown. The fatty rod is still too pale after 40 rounds, because this run starts from plain water (Section 6.4).
+The mismatch, also called the residual, is the counted minus the predicted number of photons, divided by the predicted number. The plot of the photons ends at 400,000, so the rays that miss the patient are not shown. In the picture of the patient, light blue is water. Every other voxel shows the material that is strongest relative to its full color: fat (0.60), contrast (0.35), or calcium (0.06). A rod with only 5% calcium is therefore dark brown. The fatty rod is still too pale after 40 iterations, because this run starts from plain water (Section 6.4).
 
 The animation shows one angle at 80 kVp. The computer uses all 180 angles of both scans in the same way. **It does not matter that the two scans use different rays**, because each ray is compared only with its own prediction. The two scans meet in the voxels, not on the rays.
 
@@ -873,7 +875,7 @@ A small mismatch always remains, because photon counts are random (Eq. 4). Behin
 
 ## 6.2 The Equation (Eq. 18)
 
-All parts are known from earlier sections. The path length of Eq. (2) is a sum over voxels, ``A_{im} = \sum_j a_{ij} f_{m,j}``, where ``a_{ij}`` is the length of ray ``i`` in voxel ``j``. Here, the two scans use different rays, so each scan has its own lengths, and we leave out the index ``k`` of ``a_{ij}``. The expected photons ``\lambda_{ik}`` of Eq. (3) are therefore a function of the maps ``f``. The best maps make this total as small as possible:
+All parts are known from earlier sections. The path length of Eq. (2) is a sum over voxels, ``A_{im} = \sum_j a_{ij} f_{m,j}``, where ``a_{ij}`` is the length of ray ``i`` in voxel ``j``. Here, the two scans use different rays, so each scan has its own lengths, and we leave out the index ``k`` of ``a_{ij}``. The expected photons ``\lambda_{ik}`` of Eq. (3) are therefore a function of the maps ``f``. The best maps have the smallest cost, which again has a data term and a regularization:
 
 ```math
 \min_{f}\; \underbrace{\sum_i \sum_{k=1}^{K} \Big[\lambda_{ik}(f) - Y_{ik} \ln \lambda_{ik}(f)\Big]}_{\text{agree with the counted photons (Section 4)}} \; + \; \beta\, \underbrace{\sum_{j,\,n} \sum_m w_{jn} \left(f_{m,j} - f_{m,n}\right)^2}_{\text{agree with the neighbors (Section 5)}} \qquad \text{(Eq. 18)}
@@ -883,56 +885,56 @@ In every voxel, the fractions are at least 0, they add up to 1, and they belong 
 
 | Symbol | Meaning | From |
 | :---: | :--- | :--- |
-| ``f_{m,j}`` | Share of material ``m`` in voxel ``j``. This is the unknown | Eq. 1 |
+| ``f_{m,j}`` | Volume fraction of material ``m`` in voxel ``j``. This is the unknown | Eq. 1 |
 | ``a_{ij}`` | Centimeters of ray ``i`` inside voxel ``j``, known from the geometry of the scanner | Eq. 2 |
 | ``\lambda_{ik}(f)`` | Photons that the maps predict for ray ``i`` and scan ``k``, with every energy | Eq. 3 |
 | ``Y_{ik}`` | Photons that were counted | Eq. 4 |
-| First sum | The bracket of Eq. (9), now added up over all rays | Eq. 9 |
-| Second sum | The neighbors, with each pair ``j, n`` counted once | Eq. 16 |
+| First sum | The data term: the bracket of Eq. (9), now added up over all rays | Eq. 9 |
+| Second sum | The regularization: the neighbors, with each pair ``j, n`` counted once | Eq. 16 |
 | Triplets | At most three materials per voxel | Eq. 15 |
 
 !!! info "Math Reminder: Why the Bracket Is Lowest at the Counted Photons"
     The slope of ``\lambda - Y \ln \lambda`` with respect to ``\lambda`` is ``1 - Y/\lambda``. It is zero when ``\lambda = Y``. If too many photons are predicted, the slope is positive and the cost falls toward fewer photons. Seen as a function of the volume fractions, a ray with many photons gives a sharper minimum than a ray with few photons, so noisy rays count less.
 
-**How large is the problem?** Section 4 solved 2 unknowns per ray. Here, all voxels are linked, because each ray crosses many voxels and each voxel is crossed by many rays. An ordinary slice of 512 by 512 voxels with three materials per voxel has two free fractions per voxel, because the third one follows from the sum rule. That is more than 500,000 unknowns, so the computer has to walk to the minimum.
+**How large is the problem?** Section 4 solved 2 unknowns per ray. Here, all voxels are linked, because each ray crosses many voxels and each voxel is crossed by many rays. An ordinary slice of 512 by 512 voxels with three materials per voxel has two free fractions per voxel, because the third one follows from the sum rule. That is more than 500,000 unknowns, so the computer approaches the minimum in many iterations.
 
-## 6.3 Walking Downhill (Eqs. 19 and 20)
+## 6.3 Finding the Minimum With the Gradient (Eqs. 19 and 20)
 
-**Which way?** The slope of the first sum of Eq. (18) says how the cost changes when voxel ``j`` receives a little more of material ``m``. The chain rule gives:
+**Which way?** The slope of the first sum of Eq. (18) says how the cost changes when voxel ``j`` receives a little more of material ``m``. All slopes together are the gradient. The chain rule gives:
 
 ```math
 \text{slope}_{m,j} = \sum_i \sum_{k=1}^{K} \underbrace{a_{ij}}_{\text{cm in this voxel}}\; \underbrace{\bar{\mu}_{m,ik}}_{\text{attenuation of } m}\; \underbrace{\big(Y_{ik} - \lambda_{ik}\big)}_{\text{mismatch in photons}} \qquad \text{(Eq. 19)}
 ```
 
-Here, ``\bar{\mu}_{m,ik}`` is the attenuation of material ``m``, averaged over the photons that the current guess lets through. The three factors are the three links of the chain: the slope of the path length with respect to ``f_{m,j}`` is ``a_{ij}``, the slope of the expected count with respect to the path length is ``-\bar{\mu}_{m,ik}\,\lambda_{ik}``, and the slope of the cost with respect to the count is ``1 - Y_{ik}/\lambda_{ik}``. Multiplied together, the last two factors are ``\bar{\mu}_{m,ik}\,(Y_{ik} - \lambda_{ik})``, the attenuation times the mismatch in photons. The neighbors in Eq. (18) add their own slope. This is step 4 of Animation 6.1 as a formula: every ray sends its mismatch back to the voxels that it crossed. If fewer photons were counted than predicted, the slope is negative, and the cost falls when the voxel attenuates more. Each slope tells how the cost changes when one fraction changes and the others stay the same. The rule that the fractions add up to 1 enters in the next step, when the fractions of one triplet change together.
+Here, ``\bar{\mu}_{m,ik}`` is the attenuation of material ``m``, averaged over the photons that the current estimate transmits. The three factors are the three links of the chain: the slope of the path length with respect to ``f_{m,j}`` is ``a_{ij}``, the slope of the expected count with respect to the path length is ``-\bar{\mu}_{m,ik}\,\lambda_{ik}``, and the slope of the cost with respect to the count is ``1 - Y_{ik}/\lambda_{ik}``. Multiplied together, the last two factors are ``\bar{\mu}_{m,ik}\,(Y_{ik} - \lambda_{ik})``, the attenuation times the mismatch in photons. The neighbors in Eq. (18) add their own slope. This is step 4 of Animation 6.1 as a formula: every ray sends its mismatch back to the voxels that it crossed. If fewer photons were counted than predicted, the slope is negative, and the cost falls when the voxel attenuates more. Each slope tells how the cost changes when one fraction changes and the others stay the same. The rule that the fractions add up to 1 enters in the next step, when the fractions of one triplet change together.
 
-**How far?** Near the current guess, the cost is replaced by a bowl. A bowl is a parabola, and its lowest point needs only one division:
+**How far?** Near the current estimate, the cost is replaced by a parabola, which is called a **quadratic surrogate**. The minimum of a parabola needs only one division:
 
 ```math
-f^{\text{new}} = f - \frac{\text{slope at } f}{\text{curvature of the bowl}} \qquad \text{(Eq. 20)}
+f^{\text{new}} = f - \frac{\text{slope at } f}{\text{curvature of the parabola}} \qquad \text{(Eq. 20)}
 ```
 
-The curvature is the second derivative of the parabola. A larger curvature means a narrower bowl and a shorter step.
+The curvature is the second derivative of the parabola. A larger curvature means a narrower parabola and a shorter step.
 
-### Animation 6.2: Downhill With Bowls
+### Animation 6.2: Downhill With Parabolas
 
 The cost in Animation 6.2 is one term of Eq. (18), for the central ray of Section 4 at 80 kVp and without neighbors. It has one unknown: 10 cm of water is known, and the calcium is not.
 """
 
 # ╔═╡ 3d583690-33a0-4711-b36e-ed1122ebe9f5
 md"""
-!!! info "Math Reminder: Why a Bowl Above the Curve Is Safe"
-    The bowl touches the curve at the current guess. At the lowest point of the bowl, the bowl is lower than before. For amounts of 0 or more, the curve lies below the bowl, so the curve is lower than before, too. The cost can therefore never rise. The method is called **optimization transfer**, because the difficult curve is exchanged for an easy one in every round.
+!!! info "Math Reminder: Why a Parabola Above the Curve Is Safe"
+    The parabola touches the curve at the current estimate. At its minimum, the parabola is lower than before. For amounts of 0 or more, the curve lies below the parabola, so the curve is lower than before, too. The cost can therefore never rise. The method is called **optimization transfer**, because the minimization of the difficult curve is transferred to an easy one in every iteration.
 
-In the patient, the cost links all voxels on the same ray. In every round, this cost is replaced by a sum of separate bowls, one for each voxel, which are narrow enough that their sum still lies above the cost. All voxels can then be updated at the same time, and only the materials inside one voxel stay linked. The fractions of a triplet must stay at least 0 and add up to 1, so the lowest allowed point of its bowl takes a small calculation in place of the one division of Eq. (20). This has a useful consequence for the list: **every triplet is tried in every voxel, and the one whose bowl has the lowest bottom is kept.** Mendonça's list needed an order (Section 5.5). This list does not.
+In the patient, the cost links all voxels on the same ray. In every iteration, this cost is replaced by a sum of separate parabolas, one for each voxel, which are narrow enough that their sum still lies above the cost. All voxels can then be updated at the same time, and only the materials inside one voxel stay linked. The fractions of a triplet must stay at least 0 and add up to 1, so the lowest allowed point of its parabola takes a small calculation in place of the one division of Eq. (20). This has a useful consequence for the list: **every triplet is tried in every voxel, and the one whose parabola has the lowest minimum is kept.** Mendonça's list needed an order (Section 5.5). This list does not.
 
-Long and Fessler use bowls that always lie above the curve. They also divide the angles into groups and update the maps after each group, which is faster, but the cost can then rise in a round. We use 12 groups, a bowl with the curvature of the cost at the current guess, which can fall below the curve, and a part of the last step on top of the next one. All three save time but can also let the cost rise. The cost of our patient still fell in every round.
+Long and Fessler use parabolas that always lie above the curve. They also divide the angles into groups, called **ordered subsets**, and update the maps after each group, which is faster, but the cost can then rise in an iteration. We use 12 groups, a parabola with the curvature of the cost at the current estimate, which can fall below the curve, and a part of the last step on top of the next one, which is called **momentum**. All three save time but can also let the cost rise. The cost of our patient still fell in every iteration.
 
 ## 6.4 The Result, and Why the Start Matters
 
-A bowl leads downhill, but only into the nearest valley. Equation (18) can have more than one valley, because Eq. (3) is curved and because each voxel has to choose a triplet. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) point out that most one-step methods with the full spectrum share this risk. Long and Fessler therefore start from a good guess: the maps of Mendonça's method (Section 5.5), made less noisy with a small filter.
+A parabola leads downhill, but only to the nearest minimum. Equation (18) can have more than one **local minimum**, because Eq. (3) is nonlinear and because each voxel has to choose a triplet. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) point out that most one-step methods with the full spectrum share this risk. Long and Fessler therefore start from a good initial estimate: the maps of Mendonça's method (Section 5.5), made less noisy with a small filter.
 
-We do the same with one difference. Their first guess comes from keV images, which need both readings on the same ray. Our two scans share no ray, so we use the list on the **80 and 140 kVp images**, smoothed with a median filter. Negative fractions of this list are then set to 0, such as the contrast fraction of -0.02 in the calcium rod (Section 5.4). For comparison, a second run starts from plain water.
+We do the same with one difference. Their initial estimate comes from keV images, which need both readings on the same ray. Our two scans share no ray, so we use the list on the **80 and 140 kVp images**, smoothed with a median filter. Negative fractions of this list are then set to 0, such as the contrast fraction of -0.02 in the calcium rod (Section 5.4). For comparison, a second run starts from plain water.
 
 ### Animation 6.3: Two Starts for the Same Scan
 """
@@ -943,18 +945,18 @@ md"""
 
 | | Section 4: Projection Domain | Section 5: Image Domain | Section 6: One Step |
 | :--- | :--- | :--- | :--- |
-| **Order** | Solve rays, then rebuild | Rebuild, then solve voxels | Solve and rebuild together |
+| **Order** | Solve rays, then reconstruct | Reconstruct, then solve voxels | Solve and reconstruct together |
 | **Input** | Raw counts | kVp or keV images | Raw data, usually the counts |
 | **Every energy in the model** | Yes | No | Yes in most methods |
 | **Same ray for all readings** | Needed | Needed only for keV images that are made ray by ray | Not needed |
 | **Facts about voxels (sum, triplets, neighbors)** | Cannot be used | Can be used | Can be used |
 | **Noise of the counts in the model** | Yes, ray by ray | Only through the noise of the images | Yes |
-| **Time** | Short, each ray alone | Shortest | Long, every round uses all rays |
+| **Time** | Short, each ray alone | Shortest | Long, every iteration uses all rays |
 | **Result depends on the start** | Usually not | With triplets and neighbors, it can | Yes |
 
-**What one step costs.** Every round needs one projection (step 2 of Animation 6.1) and one backprojection (step 4) per material, for each scan if the scans use different rays. The methods also need many rounds. [Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2) gave five one-step methods the same simulated scan with three materials and five energy bins, and started all of them from empty maps. They counted the rounds until the average of every material was within 10% of the true value:
+**What one step costs.** Every iteration needs one projection (step 2 of Animation 6.1) and one backprojection (step 4) per material, for each scan if the scans use different rays. The methods also need many iterations. [Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2) gave five one-step methods the same simulated scan with three materials and five energy bins, and started all of them from empty maps. They counted the iterations until the average of every material was within 10% of the true value:
 
-| Method | Rounds |
+| Method | Iterations |
 | :--- | ---: |
 | Mechlem et al. (2018) | 10 |
 | Long and Fessler (2014) | 280 |
@@ -962,13 +964,13 @@ md"""
 | Cai et al. (2013) | 430 |
 | Barber et al. (2016) | 8,300 |
 
-The time per round also differs, from 0.5 to 5 seconds, so the rounds alone do not give the total time. The first and the third method use nearly the same bowls in this comparison. The fast one adds only groups of angles and a part of the last step, the same two shortcuts as in Section 6.3. The table is about speed. Mory et al. could not say which method gives the best maps, and they note that a later version of the last method is about ten times faster.
+The time per iteration also differs, from 0.5 to 5 seconds, so the iterations alone do not give the total time. The first and the third method use nearly the same parabolas in this comparison. The fast one adds only ordered subsets and momentum, the same two changes as in Section 6.3. The table is about speed. Mory et al. could not say which method gives the best maps, and they note that a later version of the last method is about ten times faster.
 
-**Why every energy belongs in the model.** [Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783) already solved both halves together, but for two beams with a single energy each (60 and 100 keV). For one energy, the logarithm of the counts is a straight line in ``f``, as in Eq. (11). A real tube sends many energies. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) tried the straight-line method on simulated scans at 70 and 150 kVp, and the fractions of a bone-like material and of aluminum were more than 30% wrong. With every energy in the model, the reported separation errors were below 3%. This is the beam hardening of Section 5 again.
+**Why every energy belongs in the model.** [Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783) already solved both halves together, but for two beams with a single energy each (60 and 100 keV). For one energy, the logarithm of the counts is a straight line in ``f``, as in Eq. (11). A real tube sends many energies. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) tried the linear method on simulated scans at 70 and 150 kVp, and the fractions of a bone-like material and of aluminum were more than 30% wrong. With every energy in the model, the reported separation errors were below 3%. This is the beam hardening of Section 5 again.
 
 **The spectrum must be right, too.** In measured scans, the errors of Cai et al. stayed below 5% for materials between water and bone and were about 10% for the others, mostly because the assumed spectrum was not exact. [Mechlem et al. (2018)](https://doi.org/10.1109/tmi.2017.2726687) avoid this problem. They scan plastic blocks of known thickness and fit a few energies for each detector cell, so that Eq. (3) gives the measured counts. Scatter still has to be small or removed, and ``\beta`` has to be chosen as well.
 
-**What one step can win at low dose.** When a ray has few photons, solving this ray alone gives a path length that is wrong on average, not only noisy. Averaging voxels does not remove this error. In a simulated low-dose scan of Mechlem et al., bone with a density of 800 mg/mL came out 59 mg/mL too high when the rays were solved first, and less than 1 mg/mL wrong in one step.
+**What one step can win at low dose.** When a ray has few photons, solving this ray alone gives a path length with a bias, an error of the average, and not only noise. Averaging voxels does not remove this error. In a simulated low-dose scan of Mechlem et al., bone with a density of 800 mg/mL came out 59 mg/mL too high when the rays were solved first, and less than 1 mg/mL wrong in one step.
 
 **When is it worth it?** One step is most useful when the simpler ways reach their limits: the readings do not share rays, the dose is low, or a small structure needs accurate values. When both readings share every ray and the noise is low, Section 4 already includes every energy and is much faster.
 
@@ -976,26 +978,26 @@ The time per round also differs, from 0.5 to 5 seconds, so the rounds alone do n
 
 | Paper | What It Adds, in Our Symbols |
 | :--- | :--- |
-| **[Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284)**, focus paper | Finds ``f_m`` from the raw counts of two kVp scans, with triplets, neighbors, and bowls (Eqs. 18 to 20). The neighbor term keeps edges by itself, and each material has its own ``\beta`` |
-| **[Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783)** | Solves soft tissue and bone in one step from the logarithm of the data, for two single-energy beams. Uses squared misfits, a neighbor term, and densities that cannot be negative |
+| **[Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284)**, focus paper | Finds ``f_m`` from the raw counts of two kVp scans, with triplets, neighbors, and quadratic surrogates (Eqs. 18 to 20). The neighbor term keeps edges by itself, and each material has its own ``\beta`` |
+| **[Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783)** | Solves soft tissue and bone in one step from the logarithm of the data, for two single-energy beams. Uses squared residuals, a neighbor term, and densities that cannot be negative |
 | **[Cai et al. (2013)](https://doi.org/10.1118/1.4820478)** | Finds the fractions of water and bone with every energy in the model. The data are ``Y_{ik}`` divided by the reading without a patient, and no logarithm is taken |
 | **[Barber et al. (2016)](https://doi.org/10.1088/0031-9155/61/10/3784)** | Works with energy windows of a photon-counting detector. A limit on the total variation of each map, the sum of all jumps between neighboring voxels, replaces ``\beta``. The windows do not have to share rays |
-| **[Mechlem et al. (2018)](https://doi.org/10.1109/tmi.2017.2726687)** | Replaces the spectrum in Eq. (3) by a few energies per detector cell, fitted to scans of plastic blocks, and speeds up the bowls. Shown for two materials, in a simulation and in a scanned knee |
+| **[Mechlem et al. (2018)](https://doi.org/10.1109/tmi.2017.2726687)** | Replaces the spectrum in Eq. (3) by a few energies per detector cell, fitted to scans of plastic blocks, and speeds up the iterations. Shown for two materials, in a simulation and in a scanned knee |
 | **[Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2)** | Compares the speed and the memory of five one-step methods on one small simulated slice |
 
 !!! tip "Section 6 Checkpoint"
-    - **Guess, predict, compare, correct.** Equation (3) is only used in its easy direction.
+    - **Estimate, predict, compare, update.** Equation (3) is only used in its easy direction.
     - **One equation joins the earlier sections.** The counts come from Section 4, and the sum rule, the triplets, and the neighbors come from Section 5.
     - **The two scans meet in the voxels.** They do not have to share rays, so dual-source and split-filter scanners can use every energy, too.
     - **The answer depends on the model, the start, and ``\beta``.** Lower noise alone does not show that a map is correct.
-    - **Next:** the walk takes many rounds, and ``\beta`` and the list have to be chosen by hand. Section 7 asks which of these parts a computer can learn from examples.
+    - **Next:** the calculation takes many iterations, and ``\beta`` and the list have to be chosen by hand. Section 7 asks which of these parts a computer can learn from examples.
 """
 
 # ╔═╡ e842e42b-044a-4e8c-bb1b-1f89fab58969
 md"""
 # 7. Learning-Based Multi-Energy Material Decomposition
 
-Sections 4 to 6 wrote down the rule that turns counts into maps. This section **learns** a rule, from examples or from the scan itself. In most methods, a computer model called a neural network sees many scans with known answers, and its numbers are changed until its answers are close to the known ones.
+Sections 4 to 6 wrote down the rule that turns counts into maps. This section **learns** a rule, from examples or from the scan itself. In most methods, a computer model called a neural network sees many scans with known answers, and its parameters are changed until its answers are close to the known ones.
 
 A network can replace a step in each of the three routes of Section 3, so this section has one focus paper per route:
 
@@ -1009,16 +1011,16 @@ A network can replace a step in each of the three routes of Section 3, so this s
 
 ## 7.1 What a Network Is
 
-A network is less mysterious than its name. It uses only two operations: it **adds** numbers with different weights, and it **bends** the result. A straight line with one bend looks like a hinge, and a few hinges added together can follow a curve.
+A network is less mysterious than its name. It uses only two operations: it **adds** numbers with different weights, and it **bends** the result. A straight line with one bend looks like a hinge. It is called a **rectified linear unit (ReLU)**, and a few ReLUs added together can follow a curve.
 
-### Animation 7.1: Three Hinges Learn a Curve
+### Animation 7.1: Three ReLUs Learn a Curve
 
-This is one ray of Section 4. The water is known to be 10 cm, and the network has to find the calcium from the log-attenuation ``p`` at 80 kVp (Eq. 7). It learns from six plates of known thickness, like the calibration of Section 4.2.
+This is one ray of Section 4. The water is known to be 10 cm, and the network has to find the calcium from the log-attenuation ``p`` at 80 kVp (Eq. 7). It learns from six plates of known thickness, as in the calibration of Section 4.2.
 """
 
 # ╔═╡ 61c8975e-8fba-4a5a-91ed-d813233d6d9b
 md"""
-**The network as an equation (Eq. 21).** One layer of hinges is
+**The network as an equation (Eq. 21).** One layer of ReLUs is
 
 ```math
 \mathbf{h} = \max\big(\mathbf{W}\mathbf{x} + \mathbf{b},\; 0\big) \qquad \text{(Eq. 21)}
@@ -1027,30 +1029,30 @@ md"""
 | Symbol | Meaning | In the Animation |
 | :---: | :--- | :--- |
 | ``\mathbf{x}`` | The input | One number, the log-attenuation ``p`` of the ray |
-| ``\mathbf{W}``, ``\mathbf{b}`` | Weights and shifts. These numbers are learned | They set the slope of each hinge and the place of its bend |
-| ``\max(\cdot, 0)`` | The bend: negative values become 0 | Each hinge is flat on one side |
-| ``\mathbf{h}`` | The output of the layer | Three hinges |
+| ``\mathbf{W}``, ``\mathbf{b}`` | Weights and **biases**. These **parameters** are learned. This bias is a shift of the bend and not an error | They set the slope of each ReLU and the place of its bend |
+| ``\max(\cdot, 0)`` | The bend: negative values become 0 | Each ReLU is flat on one side |
+| ``\mathbf{h}`` | The output of the layer | Three ReLUs |
 
-The last layer multiplies each hinge by one more learned weight, which can be negative, and adds the results and one constant. For the network of the animation, hinge ``n`` is ``h_n = \max(w_n\,p + b_n,\, 0)``, and the answer is ``\hat{A}_{\mathrm{Ca}} = v_1 h_1 + v_2 h_2 + v_3 h_3 + c``. Three hinges therefore have 3 weights, 3 shifts, 3 output weights, and 1 constant: ten numbers. A larger network repeats Eq. (21) with more hinges and feeds the output of one layer into the next one.
+The last layer multiplies each ReLU by one more learned weight, which can be negative, and adds the results and one constant. For the network of the animation, ReLU ``n`` is ``h_n = \max(w_n\,p + b_n,\, 0)``, and the answer is ``\hat{A}_{\mathrm{Ca}} = v_1 h_1 + v_2 h_2 + v_3 h_3 + c``. Three ReLUs therefore have 3 weights, 3 biases, 3 output weights, and 1 constant: ten parameters. A larger network repeats Eq. (21) with more ReLUs and feeds the output of one layer into the next one.
 
-**Training (Eq. 22).** All learned numbers together are called ``\theta``. Training looks for the ``\theta`` with the smallest total error over all examples ``e``:
+**Training (Eq. 22).** All parameters together are called ``\theta``. Training looks for the ``\theta`` with the smallest **loss**, the total squared error over all examples ``e``:
 
 ```math
 \min_{\theta}\; \sum_{e}\, \sum_{m} \Big(\underbrace{\hat f_{m,e}(\theta)}_{\text{answer of the network}} - \underbrace{f_{m,e}}_{\text{known answer}}\Big)^2 \qquad \text{(Eq. 22)}
 ```
 
-!!! info "Math Reminder: The Same Walk Downhill"
-    Section 6.3 changed the maps ``f`` until the cost was small. Training changes the numbers ``\theta`` in the same way: the chain rule gives the slope, and each step goes a little downhill. After the training, ``\theta`` stays fixed. A new scan then needs only Eq. (21), which is fast. For a network that solves rays, the answers are path lengths ``A`` in place of the fractions ``f``.
+!!! info "Math Reminder: The Same Way Downhill"
+    Section 6.3 changed the maps ``f`` until the cost was small. Training changes the parameters ``\theta`` in the same way: the chain rule gives the gradient (**backpropagation**), and each step goes a little downhill (**gradient descent**). After the training, ``\theta`` stays fixed. A new scan then needs only Eq. (21), which is fast. For a network that solves rays, the answers are path lengths ``A`` in place of the fractions ``f``.
 
-**Two things to remember.** Equation (22) contains no attenuation, no spectrum, and no photons. The physics enters only through the examples. And beyond the last known plate, nothing tells the network how to go on. No hinge bends there, so their sum simply continues in a straight line. In the animation, each hinge is drawn after the multiplication by its output weight, so it can also point down.
+**Two things to remember.** Equation (22) contains no attenuation, no spectrum, and no photons. The physics enters only through the examples. And beyond the last calibration plate, nothing tells the network how to go on. No ReLU bends there, so their sum simply continues in a straight line. In the animation, each ReLU is drawn after the multiplication by its output weight, so it can also point down.
 
 ## 7.2 Rays: Counts In, Path Lengths Out
 
-[Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946) use a network for step 1 of the projection domain (Section 4). Their photon-counting detector sorts the photons into four energy bins. The logarithms of the four counts go in, and the path lengths of acrylic, aluminum, and gadolinium come out. One layer with 100 hinges is enough.
+[Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946) use a network for step 1 of the projection domain (Section 4). Their photon-counting detector sorts the photons into four energy bins. The logarithms of the four counts go in, and the path lengths of acrylic, aluminum, and gadolinium come out. One layer with 100 ReLUs is enough.
 
 Their main difficulty is a practical one. The scanner measured 50 combinations of plates, which is little for a network. The authors therefore first trained with 8,000 simulated combinations, or with the measurements of all detector cells together, and then continued the training with the measurements of each cell. This is called **transfer learning**.
 
-**Is a network better than a formula?** We compared a small network (two layers of 32 hinges, 1,218 learned numbers) with the calibration formula of Section 4 (Eq. 8, 6 numbers per material) for our two readings without noise:
+**Is a network better than a formula?** We compared a small network (two layers of 32 ReLUs, 1,218 parameters) with the calibration formula of Section 4 (Eq. 8, 6 coefficients per material) for our two readings without noise:
 """
 
 # ╔═╡ b8214576-37de-4780-85f0-339b0e23dea9
@@ -1064,7 +1066,7 @@ A network for images has an advantage that a single ray does not have: it sees t
 
 # ╔═╡ 6430fd29-b430-4948-9db5-6ef82b4c955f
 md"""
-**The focus paper.** [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) built a much larger network of this kind, the Butterfly network. Two paths, one for the 80 kVp and one for the 140 kVp image, exchange information in the middle, in the same way as both images enter both formulas of Eq. (12). The network has 304,384 numbers. The known answers were 130 pairs of bone and tissue maps of heads from a clinical program, corrected by radiologists. The CT images for the training were simulated from these maps. In the tissue maps of three pairs of clinical head images, the noise in soft tissue was 91% to 94% lower than after solving each voxel alone and 80% to 87% lower than with an iterative method.
+**The focus paper.** [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) built a much larger network of this kind, the Butterfly network. Two paths, one for the 80 kVp and one for the 140 kVp image, exchange information in the middle, in the same way as both images enter both formulas of Eq. (12). The network has 304,384 parameters. The known answers were 130 pairs of bone and tissue maps of heads from a clinical program, corrected by radiologists. The CT images for the training were simulated from these maps. In the tissue maps of three pairs of clinical head images, the noise in soft tissue was 91% to 94% lower than after solving each voxel alone and 80% to 87% lower than with an iterative method.
 
 [Gong et al. (2020)](https://doi.org/10.1002/mp.14523) trained with phantoms in place of patients, so the answers were known exactly. They also added inserts with random shapes and real scanner noise. This teaches the network that shape says nothing about material. In a larger phantom, the average iodine error was 0.66 mg/mL, compared with 1.57 mg/mL for a direct solution.
 
@@ -1102,9 +1104,9 @@ The learned maps ``f^{\text{learned}}`` then replace the neighbors in the cost o
 md"""
 Each part does what it is good at. The network removes noise, but it cannot remove an error that both halves share, such as the low contrast from beam hardening (0.25 in place of 0.30). The photon counts know nothing about smooth maps, but they contain the full spectrum. Together, the noise is low and the contrast rises to 0.29. In this simple patient, the neighbor rule of Section 6 is at least as accurate, because its assumption of flat regions is true here. The learned images lower the fat from 0.49 in each half to 0.44 (true 0.50). The counts cannot correct this, because fat changes the photons too little.
 
-**What we simplified.** Fang et al. use one attenuation value per energy bin in place of the full spectrum, which does not correct beam hardening. They apply the network to the material maps and train it further in every round, so the learned maps also move toward the counted photons. Our network works on the 80 and 140 kVp images and is trained once, so its maps stay fixed. In their study, the counts prevented too much smoothing, and the network removed noise. In their comparison with total variation, a neighbor term that favors flat regions, the learned rule gave a smaller average error in the simulation. In the measured scans, the true values were unknown, and the learned rule stayed closer to the average of a direct solution. Total variation gave less noise for iodine and, in the photon-counting scan, slightly less for soft tissue. They also limit the size of the network, because a large network starts to copy the noise. Training with two halves helps here: the noise of one half does not repeat in the other half, so it is hard to copy.
+**What we simplified.** Fang et al. use one attenuation value per energy bin in place of the full spectrum, which does not correct beam hardening. They apply the network to the material maps and train it further in every iteration, so the learned maps also move toward the counted photons. Our network works on the 80 and 140 kVp images and is trained once, so its maps stay fixed. In their study, the counts prevented too much smoothing, and the network removed noise. In their comparison with total variation, a neighbor term that favors flat regions, the learned rule gave a smaller average error in the simulation. In the measured scans, the true values were unknown, and the learned rule stayed closer to the average of a direct solution. Total variation gave less noise for iodine and, in the photon-counting scan, slightly less for soft tissue. They also limit the size of the network, because a large network starts to copy the noise. Training with two halves helps here: the noise of one half does not repeat in the other half, so it is hard to copy.
 
-**The loop can also be trained as a whole.** [Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700) first train a network that goes directly from the scan to the maps. They then place this network inside every round of a one-step method and train all rounds together, so that the final maps are close to known maps. In simulated breast scans at 50 and 80 kVp, 8 trained rounds took 0.8 seconds per image, and 100 rounds with total variation took 9 seconds. The first network alone had an average error of 0.0216. The 100 rounds started from its maps and reached 0.0213. The 8 rounds started their training from the same network and reached 0.0209, so the differences were small. The price is that known maps are needed again. [Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb) trained four rounds with clinical scans at 90 and 140 kVp. In one new patient, the average error of the 60 keV image was 1.9% compared with the complete calculation, and the computing time was about 100 times shorter.
+**The loop can also be trained as a whole.** [Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700) first train a network that goes directly from the scan to the maps. They then place this network inside every iteration of a one-step method and train all iterations together, so that the final maps are close to known maps. In simulated breast scans at 50 and 80 kVp, 8 trained iterations took 0.8 seconds per image, and 100 iterations with total variation took 9 seconds. The first network alone had an average error of 0.0216. The 100 iterations started from its maps and reached 0.0213. The 8 iterations started their training from the same network and reached 0.0209, so the differences were small. The price is that known maps are needed again. [Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb) trained four iterations with clinical scans at 90 and 140 kVp. In one new patient, the average error of the 60 keV image was 1.9% compared with the complete calculation, and the computing time was about 100 times shorter.
 
 **A network can also learn what maps look like.** [Jiang et al. (2025)](https://doi.org/10.1109/TBME.2025.3543747) trained a diffusion model, which turns random noise into realistic water and calcium maps step by step. The scanner is not part of the training. During the calculation, each step is followed by a correction with the counted photons, so one network can be used for several scanners.
 
@@ -1124,8 +1126,8 @@ md"""
 | **Where the physics is** | In the equations | In the training examples | In the photon counts of Eq. (23) |
 | **What must be known before** | Spectrum, attenuation, list of materials | Many scans with known maps | Spectrum and attenuation, and a list if there are more materials than readings. Known maps, unless the network learns from the scan itself |
 | **Noise** | Neighbor rule written by hand | Learned, often very low | Learned from the same scan or from known maps |
-| **Time for a new scan** | Short to long | Short | Long, shorter when a few rounds are trained together |
-| **New scanner setting** | New spectrum or calibration | New training | New spectrum, and new training if the rounds were trained together |
+| **Time for a new scan** | Short to long | Short | Long, shorter when a few iterations are trained together |
+| **New scanner setting** | New spectrum or calibration | New training | New spectrum, and new training if the iterations were trained together |
 | **Material that is missing from the list or the examples** | Wrong map | Wrong map | Wrong map |
 | **Check with Eq. (3)** | Built into Section 6 | Has to be added | Built in |
 
@@ -1140,13 +1142,13 @@ The low noise of a learned map is useful, and it is also the reason to be carefu
 | **[Gong et al. (2020)](https://doi.org/10.1002/mp.14523)** | Photon-counting images to several maps, trained with phantoms and random shapes with real noise. Tested in a larger phantom and in one pig |
 | **[Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd)**, focus paper for one step | Learns the neighbor rule from two halves of one scan, inside the loop of Section 6. Needs no training patients |
 | **[Su et al. (2022)](https://doi.org/10.1002/mp.15413)** | One network from the raw data to the maps: a part for rays, a fixed reconstruction, and a part for images. Trained with simulated scans of photographs for water and bone, and of rods for water and iodine. In measured solutions, the iodine errors were below 4%, and 8 to 18% with a similar network for images alone. An image-domain method without a network was similarly accurate at higher concentrations, but it had first measured the attenuation of iodine in the same phantom |
-| **[Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700)** | A network inside each of 8 one-step rounds, trained as a whole with 800 simulated breasts. Tested only in simulations |
-| **[Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb)** | Four one-step rounds, trained with clinical scans of five patients and one phantom |
+| **[Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700)** | A network inside each of 8 one-step iterations, trained as a whole with 800 simulated breasts. Tested only in simulations |
+| **[Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb)** | Four one-step iterations, trained with clinical scans of five patients and one phantom |
 | **[Jiang et al. (2025)](https://doi.org/10.1109/TBME.2025.3543747)** | A diffusion model of material maps, corrected by the photon counts in every step |
 | **[Bousse et al. (2024)](https://doi.org/10.1109/trpms.2023.3314131)** | A review of learning methods for spectral CT |
 
 !!! tip "Checkpoint"
-    A network adds and bends numbers (Eq. 21), and training makes its answers close to known answers (Eq. 22). It removes noise well and works fast. It can only be right about things that are in its examples, and a wrong map can look perfect. Inside one step (Eq. 23), the photon counts keep watching the network. **Next:** What is left when the scanner measures only one energy?
+    A network adds weighted inputs and applies ReLUs (Eq. 21), and training makes its answers close to known answers (Eq. 22). It removes noise well and works fast. It can only be right about things that are in its examples, and a wrong map can look perfect. Inside one step (Eq. 23), the photon counts keep watching the network. **Next:** What is left when the scanner measures only one energy?
 """
 
 # ╔═╡ 4dee72dd-96f8-45bd-98c9-40287053c6dc
@@ -1159,8 +1161,8 @@ Many CT scans are still made with one tube voltage, also on scanners that can me
 
 | Family | What Takes the Place of the Second Reading | Published Example | Here |
 | :--- | :--- | :--- | :--- |
-| **Rays first** (Section 4) | The known thickness of the patient | [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96) | 8.1 |
-| **Voxels first** (Section 5) | The sum rule, few materials per voxel, and neighbors | [Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503), [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | 8.1 and 8.2 |
+| **Projection domain** (Section 4) | The known thickness of the patient | [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96) | 8.1 |
+| **Image domain** (Section 5) | The sum rule, few materials per voxel, and neighbors | [Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503), [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | 8.1 and 8.2 |
 | **One step** (Section 6) | Materials that follow from the density, regions with known materials, or the change of the spectrum in the patient | [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314), [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789), [Wu et al. (2026)](https://doi.org/10.48550/arXiv.2505.08123) | 8.3 |
 | **Learning-based** (Section 7) | Training scans with two or more energies | [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128), [Li et al. (2023)](https://doi.org/10.1002/mp.16352), [Liu et al. (2025)](https://doi.org/10.3390/s25195960) | 8.4 |
 
@@ -1172,13 +1174,13 @@ This is not special to one energy. Sections 5 to 7 used the same kinds of inform
 
 **One ray.** We go back to the central ray of Section 4.1, before the contrast injection. It is 10.15 cm long in the patient. If this length is known, for example from the outline of the patient, then ``A_{\mathrm{w}} + A_{\mathrm{Ca}} = 10.15`` cm. This is a second line, like that of a second reading, and it gives 0.15 cm of calcium, the true value. The answer is as good as the added information. A length that is 1 mm too large gives 0.136 cm, and a central ray through the iodine rod in place of the calcium rod gives 0.25 cm of calcium, because the two materials have to be known, too. [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96) solved every ray of simulated phantoms in this way, with the lengths taken from the outline in the CT image.
 
-**One voxel.** Each voxel now has one CT number. The straight mixing model of Section 5 (Eq. 11) still holds for the attenuation. When the fractions add up to 1, the CT number of a mixture is therefore the sum of the CT numbers of its materials, each multiplied by its fraction. If a voxel contains only two materials ``a`` and ``b``, and the fractions add up to 1, its CT number lies on the line between them. The place on the line is the fraction:
+**One voxel.** Each voxel now has one CT number. The linear mixing model of Section 5 (Eq. 11) still holds for the attenuation. When the fractions add up to 1, the CT number of a mixture is therefore the sum of the CT numbers of its materials, each multiplied by its fraction. If a voxel contains only two materials ``a`` and ``b``, and the fractions add up to 1, its CT number lies on the line between them. The place on the line is the fraction:
 
 ```math
 f_b = \frac{\mu - \mu_a}{\mu_b - \mu_a}, \qquad f_a = 1 - f_b \qquad \text{(Eq. 24)}
 ```
 
-Here, ``\mu`` is the attenuation of the voxel, and ``\mu_a`` and ``\mu_b`` are those of the two pure materials. CT numbers can be used in place of ``\mu``, because they lie on the same straight scale. This is the **lever rule**. A voxel halfway between water and pure contrast is half contrast.
+Here, ``\mu`` is the attenuation of the voxel, and ``\mu_a`` and ``\mu_b`` are those of the two pure materials. CT numbers can be used in place of ``\mu``, because the two scales have a linear relation. This is the **lever rule**. A voxel halfway between water and pure contrast is half contrast.
 
 ### Animation 8.1: Two Answers for One Number
 """
@@ -1191,17 +1193,17 @@ The lever rule needs to know **which two materials** are in the voxel. The CT nu
 
 Methods for one energy choose with rules about the patient. [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) combine three of them:
 
-1. **Few materials per voxel.** Mendonça's list allowed three (Section 5.5), but one CT number is enough for only two. The first guess therefore uses two.
-2. **The closest pair.** The first guess uses the two materials whose CT numbers lie directly below and above that of the voxel.
+1. **Few materials per voxel.** Mendonça's list allowed three (Section 5.5), but one CT number is enough for only two. The initial estimate therefore uses two.
+2. **The closest pair.** The initial estimate uses the two materials whose CT numbers lie directly below and above that of the voxel.
 3. **Smooth regions.** Neighbors have the same materials.
 
 ```math
 \min_{f}\; \underbrace{\frac{1}{2} \sum_j \Big(\sum_m \mu_m f_{m,j} - \mu_j\Big)^2}_{\text{agree with the image (Eq. 11)}} \; + \; \delta\, \underbrace{\sum_m \text{TV}(f_m)}_{\text{smooth regions}} \; + \; \gamma\, \underbrace{\sum_j \#\{m : f_{m,j} \neq 0\}}_{\text{few materials per voxel}} \qquad \text{(Eq. 25)}
 ```
 
-Here, ``\mu_j`` is the measured attenuation of voxel ``j``, ``\mu_m`` is the attenuation of pure material ``m``, and ``f_{m,j}`` is the share of this material in the voxel. The fractions are at least 0 and add up to 1. **TV**, total variation, adds up all jumps between neighboring voxels, so it is small for a map with flat regions. The last sum counts the materials in each voxel. The numbers ``\delta`` and ``\gamma`` set the strength of both rules.
+Here, ``\mu_j`` is the measured attenuation of voxel ``j``, ``\mu_m`` is the attenuation of pure material ``m``, and ``f_{m,j}`` is the volume fraction of this material in the voxel. The fractions are at least 0 and add up to 1. **TV**, total variation, adds up all jumps between neighboring voxels, so it is small for a map with flat regions. The last sum counts the materials in each voxel. The numbers ``\delta`` and ``\gamma`` set the strength of both rules.
 
-Our example uses the first guess of this method, the lever rule with the closest pair. We leave out the smoothing. It would reduce the noise, but it could not show which pair is true. Both pairs agree with the image, and the total variation is lower for calcium in both rods, because a smaller fraction of calcium gives the same CT number.
+Our example uses the initial estimate of this method, the lever rule with the closest pair. We leave out the smoothing. It would reduce the noise, but it could not show which pair is true. Both pairs agree with the image, and the total variation is lower for calcium in both rods, because a smaller fraction of calcium gives the same CT number.
 
 ### Animation 8.2: The List Decides
 """
@@ -1216,14 +1218,14 @@ Xue et al. found the same limit with numbers. In seven phantoms simulated with o
 
 ## 8.3 Two Patients, One Scan
 
-Sections 6 and 7 used the photon counts as a judge: predict the scan, and compare. Can the counts also tell the two answers of the calcium rod apart? In the animation, patient A has the true calcium fraction of 0.05. Patient B has the contrast fraction with the most similar photon counts at 80 kVp. This fraction is 0.18, slightly above the 0.17 from the CT image. A one-step method for one energy uses this information.
+Sections 6 and 7 used the photon counts as a check: predict the scan, and compare. Can the counts also tell the two answers of the calcium rod apart? In the animation, patient A has the true calcium fraction of 0.05. Patient B has the contrast fraction with the most similar photon counts at 80 kVp. This fraction is 0.18, slightly above the 0.17 from the CT image. A one-step method for one energy uses this information.
 
 ### Animation 8.3: Nearly the Same Photons
 """
 
 # ╔═╡ ad0ac4b4-5e47-40d5-821f-d774d678c2be
 md"""
-The difference is small, so one-step methods for one energy often add information about the patient. [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314) let the density of a voxel decide its shares of water and bone, so each voxel has one unknown. [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789) divide the image into regions with at most two known materials and add the sum rule. In a measured phantom, the average iodine errors were at most 0.74 mg/mL with one scan and at most 0.47 mg/mL with two. [Wu et al. (2026)](https://doi.org/10.48550/arXiv.2505.08123) use the small difference itself: they estimate the maps and the spectrum together from one scan, so far without contrast agents.
+The difference is small, so one-step methods for one energy often add information about the patient. [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314) let the density of a voxel decide its fractions of water and bone, so each voxel has one unknown. [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789) divide the image into regions with at most two known materials and add the sum rule. In a measured phantom, the average iodine errors were at most 0.74 mg/mL with one scan and at most 0.47 mg/mL with two. [Wu et al. (2026)](https://doi.org/10.48550/arXiv.2505.08123) use the small difference itself: they estimate the maps and the spectrum together from one scan, so far without contrast agents.
 
 ## 8.4 Learned Methods for One Energy
 
@@ -1273,7 +1275,7 @@ At 80 kVp, the plaque has 354 HU and the blood 559 HU. Pure contrast has 1,930 H
 
 ### The Four Families, With Two Readings and With One
 
-| | Rays First (Section 4) | Voxels First (Section 5) | One Step (Section 6) | Learning-Based (Section 7) |
+| | Projection Domain (Section 4) | Image Domain (Section 5) | One Step (Section 6) | Learning-Based (Section 7) |
 | :--- | :--- | :--- | :--- | :--- |
 | **Solves** | Each ray | Each voxel, or all voxels with their neighbors | All rays and voxels | Rays, voxels, or a whole scan, with a learned rule |
 | **Energy alone separates** | Two materials, and one more per K-edge with enough bins | The same | The same | The same |
@@ -1291,7 +1293,7 @@ At 80 kVp, the plaque has 354 HU and the blood 559 HU. Pure contrast has 1,930 H
 | **[Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128)** | Learns keV images from one kVp image, then solves three materials per voxel |
 | **[Li et al. (2023)](https://doi.org/10.1002/mp.16352)** | Learns water and iodine maps of the chest from one kVp scan, with a second network that marks possible errors |
 | **[Liu et al. (2025)](https://doi.org/10.3390/s25195960)** | Learns iodine and bone projections from single-energy projections of mice |
-| **[Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314)** | One step for one energy: the density of a voxel decides its shares of water and bone |
+| **[Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314)** | One step for one energy: the density of a voxel decides its fractions of water and bone |
 | **[Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789)** | One step for one energy, with regions of at most two known materials and the sum rule |
 | **[Wu et al. (2026)](https://doi.org/10.48550/arXiv.2505.08123)**, preprint | One step for one energy: maps and spectrum together from the raw data |
 
@@ -1309,21 +1311,21 @@ Sections 4 to 7 solved the same equations in four ways, and Section 8 used one r
 
 ## 9.1 One Patient, Five Methods, Six Scans
 
-Every method is prepared for the first scan. Then one thing changes at a time. The usual 140 kVp beam passes a tin filter, which removes its low energies.
+Every method is prepared for the first scan. Then one thing changes at a time. The usual 140 kVp beam passes a tin filter, which attenuates mostly its low energies.
 
 - **Scan 2** has 20 times fewer photons. This number is known, and ``\beta`` is reduced in the same proportion in the first three methods, so the neighbors keep the same influence relative to the measurements. The network is not trained again.
 - **Scans 3 to 5** are surprises. No method is told about them: 1 mm of extra aluminum in the beam (Scan 3), a patient who moved by 1 mm between the readings (Scan 4), and rods with 0.75 contrast and 0.20 calcium (Scan 5), both above the range of the training patients.
-- **Scan 6** has no tin filter in the 140 kVp beam, and this setting is known. The equations of the first three methods receive the new spectrum or the new attenuation values. The network keeps the numbers of its training. The method for one energy uses only the 80 kVp image, which does not change.
+- **Scan 6** has no tin filter in the 140 kVp beam, and this setting is known. The equations of the first three methods receive the new spectrum or the new attenuation values. The network keeps the parameters of its training. The single-energy method uses only the 80 kVp image, which does not change.
 
-Both readings follow the same rays in these scans, so that all five methods can be used. Each method stands for its family. The list of Section 5 used keV images, which start in the projection domain, so "Voxels first" uses the same list directly on the kVp images:
+Both readings follow the same rays in these scans, so that all five methods can be used. Each method stands for its family. The list of Section 5 used keV images, which start in the projection domain, so the method "Image domain" uses the same list directly on the kVp images:
 
 | Method | Family | Steps |
 | :--- | :--- | :--- |
-| **Rays first** | Projection domain, then list (Sections 4 and 5) | Water and iodine of each ray, then 70 and 140 keV images, then the list with neighbors of Section 5.6 |
-| **Voxels first** | Image domain (Section 5) | 80 and 140 kVp images, then the same list with neighbors |
+| **Projection domain** | Projection domain, then list (Sections 4 and 5) | Water and iodine of each ray, then 70 and 140 keV images, then the list with neighbors of Section 5.6 |
+| **Image domain** | Image domain (Section 5) | 80 and 140 kVp images, then the same list with neighbors |
 | **One step** | One step (Section 6) | All maps from the photon counts, starting from the list on the kVp images |
 | **Network** | Learning-based (Section 7) | The image network of Section 7.3 on the kVp images |
-| **One energy** | Image domain with one reading (Section 8) | The two-material rule of Section 8.2 on the 80 kVp image, with contrast agent and calcium both in the list |
+| **Single energy** | Image domain with one reading (Section 8) | The two-material rule of Section 8.2 on the 80 kVp image, with contrast agent and calcium both in the list |
 
 ### Animation 9.1: Six Scans of the Same Patient
 """
@@ -1332,7 +1334,7 @@ Both readings follow the same rays in these scans, so that all five methods can 
 md"""
 ## 9.2 The Plaque Again
 
-A disk is not a patient. The chest scan of Section 6.5 has one small region that matters for disease: the calcified plaque on the wall of the aorta, next to blood with contrast agent. Two scans at 80 and 140 kVp are given to four methods. Solving each ray is not possible here, because no ray is measured twice. "Voxels first" is the same method as in Section 9.1: the list with neighbors on the kVp images.
+A disk is not a patient. The chest scan of Section 6.5 has one small region that matters for disease: the calcified plaque on the wall of the aorta, next to blood with contrast agent. Two scans at 80 and 140 kVp are given to four methods. Solving each ray is not possible here, because no ray is measured twice. "Image domain" is the same method as in Section 9.1: the list with neighbors on the kVp images.
 
 ### Animation 9.2: The Same Plaque, Compared With the Truth
 """
@@ -1345,11 +1347,11 @@ The clinical question comes first. It decides whether a **difference** is enough
 
 | Situation | Reasonable First Choice | Reason in This Notebook | Check First |
 | :--- | :--- | :--- | :--- |
-| **Both readings on the same ray, accurate iodine** | Rays first (Section 4) | The spectrum is in the equation, so beam hardening is part of the model | Spectrum, scatter, noise at low dose, and any calcium or fat that is not in the list |
-| **Only the reconstructed images are available, or three or more materials without a K-edge** | Voxels first (Section 5) | Needs no raw data, and the sum rule or a list applies to each voxel. If the readings share rays, keV images reduce the beam hardening | kVp or keV images, materials in the list, beam hardening, scatter, movement, noise |
-| **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses every photon and needs no shared rays | Spectrum, scatter, movement between readings, number of rounds |
+| **Both readings on the same ray, accurate iodine** | Projection domain (Section 4) | The spectrum is in the equation, so beam hardening is part of the model | Spectrum, scatter, noise at low dose, and any calcium or fat that is not in the list |
+| **Only the reconstructed images are available, or three or more materials without a K-edge** | Image domain (Section 5) | Needs no raw data, and the sum rule or a list applies to each voxel. If the readings share rays, keV images reduce the beam hardening | kVp or keV images, materials in the list, beam hardening, scatter, movement, noise |
+| **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses every photon and needs no shared rays | Spectrum, scatter, movement between readings, number of iterations |
 | **Many similar scans on one scanner, little computing time** | Network (Section 7) | Fast once trained, with little noise | Every setting and patient group that was not in the training |
-| **One energy, no contrast agent, one bright material** | Voxels first with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present |
+| **One energy, no contrast agent, one bright material** | Image domain with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present |
 
 **A finished map from the scanner** often does not say which method was used. The last column is then the most useful one, and the material list has to be looked up or requested. If calcium is not in the list, a part of it is called iodine. Fat has the opposite effect: in a map of only water and iodine, fat lowers the iodine value. This matters in a fatty liver.
 
@@ -1382,7 +1384,7 @@ The rods and the methods are those of Animation 9.1. The last three scans show t
 # ╔═╡ 9ec459ef-1db2-4be8-b8ac-4f1fe28cf104
 let
     t = COMPARISON_REPEATS.table
-    names = ("Rays first", "Voxels first", "One step", "Network", "One energy")
+    names = ("Projection domain", "Image domain", "One step", "Network", "Single energy")
     block(title, field, digits, truth) = begin
         row(k) = join(
             [
@@ -1449,8 +1451,8 @@ They differ in the order of the steps and in what supplies the missing informati
 
 | Family | In One Sentence | It Works Well When |
 | :--- | :--- | :--- |
-| **Rays first** (Section 4) | Solve the photons of each ray, then rebuild the maps | Both readings follow the same ray |
-| **Voxels first** (Section 5) | Rebuild the images, then solve each voxel with the sum rule and a list | The list is right and beam hardening is small |
+| **Projection domain** (Section 4) | Solve the photons of each ray, then reconstruct the maps | Both readings follow the same ray |
+| **Image domain** (Section 5) | Reconstruct the images, then solve each voxel with the sum rule and a list | The list is right and beam hardening is small |
 | **One step** (Section 6) | Change the maps until they explain all photons | The model of the scanner is right |
 | **Network** (Section 7) | Learn the way from readings to maps from examples | The patient and the setting resemble the examples |
 Single-energy CT (Section 8) is not a fifth family. It is one reading in place of two, and each family can use it when added information describes the patient, such as a single bright material.
@@ -2287,11 +2289,11 @@ end
 
 # ╔═╡ 2047aa6c-dbf7-4164-8ea9-84e46b58af03
 md"""
-**Did we stop too early?** Both runs were continued from 40 to $(ONE_STEP_LONG.rounds[2]) rounds. The fat in the fatty rod is still $(@sprintf("%.2f", ONE_STEP_LONG.water[2].fat[1])) after the start from water and $(@sprintf("%.2f", ONE_STEP_LONG.list[2].fat[1])) after the start from the list. The complete cost of Eq. (18) is $(commas(Float64(ONE_STEP_LONG.water[2].cost - ONE_STEP_LONG.list[2].cost))) higher for the start from water. The list therefore leads to the better maps, and more rounds do not repair a poor start.
+**Did we stop too early?** Both runs were continued from 40 to $(ONE_STEP_LONG.rounds[2]) iterations. The fat in the fatty rod is still $(@sprintf("%.2f", ONE_STEP_LONG.water[2].fat[1])) after the start from water and $(@sprintf("%.2f", ONE_STEP_LONG.list[2].fat[1])) after the start from the list. The complete cost of Eq. (18) is $(commas(Float64(ONE_STEP_LONG.water[2].cost - ONE_STEP_LONG.list[2].cost))) higher for the start from water. The list therefore leads to the better maps, and more iterations do not repair a poor start.
 
 As in Section 5, we chose ``\beta`` with the help of the true maps, so the noise values are favorable.
 
-Long and Fessler tested their method on a simulated chest with fat, blood, contrast agent, bone, and air. Compared with the filtered maps of Mendonça's method, the errors of fat, blood, contrast agent, and bone were about 60% lower. For the same comparison, we take the typical error (root mean square) over our disk, without its outer 3 mm. The error of the contrast map was 47% lower and that of the calcium map 20% lower than at the start. The errors of the fat and water maps were 9% and 2% higher, because of small errors at the edges of the rods. With the outer edge of the disk, contrast was still 47% lower, but calcium did not improve, and fat and water were 40% and 14% higher. Square voxels cannot follow this round edge exactly.
+Long and Fessler tested their method on a simulated chest with fat, blood, contrast agent, bone, and air. Compared with the filtered maps of Mendonça's method, the errors of fat, blood, contrast agent, and bone were about 60% lower. For the same comparison, we take the root-mean-square error over our disk, without its outer 3 mm. The error of the contrast map was 47% lower and that of the calcium map 20% lower than at the start. The errors of the fat and water maps were 9% and 2% higher, because of small errors at the edges of the rods. With the outer edge of the disk, contrast was still 47% lower, but calcium did not improve, and fat and water were 40% and 14% higher. Square voxels cannot follow this round edge exactly.
 
 ## 6.5 The Same Step in a Chest
 
@@ -2510,7 +2512,7 @@ function photon_scene(d, cell::Int, tube::String, t::Float64, layer::Symbol)
             hx,
             660.0,
             "Follow the Photons of One Ray",
-            "Orange dots are photons. A dot that fades was absorbed by water (blue) or calcium (brown).",
+            "Orange dots are photons. A dot that fades was attenuated by water (blue) or calcium (brown).",
             1,
             1,
         )
@@ -3244,21 +3246,13 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             put_text!(
                 fx,
                 kind == 3 ? 1106.0 : 1092.0,
-                rows[m] + 14.0,
+                rows[m] - 2.0,
                 @sprintf("%.1f%%", 100.0 * share),
                 col,
-                27;
+                29;
                 left = true,
             )
-            put_text!(
-                fx,
-                kind == 3 ? 1106.0 : 1092.0,
-                rows[m] - 18.0,
-                "Left",
-                col,
-                25;
-                left = true,
-            )
+            put_text!(fx, 1112.0, rows[m] + 84.0, "Transmission", col, 23)
         end
     end
     if s >= 0.99
@@ -3530,7 +3524,7 @@ function noise_scene(d, step_no::Int, n::Int, u::Float64, layer::Symbol)
             put_text!(ax, 950.0, 603.0, "Similar Spectra", FIG_STYLE.danger, 26)
             for (x, words) in (
                     (350.0, "Two beams from two tube voltages"),
-                    (950.0, "The back layer gets what the front lets through"),
+                    (950.0, "The back layer gets what the front transmits"),
                 )
                 put_text!(ax, x, 568.0, words, ink, 21; bold = false)
             end
@@ -3654,8 +3648,8 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
         (0.0, 0.8),
         [(0.0, "0"), (5.0, "5"), (10.0, "10")],
         [(0.2, "0.2"), (0.4, "0.4"), (0.6, "0.6")],
-        "Water in the Guess (cm)",
-        "Calcium in the Guess (cm)",
+        "Water in the Estimate (cm)",
+        "Calcium in the Estimate (cm)",
         layer === :base;
         x_color = FIG_STYLE.water,
     )
@@ -3691,17 +3685,17 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
             Float64(H),
             (
                 "1. Two Counts, One Unknown Patient",
-                "2. Guess a Patient and Send the Beam Through",
+                "2. Try a Patient and Send the Beam Through",
                 "3. Many Patients Fit One Count",
                 "4. The Second Voltage Gives a Second Line",
                 "5. Only One Patient Fits Both",
             )[step_no],
             (
                 "We know what the tube sent and what arrived. We do not know what is in between.",
-                "The right guess leaves the same share of photons as the real scan.",
-                "Trade water for calcium and the same share is still left. Every fit drops a dot.",
-                "Calcium stops fewer photons at 140 kVp, so more of it is needed to replace the water.",
-                "Where the lines cross, one patient leaves the right share at both voltages.",
+                "The right estimate has the same transmission as the real scan.",
+                "Trade water for calcium, and the transmission stays the same. Every fit drops a dot.",
+                "Calcium attenuates less at 140 kVp, so more of it is needed to replace the water.",
+                "Where the lines cross, one patient has the right transmission at both voltages.",
             )[step_no],
             step_no,
             5,
@@ -3806,9 +3800,9 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 ax,
                 940.0,
                 yc - 14.0,
-                @sprintf("%.1f%% Left", 100.0 * share),
+                @sprintf("%.1f%% Transmitted", 100.0 * share),
                 ink,
-                36;
+                27;
                 left = true,
             )
     end
@@ -3842,7 +3836,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 ax,
                 x,
                 420.0,
-                @sprintf("Real Scan: %.1f%% Left", 100.0 * Ts[k]),
+                @sprintf("Real Scan: %.1f%% Transmitted", 100.0 * Ts[k]),
                 col,
                 31;
                 left = true,
@@ -3853,7 +3847,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 ax,
                 x,
                 372.0,
-                @sprintf("This Guess: %.1f%% Left", 100.0 * share),
+                @sprintf("This Estimate: %.1f%% Transmitted", 100.0 * share),
                 ink,
                 31;
                 left = true,
@@ -3862,7 +3856,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 ax,
                 x,
                 318.0,
-                fits ? "It Fits" : "Too Many Left: Add Water",
+                fits ? "It Fits" : "Too High: Add Water",
                 fits ? FIG_STYLE.answer : FIG_STYLE.danger,
                 33;
                 left = true,
@@ -3874,7 +3868,7 @@ function fit_scene(d, step_no::Int, v::Float64, layer::Symbol)
                 ax,
                 x,
                 225.0,
-                "Gray dots: guesses that did not fit.",
+                "Gray dots: estimates that did not fit.",
                 FIG_STYLE.subtitle,
                 25;
                 left = true,
@@ -4115,7 +4109,7 @@ function turn_scene(v::Int, layer::Symbol; at::Int = v)
                 27,
             )
             put_arrow!(bx, 845.0, y, 922.0, y, col)
-            put_text!(bx, 882.0, y + 34.0, "Rebuild", col, 21)
+            put_text!(bx, 882.0, y + 34.0, "Reconstruct", col, 16)
             text!(
                 bx,
                 490.0,
@@ -4293,7 +4287,7 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol; pointer::
         ax,
         Float64(H),
         (
-            "1. First, Scan Plates We Know",
+            "1. Calibration: Scan Known Plates",
             "2. Draw a Line Through the Dots",
             "3. Use the Line on a Patient",
             "4. More Calcium Than Any Plate",
@@ -4302,7 +4296,7 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol; pointer::
             "We choose the calcium plate ourselves, so each reading gets a known answer: one dot.",
             "The line is the formula. It turns any reading into centimeters of calcium.",
             "Start at the patient's reading, go up to the line, and read off the calcium.",
-            "The true curve bends away because low energies are absorbed first. The line does not know that.",
+            "The true curve bends, because low energies are attenuated more. The line does not know that.",
         )[step_no],
         step_no,
         4,
@@ -4337,9 +4331,9 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol; pointer::
             ax,
             940.0,
             672.0,
-            @sprintf("%.1f%% Left", 100.0 * share),
+            @sprintf("%.1f%% Transmitted", 100.0 * share),
             ink,
-            36;
+            27;
             left = true,
         )
         put_text!(ax, 940.0, 628.0, @sprintf("Reading p = %.2f", p), col, 29; left = true)
@@ -4453,7 +4447,15 @@ function calibration_scene(d, step_no::Int, v::Float64, layer::Symbol; pointer::
                 left = true,
             )
         end
-        put_text!(ax, x, 125.0, "p = -ln(Share Left)", FIG_STYLE.subtitle, 27; left = true)
+        put_text!(
+            ax,
+            x,
+            125.0,
+            "p = -ln(Transmission)",
+            FIG_STYLE.subtitle,
+            27;
+            left = true,
+        )
     elseif step_no == 2
         put_text!(
             ax,
@@ -4578,7 +4580,7 @@ function kedge_scene(d, io::Float64, layer::Symbol)
             bx,
             905.0,
             498.0,
-            "Log-Attenuation p = −ln(Share Left)",
+            "Log-Attenuation p = −ln(Transmission)",
             FIG_STYLE.text,
             28,
         )
@@ -4724,7 +4726,7 @@ function spectrum_step!(fx, d, u::Float64, w::Float64, c::Float64, shade, layer:
             ticks = (0, 25000, 50000),
             name = "Photons Sent per keV",
         ),
-        (l = 495.0, top = 15.0, ticks = (0, 5, 10, 15), name = "Share That Passes (%)"),
+        (l = 495.0, top = 15.0, ticks = (0, 5, 10, 15), name = "Transmission (%)"),
         (
             l = 905.0,
             top = 5000.0,
@@ -4855,7 +4857,7 @@ function spectrum_step!(fx, d, u::Float64, w::Float64, c::Float64, shade, layer:
             (172.0, "Arrive"),
             (304.0, "Sum of"),
             (460.0, "Sent (k: 80 kVp)"),
-            (840.0, "Share That Passes"),
+            (840.0, "Transmission"),
         )
         put_text!(fx, x, 106.0, name, FIG_STYLE.subtitle, 24)
     end
@@ -4913,7 +4915,7 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
             fx,
             720.0,
             stage == 1 ?
-                "1. One Centimeter Removes a Fixed Share" :
+                "1. One Centimeter Attenuates a Fixed Fraction" :
                 stage == 2 ?
                     "2. Every Centimeter Does It Again" :
                     stage == 3 ?
@@ -4921,14 +4923,14 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                         "4. One Beam Holds Many Energies",
             stage == 1 ?
                 @sprintf(
-                    "At %d keV, 1 cm of water lets %.0f%% of the photons through.",
+                    "At %d keV, 1 cm of water transmits %.0f%% of the photons and attenuates the rest.",
                     kev,
                     100.0 * exp(-m_w[2 * (kev - 20) + 1]),
                 ) :
                 stage == 2 ?
-                    "The same share of what is left. Repeating a multiplication gives an exponential." :
+                    "Each centimeter transmits the same fraction. Repeating a multiplication gives an exponential." :
                     stage == 3 ?
-                        "Calcium removes its own share of the photons that water lets through." :
+                        "Calcium attenuates its own fraction of the photons that water transmits." :
                         "Layers are only a way to compare energies. In the real beam, they are mixed everywhere.",
             stage,
             5,
@@ -4971,7 +4973,7 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                 600.0,
                 60.0,
                 @sprintf(
-                    "Water removes photons at a rate of %.2f per cm (this is µ).",
+                    "Linear attenuation coefficient of water: µ = %.2f per cm.",
                     m_w[2 * (kev - 20) + 1],
                 ),
                 ink,
@@ -5020,7 +5022,7 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                 fx,
                 600.0,
                 60.0,
-                "Two shares multiply, so the two exponents add.",
+                "The two transmissions multiply, so the two exponents add.",
                 ink,
                 27,
             )
@@ -5110,12 +5112,13 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                     put_text!(
                         fx,
                         x_d + 82.0,
-                        440.0,
-                        @sprintf("%.0f%% Left", 100.0 * share),
+                        452.0,
+                        @sprintf("%.0f%%", 100.0 * share),
                         ink,
                         42;
                         left = true,
                     )
+                    put_text!(fx, x_d + 82.0, 412.0, "Transmitted", ink, 29; left = true)
                 else
                     y = 530.0 - 75.0 * (b - 1)
                     poly!(
@@ -5137,9 +5140,9 @@ function build_scene(d, stage::Int, u::Float64, w::Int, c::Float64, kev::Int, la
                         fx,
                         x_d + 116.0,
                         y - 31.0,
-                        @sprintf("%.0f%% Left", 100.0 * share),
+                        @sprintf("%.0f%% Transmitted", 100.0 * share),
                         ink,
-                        26;
+                        22;
                         left = true,
                         bold = false,
                     )
@@ -5483,11 +5486,11 @@ end;
 let
     t = COMPARE.table
     names = (
-        "Rays first (4)",
-        "Voxels first (5)",
+        "Projection domain (4)",
+        "Image domain (5)",
         "One step (6)",
         "Network (7)",
-        "One energy (8)",
+        "Single energy (8)",
     )
     scans = (:usual, :few_photons, :harder_beam, :moved, :more_material, :new_setting)
     head(what) = "| $what | " *
@@ -5524,17 +5527,17 @@ let
     $(head("Fat in the fatty rod"))$(rows(r -> two(r.fat)))
     | **True** | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 |
 
-    The numbers are the mean and the spread over the voxels of a rod in one scan with one set of noise. No method has the smallest error in every column:
+    The numbers are the mean and the standard deviation over the voxels of a rod in one scan with one set of noise. No method has the smallest error in every column:
 
-    - **Rays first** keeps the contrast within $(ceil(Int, 100 * maximum(abs(t[s][1].contrast[1] / (s === :more_material ? 0.75 : 0.3) - 1) for s in scans)))% in all six scans, also with much more material, because Eq. (3) contains the whole spectrum. Its calcium is too low in every scan, because the water and iodine maps of the first step cannot describe calcium exactly. The one-step method avoids this error, because it uses the attenuation curve of every material. The error also depends on the spectra. In a calculation without noise, the calcium fraction is 0.040 with the tin filter and 0.031 without it (true 0.050). Most of the difference comes from the few photons below the K-edge of iodine. There, iodine attenuates much less, whereas calcium attenuates more and more (Animation 4.5), so water and iodine describe calcium poorly. Without these photons, the fractions would be 0.044 and 0.041.
-    - **Voxels first** keeps nearly the same rod averages when the patient moves, but the edges of the rods and of the body have large errors. It has the largest error with more material ($(@sprintf("%.0f", lost))% of the contrast is missing), because Eq. (11) has one attenuation value per material and no beam hardening. Its fat is the closest to the true value in five of the six scans. The size of the disk helps this method: its attenuation values are averages behind 10 cm of water, and the disk is about 10 cm wide. In the larger chest of Section 9.2, its contrast error is larger. Its calcium is slightly too low here, although it was slightly too high in Section 6.4. The kVp images give this rod a small negative contrast fraction (-0.02 in Section 5.4). In Section 6.4, this fraction was set to 0 after the voxel was solved, and the calcium stayed too high. Here, the step with neighbors keeps all fractions at 0 or above while it solves, which lowers the calcium.
+    - **Projection domain** keeps the contrast within $(ceil(Int, 100 * maximum(abs(t[s][1].contrast[1] / (s === :more_material ? 0.75 : 0.3) - 1) for s in scans)))% in all six scans, also with much more material, because Eq. (3) contains the whole spectrum. Its calcium is too low in every scan, because the water and iodine maps of the first step cannot describe calcium exactly. The one-step method avoids this error, because it uses the attenuation curve of every material. The error also depends on the spectra. In a calculation without noise, the calcium fraction is 0.040 with the tin filter and 0.031 without it (true 0.050). Most of the difference comes from the few photons below the K-edge of iodine. There, iodine attenuates much less, whereas calcium attenuates more and more (Animation 4.5), so water and iodine describe calcium poorly. Without these photons, the fractions would be 0.044 and 0.041.
+    - **Image domain** keeps nearly the same rod averages when the patient moves, but the edges of the rods and of the body have large errors. It has the largest error with more material ($(@sprintf("%.0f", lost))% of the contrast is missing), because Eq. (11) has one attenuation value per material and no beam hardening. Its fat is the closest to the true value in five of the six scans. The size of the disk helps this method: its attenuation values are averages behind 10 cm of water, and the disk is about 10 cm wide. In the larger chest of Section 9.2, its contrast error is larger. Its calcium is slightly too low here, although it was slightly too high in Section 6.4. The kVp images give this rod a small negative contrast fraction (-0.02 in Section 5.4). In Section 6.4, this fraction was set to 0 after the voxel was solved, and the calcium stayed too high. Here, the step with neighbors keeps all fractions at 0 or above while it solves, which lowers the calcium.
     - **One step** is closest to the calcium in most scans. It explains every photon with its model, so an error of the model goes into the maps. With 1 mm of unknown aluminum, or after a movement of 1 mm, it loses contrast and much of the fat.
     - **The network** has the most accurate contrast in the scans that resemble its training. With the new setting it fails: it finds $(@sprintf("%.3f", t.new_setting[4].false_calcium[1])) calcium in the iodine rod, and its contrast fraction there is even slightly negative ($(@sprintf("%.2f", t.new_setting[4].contrast[1]))), because nothing limits its answers to values between 0 and 1. The map has little noise and gives no warning. With fewer photons, its averages in the rods hardly change, but the noise of the fat in the top rod grows from 0.04 to 0.19.
-    - **One energy** is not affected by a movement between the readings, because it has only one reading. It never finds the calcium rod, because the contrast agent explains the same CT number. Its contrast in the iodine rod is $(@sprintf("%.2f", t.usual[5].contrast[1])) in the usual scan, closer to 0.30 than the $(@sprintf("%.2f", t.usual[2].contrast[1])) of "Voxels first". This does not mean that one energy measures iodine better. Beam hardening lowers the CT number of the rod by a larger share at 80 kVp than at 140 kVp. "Voxels first" explains this change with a little false calcium, which lowers its contrast further. One energy gives the whole rod to the contrast.
+    - **Single energy** is not affected by a movement between the readings, because it has only one reading. It never finds the calcium rod, because the contrast agent explains the same CT number. Its contrast in the iodine rod is $(@sprintf("%.2f", t.usual[5].contrast[1])) in the usual scan, closer to 0.30 than the $(@sprintf("%.2f", t.usual[2].contrast[1])) of "Image domain". This does not mean that one energy measures iodine better. Beam hardening lowers the CT number of the rod by a larger share at 80 kVp than at 140 kVp. "Image domain" explains this change with a little false calcium, which lowers its contrast further. The single-energy method assigns the whole rod to the contrast.
 
-    **Fewer photons, or more smoothing?** With fewer photons, "Rays first" and "Voxels first" still find about the right fat on average, but the values of single voxels vary by ± $(@sprintf("%.2f", t.few_photons[2].fat[2])). In a test, ``\\beta`` kept its value from the usual scan. Eq. (16) divides the squared difference from the images by the squared noise, which is 20 times larger, so the neighbors then have 20 times more influence. The variation in "Voxels first" falls to ± $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[2])), but the fat falls to $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[1])), because the faint edge of the fatty rod is lost in the noise and the rod is averaged with the water around it. **A smooth map is not always a more accurate map.**
+    **Fewer photons, or more smoothing?** With fewer photons, "Projection domain" and "Image domain" still find about the right fat on average, but the values of single voxels vary by ± $(@sprintf("%.2f", t.few_photons[2].fat[2])). In a test, ``\\beta`` kept its value from the usual scan. Eq. (16) divides the squared difference from the images by the squared noise, which is 20 times larger, so the neighbors then have 20 times more influence. The variation in "Image domain" falls to ± $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[2])), but the fat falls to $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[1])), because the faint edge of the fatty rod is lost in the noise and the rod is averaged with the water around it. **A smooth map is not always a more accurate map.**
 
-    **What this comparison does not show.** The patient is a disk of known materials, the detector is ideal, and the network was trained with patients of the same shape. Other choices of the rounds, the neighbor weight, or the training would change the numbers. The averages of the rods also do not show errors at edges. After a movement of 1 mm, the typical fat error over the whole body and its edge grows from $(@sprintf("%.2f", COMPARISON_REPEATS.table.usual[2].body_fat[2])) to $(@sprintf("%.2f", COMPARISON_REPEATS.table.moved[2].body_fat[2])) for "Voxels first", and by a similar amount for "Rays first" and "One step". The comparison shows how each method fails, not which method is best in a hospital.
+    **What this comparison does not show.** The patient is a disk of known materials, the detector is ideal, and the network was trained with patients of the same shape. Other choices of the iterations, the neighbor weight, or the training would change the numbers. The averages of the rods also do not show errors at edges. After a movement of 1 mm, the root-mean-square fat error over the whole body and its edge grows from $(@sprintf("%.2f", COMPARISON_REPEATS.table.usual[2].body_fat[2])) to $(@sprintf("%.2f", COMPARISON_REPEATS.table.moved[2].body_fat[2])) for "Image domain", and by a similar amount for "Projection domain" and "One step". The comparison shows how each method fails, not which method is best in a hospital.
     """,
     )
 end
@@ -6990,13 +6993,13 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
                 "1. Scan Three Pure Voxels: Three Corners",
                 "2. Stretch the Triangle to Look Inside",
                 "3. A Full Voxel Stays Inside the Triangle",
-                "4. Each Fraction Is a Share of the Area",
+                "4. Each Volume Fraction Is a Fraction of the Area",
                 "5. The Iodine Rod, Solved",
                 "6. The Fatty Rod Lies Outside",
             )[step_no],
             (
                 "Each corner is a voxel that is full of one material. Its two CT numbers give its place.",
-                "The true triangle is thin. Stretching it does not change any share of its area.",
+                "The true triangle is thin. Stretching it does not change any fraction of its area.",
                 "Swap some water for contrast, then some for calcium. The voxel stays full, and the dot moves.",
                 "Each colored part belongs to the corner opposite. A larger part means more of that material.",
                 "The dot lies between water and contrast. The false calcium of Animation 5.2 is almost gone.",
@@ -7197,7 +7200,7 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
             ax,
             30.0,
             295.0,
-            "The Shares of the Area Do Not.",
+            "The Fractions of the Area Do Not.",
             FIG_STYLE.text,
             30;
             left = true,
@@ -7224,8 +7227,16 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
         put_text!(ax, 30.0, 200.0, "Contrast (con) is water with", cols[4], 27; left = true)
         put_text!(ax, 30.0, 162.0, "40 mg/mL of iodine.", cols[4], 27; left = true)
     elseif step_no == 4
-        put_text!(ax, 30.0, 340.0, "Share of the Volume", FIG_STYLE.text, 30; left = true)
-        put_text!(ax, 30.0, 295.0, "= Share of the Area", FIG_STYLE.text, 30; left = true)
+        put_text!(ax, 30.0, 340.0, "Volume Fraction", FIG_STYLE.text, 30; left = true)
+        put_text!(
+            ax,
+            30.0,
+            295.0,
+            "= Fraction of the Area",
+            FIG_STYLE.text,
+            30;
+            left = true,
+        )
         for (i, m) in enumerate(mats)
             y = 230.0 - 52.0 * (i - 1)
             poly!(
@@ -7534,7 +7545,7 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
                     ax,
                     400.0,
                     290.0,
-                    "Then Rebuild One Map per Material",
+                    "Then Reconstruct One Map per Material",
                     FIG_STYLE.text,
                     32;
                     left = true,
@@ -7804,7 +7815,7 @@ function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
             )[step_no],
             (
                 "All rod voxels hold the same mixture, but noise spreads them into a tilted cloud.",
-                "Each round moves a voxel toward its neighbors, but never far from its own two CT numbers.",
+                "Each iteration moves a voxel toward its neighbors, but never far from its own two CT numbers.",
             )[step_no],
             step_no,
             2,
@@ -7841,7 +7852,7 @@ function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
         ax,
         30.0,
         135.0,
-        n == 0 ? "Direct Solution" : @sprintf("Round %d", n),
+        n == 0 ? "Direct Solution" : @sprintf("Iteration %d", n),
         FIG_STYLE.text,
         30;
         left = true,
@@ -8473,7 +8484,7 @@ let
 
     **What is still wrong.** The fat map has less noise than the start, but its average is now a little too low. The reason is the shape of the voxels. When we repeat the calculation for a patient that is made of square voxels, the fat is $(@sprintf("%.2f", s.checks.square_patient)), compared with a true value of 0.50. Our patient is round, and square voxels cannot follow its edges exactly. The maps above were therefore computed with voxels of 0.6 mm, three times smaller than the 1.7 mm voxels that are shown. With the larger voxels, the fat was only $(@sprintf("%.2f", s.checks.large_voxels)). A one-step method depends on its model of the scan, and small errors of the model appear first in the material that changes the photons least.
 
-    **The start matters.** From plain water, the fat was $(@sprintf("%.2f", spread(s.water.maps[end][:, :, 2], q.rods[3])[1])) after $(s.rounds[end]) rounds, although contrast and calcium were nearly the same as in the other run. The cost of these maps is higher, so Eq. (18) shows that they are the worse answer, but the walk downhill did not leave them. Long and Fessler also report that a good start is important.
+    **The start matters.** From plain water, the fat was $(@sprintf("%.2f", spread(s.water.maps[end][:, :, 2], q.rods[3])[1])) after $(s.rounds[end]) iterations, although contrast and calcium were nearly the same as in the other run. The cost of these maps is higher, so Eq. (18) shows that they are the worse answer, but the walk downhill did not leave them. Long and Fessler also report that a good start is important.
     """,
     )
 end
@@ -8590,7 +8601,7 @@ let
     $(row("Network, same combinations", o.n_few, o.few))
     $(row("Network, simulated combinations", commas(Float64(o.n_many)), o.many))
 
-    The numbers are typical errors (root mean square) over 400 rays. Inside means 0 to 12 cm of water and 0 to 0.4 cm of calcium, the range of the known combinations. Beyond means 0.4 to 0.8 cm of calcium.
+    The numbers are root-mean-square errors over 400 rays. Inside means 0 to 12 cm of water and 0 to 0.4 cm of calcium, the range of the known combinations. Beyond means 0.4 to 0.8 cm of calcium.
 
     For this ideal scanner, the formula is clearly better. Two readings and two materials give a smooth relation, and six numbers describe it well. A network needs many more examples for the same task. It becomes interesting when no simple formula describes the scanner. In the measurements of Zimmerman et al., the comparison was mixed: a calibration method with look-up tables ([Alvarez, 2011](https://doi.org/10.1118/1.3570658)) was more accurate for gadolinium rods, and the network was better for bone and gadolinium in a rat leg, with fewer rings. Transfer learning reduced rings but did not improve the values in the rods.
     """,
@@ -8779,7 +8790,7 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
     b, t = 118.0, 592.0
     if layer === :base
         put_detector!(ax, wall, wall + 20.0, b, t)
-        put_text!(ax, 385.0, 625.0, "Guess of the Patient", FIG_STYLE.text, 28)
+        put_text!(ax, 385.0, 625.0, "Estimate of the Patient", FIG_STYLE.text, 28)
         put_text!(ax, 760.0, 625.0, "Photons per Cell, 80 kVp", FIG_STYLE.text, 22)
         put_text!(ax, wall - 26.0, b - 22.0, "Detector", FIG_STYLE.text, 23)
         put_text!(
@@ -8872,14 +8883,14 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
             ax,
             Float64(H),
             (
-                "1. Guess the Patient",
+                "1. Start With an Estimate",
                 "2. Predict the Photons",
                 "3. Compare With the Scan",
-                "4. Correct Along the Same Rays",
+                "4. Update Along the Same Rays",
                 "5. Repeat",
             )[step_no],
             (
-                "Every voxel gets volume fractions. This first guess knows nothing: the body is plain water.",
+                "Every voxel gets volume fractions. This initial estimate knows nothing: the body is plain water.",
                 "Each ray adds up the centimeters of its voxels. Equation (3) turns them into photons.",
                 @sprintf(
                     "Behind the rods, up to %.0f%% fewer photons were counted than predicted.",
@@ -8888,11 +8899,11 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
                 "Fewer photons than predicted: the voxels on each red ray must attenuate more. All angles add up.",
                 s.rounds[r] == 1 ?
                     @sprintf(
-                        "After round 1, the rods appear. The largest mismatch is %.1f%%.",
+                        "After iteration 1, the rods appear. The largest mismatch is %.1f%%.",
                         maximum(abs.(miss)),
                     ) :
                     @sprintf(
-                        "After round %d, the largest mismatch is %.1f%%.",
+                        "After iteration %d, the largest mismatch is %.1f%%.",
                         s.rounds[r],
                         maximum(abs.(miss)),
                     ),
@@ -9009,7 +9020,7 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
             ax,
             0.5 * (l + r),
             40.0,
-            "Guess of the Calcium (cm)",
+            "Estimate of the Calcium (cm)",
             FIG_STYLE.calcium,
             28,
         )
@@ -9051,16 +9062,16 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
             ax,
             Float64(H),
             (
-                "1. Every Guess Has a Cost",
-                "2. Lay a Bowl on the Curve",
-                "3. Go to the Bottom of the Bowl",
-                "4. A New Bowl, Again and Again",
+                "1. Every Estimate Has a Cost",
+                "2. Lay a Parabola on the Curve",
+                "3. Go to the Minimum of the Parabola",
+                "4. A New Parabola in Every Iteration",
             )[step_no],
             (
                 "The water is known here (10 cm). The cost is lowest where predicted and counted agree.",
-                "The bowl has the slope of the curve at the guess and lies above the curve for all amounts from 0.",
+                "The parabola has the slope of the curve at the estimate and lies above the curve from 0 on.",
                 "The step goes downhill: slope divided by curvature (Eq. 20). The curve is lower there, too.",
-                "Every bowl brings the guess closer to 0.15 cm, the true amount of calcium.",
+                "Every iteration brings the estimate closer to 0.15 cm, the true amount of calcium.",
             )[step_no],
             step_no,
             4,
@@ -9080,12 +9091,12 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
             linewidth = 5,
             linestyle = :dash,
         )
-        side = w.guess[k + 1] + 0.055
+        y_name = 0.5 * (b + t) + 150.0 # the name stands inside the dashed curve
         put_text!(
             ax,
-            fx(max(side, 0.17)) + 70.0,
-            0.5 * (b + t) + 90.0,
-            "Bowl",
+            fx(maximum(v for v in x if fy(bowl(v)) <= y_name)) - 78.0,
+            y_name,
+            "Parabola",
             FIG_STYLE.gray_dark,
             28,
         )
@@ -9130,9 +9141,9 @@ function bowl_scene(w, step_no::Int, k::Int, u::Float64, layer::Symbol)
         ax,
         760.0,
         220.0,
-        @sprintf("Guess: %.3f cm of Calcium", now),
+        @sprintf("Estimate: %.3f cm of Calcium", now),
         FIG_STYLE.calcium,
-        30;
+        28;
         left = true,
     )
     put_text!(
@@ -9244,8 +9255,8 @@ function starts_scene(s, sec5, step_no::Int, r::Int, layer::Symbol)
         Float64(H),
         (
             "1. Two Starts for the Same Scan",
-            @sprintf("2. Round %d", s.rounds[r]),
-            @sprintf("3. After %d Rounds, the Fat Differs", s.rounds[r]),
+            @sprintf("2. Iteration %d", s.rounds[r]),
+            @sprintf("3. After %d Iterations, the Fat Differs", s.rounds[r]),
         )[step_no],
         (
             "One start is the list of Section 5 on the kVp images. The other start is a body of plain water.",
@@ -9460,7 +9471,7 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
                 ax,
                 gx(x0) + 12.0,
                 low(n) + 24.0,
-                "Hinge $n",
+                "ReLU $n",
                 FIG_STYLE.gray_dark,
                 22;
                 left = true,
@@ -9471,7 +9482,7 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
             ax,
             985.0,
             712.0,
-            "Hinges Times Their Weights (cm)",
+            "ReLUs Times Their Weights (cm)",
             FIG_STYLE.gray_dark,
             22,
         )
@@ -9509,7 +9520,7 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
             ax,
             l + 24.0,
             t - 38.0,
-            step_no < 3 ? "Dots: six known plates" : "",
+            step_no < 3 ? "Dots: six calibration plates" : "",
             FIG_STYLE.calcium,
             28;
             left = true,
@@ -9520,16 +9531,16 @@ function hinge_scene(d, ray, step_no::Int, k::Int, layer::Symbol)
             Float64(H),
             (
                 "1. Six Plates With Known Thickness",
-                "2. A Network Adds Up Hinges",
-                "3. Training Moves the Hinges",
+                "2. A Network Adds Up ReLUs",
+                "3. Training Moves the ReLUs",
                 "4. Beyond the Plates",
             )[step_no],
             (
                 "Each plate of calcium lies behind 10 cm of water. The scanner measures the attenuation.",
-                "The hinges start at random places. Red lines show how far the answer is from each plate.",
-                "Ten numbers (slope, bend, and weight of each hinge, and the constant) change a little in each step.",
+                "The ReLUs (lines with one bend) start at random places. Red lines show how far the answer is from each plate.",
+                "Ten parameters (slope, bend, and weight of each ReLU, and a constant) change a little in each step.",
                 @sprintf(
-                    "No hinge bends beyond the last plate, so the line stays straight: %.2f cm for a plate of 2.00 cm.",
+                    "No ReLU bends beyond the last plate, so the line stays straight: %.2f cm for a plate of 2.00 cm.",
                     beyond,
                 ),
             )[step_no],
@@ -9774,7 +9785,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
             24;
             bold = false,
         )
-        put_text!(ax, 787.0, 226.0, "Learned Numbers", FIG_STYLE.text, 24; bold = false)
+        put_text!(ax, 787.0, 226.0, "Parameters", FIG_STYLE.text, 24; bold = false)
         put_arrow!(ax, 872.0, 375.0, 925.0, 375.0, FIG_STYLE.gray_dark)
         put_text!(ax, 1055.0, 520.0, "Middle Voxel", FIG_STYLE.text, 27)
         for (q, m) in enumerate((2, 3, 4, 5))
@@ -10188,8 +10199,8 @@ end;
 let
     c = CHEST
     runs = (
-        ("One energy (8)", ONE_ENERGY.chest_any),
-        ("Voxels first, with neighbors (5)", CHEST_NEIGHBORS),
+        ("Single energy (8)", ONE_ENERGY.chest_any),
+        ("Image domain, with neighbors (5)", CHEST_NEIGHBORS),
         ("One step (6)", ONE_STEP_CHEST.maps),
         ("Network (7)", LEARNING_CHEST.maps),
     )
@@ -10597,7 +10608,7 @@ function one_energy_scene(s, o, step_no::Int, layer::Symbol)
         Float64(H),
         ("1. A Scan Without Contrast Agent", "2. A Scan With Contrast Agent")[step_no],
         (
-            "With contrast off the list, only calcium is above water, so one energy finds the rod.",
+            "With contrast off the list, only calcium is above water, so the rod is found.",
             "Each voxel mixes the listed materials just below and above its CT number. No list is right for all rods.",
         )[step_no],
         step_no,
@@ -10870,7 +10881,7 @@ end;
 
 # ╔═╡ 6f3515aa-9d59-4517-bb2a-b02b3a5e32a4
 md"""
-**Scatter and lost counts act in the same direction.** With both, more photons seem to come through the patient than expected. The methods with two energies explain these photons with less calcium and with fat that is not there. A few percent of extra photons lower the CT number of water by only 20 to 27 HU, but the triangle of fat, water, and contrast is narrow, so this small shift becomes about 40% false fat in the water. The fat in the fatty rod is also more than half too high. This happens to all four of them, so a better algorithm does not replace the correction of the raw data. The contrast in the iodine rod changes by less than 15%. The three methods with the sum rule find more contrast, and the network finds slightly less. For "Voxels first", the contrast even comes closer to the true value, but only because two errors cancel: beam hardening lowers it, and scatter raises it. The slow movement hardly changes the averages, because both readings move together, but it blurs the edges.
+**Scatter and lost counts act in the same direction.** With both, more photons seem to come through the patient than expected. The methods with two energies explain these photons with less calcium and with fat that is not there. A few percent of extra photons lower the CT number of water by only 20 to 27 HU, but the triangle of fat, water, and contrast is narrow, so this small shift becomes about 40% false fat in the water. The fat in the fatty rod is also more than half too high. This happens to all four of them, so a better algorithm does not replace the correction of the raw data. The contrast in the iodine rod changes by less than 15%. The three methods with the sum rule find more contrast, and the network finds slightly less. For "Image domain", the contrast even comes closer to the true value, but only because two errors cancel: beam hardening lowers it, and scatter raises it. The slow movement hardly changes the averages, because both readings move together, but it blurs the edges.
 
 **Is this only one lucky scan?** All nine scans were repeated with $(COMPARISON_REPEATS.repeats) sets of random noise. In the usual scan, the averages of one method differ by at most $(REPEAT_SPREAD.usual). With 20 times fewer photons, single repetitions differ by up to $(REPEAT_SPREAD.few) in the fat, by up to $(REPEAT_SPREAD.contrast) in the contrast, and by up to $(REPEAT_SPREAD.calcium) in the calcium. The animation shows averages over all repetitions, which are more certain than one scan.
 
@@ -10917,12 +10928,12 @@ Four choices keep this review short. Each one has a limit, and the limit was tes
 function six_scans_scene(o, step_no::Int, layer::Symbol)
     H = 635
     fig, ax = beam_figure(H, layer)
-    names = ("Rays First", "Voxels First", "One Step", "Network", "One Energy")
+    names = ("Projection Domain", "Image Domain", "One Step", "Network", "Single Energy")
     if layer === :base
         put_map_key!(ax, 20.0, H - 118.0)
         for (n, name) in enumerate(names)
             x = 130.0 + 235.0 * (n - 1)
-            put_text!(ax, x, 460.0, name, FIG_STYLE.text, 28)
+            put_text!(ax, x, 460.0, name, FIG_STYLE.text, 25)
             put_text!(
                 ax,
                 x,
@@ -10985,9 +10996,9 @@ function six_scans_scene(o, step_no::Int, layer::Symbol)
             "6. A Different Scanner Setting",
         )[step_no],
         (
-            "80 kVp and 140 kVp with a tin filter. One energy calls the calcium contrast and misses the fat.",
+            "80 kVp and 140 kVp with a tin filter. Single energy calls the calcium contrast and misses the fat.",
             @sprintf(
-                "Noise makes false fat, most of all in rays first and voxels first. One step finds %.2f fat, not 0.50.",
+                "Noise makes false fat, most of all in the first two methods. One step finds %.2f fat, not 0.50.",
                 o.table.few_photons[3].fat[1],
             ),
             @sprintf(
@@ -10996,7 +11007,7 @@ function six_scans_scene(o, step_no::Int, layer::Symbol)
                 o.table.harder_beam[3].contrast[1],
             ),
             "The patient moved between the readings. Rod edges are wrong, and one step loses most of the fat.",
-            "Beam hardening grows. Voxels first finds 0.50 in place of 0.75. Both bright rods are above full color.",
+            "Beam hardening grows. The image domain finds 0.50, not 0.75. Both rods are above full color.",
             "140 kVp without tin. The equations get the new spectrum. The network was not trained again.",
         )[step_no],
         step_no,
@@ -11187,7 +11198,7 @@ let
         " |"
     Markdown.parse(
         """
-    **Why?** Without a K-edge, the attenuation of every material is nearly a sum of the same two curves, one for the photoelectric effect and one for Compton scatter. The attenuation of fat therefore changes with energy almost exactly like that of water with slightly less calcium, so the swap goes unnoticed. In numbers, solving one ray for fat gives a typical error of `$(@sprintf("%.0f", t.with_fat[3])) cm`, although the ray contains only `1.5 cm` of fat. For contrast, the error is `$(@sprintf("%.2f", t.with_contrast[3])) cm` for `0.90 cm`.
+    **Why?** Without a K-edge, the attenuation of every material is nearly a sum of the same two curves, one for the photoelectric effect and one for Compton scatter. The attenuation of fat therefore changes with energy almost exactly like that of water with slightly less calcium, so the swap goes unnoticed. In numbers, solving one ray for fat gives a standard deviation of `$(@sprintf("%.0f", t.with_fat[3])) cm`, although the ray contains only `1.5 cm` of fat. For contrast, the error is `$(@sprintf("%.2f", t.with_contrast[3])) cm` for `0.90 cm`.
 
     **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the detected spectrum adds one more. More bins lower the noise, but they do not add a third material: the error of the fat is still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measures every photon energy exactly. Fat therefore needs the extra rule of Section 5.
 
@@ -11410,7 +11421,7 @@ function errors_scene(t, step_no::Int, layer::Symbol)
         (
             :usual,
             "The Usual Scan",
-            "With two energies, most errors are small. One energy finds no calcium.",
+            "With two energies, most errors are small. Single energy finds no calcium.",
         ),
         (
             :few_photons,
@@ -11459,7 +11470,7 @@ function errors_scene(t, step_no::Int, layer::Symbol)
         ("Fat", :fat, 0.5, 2),
         ("False Fat in Water", :false_fat, 1.0, 2),
     )
-    names = ("Rays First", "Voxels First", "One Step", "Network", "One Energy")
+    names = ("Projection Domain", "Image Domain", "One Step", "Network", "Single Energy")
     mid(g) = (292.0, 540.0, 788.0, 1008.0)[g] # the zero line of each plot
     row(n) = 540.0 - 92.0 * (n - 1)
     half = 90.0 # pixels for an error of 100%
@@ -11496,7 +11507,11 @@ function errors_scene(t, step_no::Int, layer::Symbol)
             end
         end
         for (n, name) in enumerate(names)
-            put_text!(ax, 15.0, row(n), name, FIG_STYLE.text, 25; left = true)
+            words = split(name)
+            for (k, word) in enumerate(words)
+                y = row(n) + 15.0 * (length(words) - 1) - 30.0 * (k - 1)
+                put_text!(ax, 15.0, y, word, FIG_STYLE.text, 25; left = true)
+            end
         end
         put_text!(
             ax,
@@ -11657,11 +11672,11 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
     if layer === :moving
         words = (
             (("Scan at", "Two Energies"), ("Estimate", "")),
-            (("Solve", "Each Ray"), ("Rebuild", "")),
-            (("Rebuild", ""), ("Solve", "Each Voxel")),
+            (("Solve", "Each Ray"), ("Reconstruct", "")),
+            (("Reconstruct", ""), ("Solve", "Each Voxel")),
             (("Start", ""), ("Stop", "")),
             (("Input", ""), ("Solve", "Each Voxel")),
-            (("Rebuild", ""), ("Solve With", "Assumptions")),
+            (("Reconstruct", ""), ("Solve With", "Assumptions")),
         )[step_no]
         for k in 1:2
             v = clamp(2.0 * u - (k - 1), 0.0, 1.0)
@@ -11689,11 +11704,11 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
             Float64(H),
             (
                 "1. The Patient and the Estimated Maps",
-                "2. Projection Domain: Solve, Then Rebuild",
-                "3. Image Domain: Rebuild, Then Solve",
+                "2. Projection Domain: Solve, Then Reconstruct",
+                "3. Image Domain: Reconstruct, Then Solve",
                 "4. One Step: Both at the Same Time",
                 "5. Learning-Based: A Network Replaces a Step",
-                "6. One Energy: Added Information",
+                "6. Single Energy: Added Information",
             )[step_no],
             (
                 "Real tissue is complex. The maps describe it with only a few chosen materials.",
@@ -12102,7 +12117,7 @@ function one_step_chest_scene(c, o, step_no::Int, layer::Symbol)
         ("1. A Chest Scan, Before and After", "2. The Aorta and Its Plaque")[step_no],
         (
             @sprintf(
-                "Top: the list of Section 5 on the kVp images. Bottom: after %d rounds. The square is enlarged next.",
+                "Top: the list of Section 5 on the kVp images. Bottom: after %d iterations. The square is enlarged next.",
                 o.rounds,
             ),
             "The contrast is close to its true value, and the plaque stays separate from it.",
@@ -12453,15 +12468,15 @@ function five_plaques_scene(c, runs, step_no::Int, layer::Symbol)
         ax,
         Float64(H),
         (
-            "1. One Energy",
-            "2. Two Energies, Voxels First",
+            "1. Single Energy",
+            "2. Two Energies, Image Domain",
             "3. Two Energies, One Step",
             "4. Two Energies, Network",
         )[step_no],
         (
             "The blood is nearly right, but plaque and bone are assigned to contrast. The calcium map is empty.",
             "The plaque appears. Beam hardening makes the contrast too low and adds false calcium.",
-            "Contrast and calcium are both close to the true values, after many rounds of computing.",
+            "Contrast and calcium are both close to the true values, after many iterations of computing.",
             "The plaque is right. The contrast is too low, because the training drawings had no beam hardening.",
         )[step_no],
         step_no,
@@ -12475,8 +12490,8 @@ let
     c = CHEST
     runs = (
         ("True", "Chest", true_chest(c)),
-        ("One Energy", "Section 8", ONE_ENERGY.chest_any),
-        ("Voxels First", "Section 5", CHEST_NEIGHBORS),
+        ("Single Energy", "Section 8", ONE_ENERGY.chest_any),
+        ("Image Domain", "Section 5", CHEST_NEIGHBORS),
         ("One Step", "Section 6", ONE_STEP_CHEST.maps),
         ("Network", "Section 7", LEARNING_CHEST.maps),
     )
@@ -12579,7 +12594,7 @@ function why_scene(c, step_no::Int, layer::Symbol; zoom::Bool = true)
             ax,
             655.0,
             20.0,
-            "Maps: share of each voxel. White is 0.",
+            "Maps: volume fractions. White is 0.",
             FIG_STYLE.subtitle,
             23;
             left = true,
