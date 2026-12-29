@@ -33,7 +33,11 @@ function SiteHeader(view; chapters = "introduction/", notebook = "notebook/")
     return Header(
         :class => "site-header",
         menu...,
-        A(:href => site_link(""), :class => "site-name", "Material Decomposition in CT"),
+        A(
+            :href => site_link(""),
+            :class => "site-name",
+            "Basis Material Decomposition in CT",
+        ),
         Nav(
             Symbol("aria-label") => "Site",
             tab("chapters", chapters),
@@ -58,7 +62,7 @@ function with_header(html::AbstractString)
         html,
         "</head>" =>
             """
-        <title>Notebook | Material Decomposition in Computed Tomography</title>
+        <title>Notebook | Basis Material Decomposition Methods in Computed Tomography</title>
         <link rel="stylesheet" href="$(asset("shared.css"))">
         <link rel="stylesheet" href="$(asset("notebook.css"))">
         <script src="figures.js"></script>

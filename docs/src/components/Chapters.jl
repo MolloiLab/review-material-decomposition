@@ -6,7 +6,7 @@ const EXPORT_DIR = normpath(joinpath(@__DIR__, "..", "..", "notebook"))
 const NAMES = Dict(
     "introduction" => (
         "Introduction",
-        "Why one CT image is not enough, and where each family of methods solves for the materials.",
+        "Why one CT image is not enough, what basis materials are, and how the four families of methods differ.",
     ),
     "literature" => (
         "Literature",
@@ -25,12 +25,18 @@ const NAMES = Dict(
         "Reconstruct the images first, then solve for the materials in each voxel.",
     ),
     "one-step" => ("One Step", "Go from all photon counts directly to all maps."),
-    "learning" => ("Learning", "A small network learns the step from examples."),
+    "learning" => (
+        "Learning",
+        "A small network learns a step of the other three families from examples.",
+    ),
     "single-energy" => (
         "Single Energy",
-        "One reading per ray, with added information in place of the second reading.",
+        "One reading is less information, so each family needs constraints to find the materials.",
     ),
-    "comparison" => ("Comparison", "The same patient with five methods and six scans."),
+    "comparison" => (
+        "Comparison",
+        "The same simulated patients with five methods, one scan condition at a time.",
+    ),
     "conclusion" => ("Conclusion", "The whole path in three equations and one table."),
     "code" => ("Code", "The functions behind the animations."),
 )

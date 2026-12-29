@@ -4,10 +4,11 @@ function index()
     return Page(
         MainEl(
             :class => "home",
-            H1("Material Decomposition in Computed Tomography"),
+            H1("Basis Material Decomposition Methods in Computed Tomography"),
+            P(:class => "subtitle", "A Tutorial Review and Systematic Map"),
             P(
                 :class => "lead",
-                "An animated companion to a review paper in preparation. It follows one patient from the X-ray tube to the material maps, one step at a time, with first-year calculus.",
+                "An animated companion to a review paper in preparation. It follows a simulated patient from the X-ray tube to the maps of the basis materials, one step at a time, with first-year calculus.",
             ),
             P(
                 :class => "actions",

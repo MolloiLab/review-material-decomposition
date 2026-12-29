@@ -1,8 +1,8 @@
 <div align="center">
 
-<h1 align="center">Material Decomposition in CT</h1>
+<h1 align="center">Basis Material Decomposition Methods in Computed Tomography</h1>
 
-<p><strong>An animated notebook, from the X-ray tube to the material maps.</strong></p>
+<p><strong>A tutorial review and systematic map, as an animated notebook.</strong></p>
 
 <p>
 <a href="https://github.com/MolloiLab/review-material-decomposition/actions/workflows/CI.yml"><img src="https://github.com/MolloiLab/review-material-decomposition/actions/workflows/CI.yml/badge.svg" alt="CI"></a>
@@ -12,14 +12,14 @@
 
 </div>
 
-Calcium and contrast agent can have the same CT number. Material decomposition estimates how much of each material is present. This notebook follows one simulated patient through the main families of methods, with one notation and first-year calculus.
+Calcium and contrast agent can have the same CT number. Basis material decomposition describes tissue with a few chosen materials and estimates how much of each one is present. This notebook explains the four families of methods (projection domain, image domain, one step, and learning-based) with the same simulated patients, one notation, and first-year calculus.
 
 **[Read it in the browser](https://molloilab.github.io/review-material-decomposition/)**
 
 | | |
 | :---: | :---: |
 | <img src="docs/assets/examples/patient.png" alt="A patient, the photon counts, and four material maps" width="440"><br>From a patient to material maps | <img src="docs/assets/examples/one_ray.png" alt="Photons of one ray from the tube to the detector" width="440"><br>One ray and its equation |
-| <img src="docs/assets/examples/every_ray.png" alt="Water and calcium on each ray, and the two images" width="440"><br>Every ray, then the images | <img src="docs/assets/examples/chest_maps.png" alt="Soft tissue, fat, contrast agent, and calcium maps of a chest" width="440"><br>Four materials in a chest |
+| <img src="docs/assets/examples/every_ray.png" alt="Water and calcium on each ray, and the two maps" width="440"><br>Every ray, then the maps | <img src="docs/assets/examples/chest_maps.png" alt="Soft tissue, lipid, contrast agent, and calcium maps of a chest" width="440"><br>Four materials in a chest |
 
 Every picture is one moment of an animation in the notebook.
 
@@ -34,7 +34,7 @@ Every picture is one moment of an animation in the notebook.
 | [5. Image domain](https://molloilab.github.io/review-material-decomposition/image-domain/) | What if the images are reconstructed first? |
 | [6. One step](https://molloilab.github.io/review-material-decomposition/one-step/) | What if both are done together? |
 | [7. Learning](https://molloilab.github.io/review-material-decomposition/learning/) | What can a network learn from examples? |
-| [8. Single energy](https://molloilab.github.io/review-material-decomposition/single-energy/) | What can replace the second reading? |
+| [8. Single energy](https://molloilab.github.io/review-material-decomposition/single-energy/) | What must be assumed when there is only one reading? |
 | [9. Comparison](https://molloilab.github.io/review-material-decomposition/comparison/) | Which method fits which question? |
 
 ## Run it yourself
@@ -65,5 +65,5 @@ julia --project=docs docs/app.jl dev
 ## Credits
 
 - The chest is a slice of the XCAT phantom by W. P. Segars et al. ([Med. Phys. 37, 4902, 2010](https://doi.org/10.1118/1.3480985)), published by [XCIST](https://github.com/xcist/phantoms-voxelized) under the BSD-3-Clause license.
-- The scans are simulated with [BasisSimulator.jl](https://github.com/MolloiLab/BasisSimulator.jl), and the figures are drawn with [WasmMakie.jl](https://github.com/GroupTherapyOrg/WasmMakie.jl).
+- The X-ray spectra and attenuation data come from [BasisSimulator.jl](https://github.com/MolloiLab/BasisSimulator.jl), and the figures are drawn with [WasmMakie.jl](https://github.com/GroupTherapyOrg/WasmMakie.jl).
 - [MIT license](LICENSE)

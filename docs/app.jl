@@ -21,7 +21,7 @@ const KATEX = "https://cdn.jsdelivr.net/npm/katex@0.11.1/dist"
 app = App(;
     routes_dir = "src/routes",
     components_dir = "src/components",
-    title = "Material Decomposition in Computed Tomography",
+    title = "Basis Material Decomposition Methods in Computed Tomography",
     output_dir = "dist",
     base_path = ENV["SITE_BASE"],
     tailwind = false,
@@ -29,7 +29,7 @@ app = App(;
     view_transitions = false,
     google_fonts = false,
     head_extra = """
-    <meta name="description" content="An animated notebook on material decomposition in computed tomography, companion to a review paper by MolloiLab.">
+    <meta name="description" content="Basis material decomposition methods in computed tomography: an animated tutorial review and systematic map by MolloiLab, with first-year calculus.">
     <link rel="stylesheet" href="$(KATEX)/katex.min.css" crossorigin="anonymous">
     <script defer src="$(KATEX)/katex.min.js" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="$(ENV["SITE_BASE"])/assets/shared.css">
