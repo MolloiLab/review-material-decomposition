@@ -173,7 +173,9 @@ function solve_ray(beam, y1, y2, sent)
     end
     return w, q
 end
-function rays_first(Y, scan)
+# `beta` is the strength of the neighbors in Eqs. (16) and (17). With fewer photons, it is reduced in the same proportion, as in the
+# one-step method, so the neighbors stay as strong as before, compared with the images.
+function rays_first(Y, scan; beta = 30.0)
     P = [zeros(FAN.n_v, FAN.n_c) for _ in 1:2]
     @threads for i in 1:FAN.n_v
         for c in 1:FAN.n_c
@@ -190,7 +192,7 @@ function rays_first(Y, scan)
         e -> 1000.0 .* (water .+ iodine .* (IODINE[e] / MU[3][e]) .- 1.0),
         collect(E70),
     )
-    return last(list_smooth(kev, U, LIST, MU_K, 30.0, 25))
+    return last(list_smooth(kev, U, LIST, MU_K, beta, 25))
 end
 
 # Sections 5, 7, and 8 start from the CT images.
@@ -206,7 +208,7 @@ function kvp_images(Y, scan)
         1000.0 .* (rebuild(P, scan.shift * (k - 1)) .- 1.0)
     end
 end
-voxels_first(im, V) = last(list_smooth(im, V, LIST, MU_K, 30.0, 25))
+voxels_first(im, V; beta = 30.0) = last(list_smooth(im, V, LIST, MU_K, beta, 25))
 one_energy(im, V) = lever_maps(im[1], [V[m][1] for m in 1:5], 1:5)
 
 # Section 6, with the start and the settings of generate_one_step.jl.
@@ -293,8 +295,8 @@ function solve_all(scan, seed)
     im = kvp_images(Y, scan)
     V = READY[scan.beam].V
     return (
-        rays_first(Y, scan),
-        voxels_first(im, V),
+        rays_first(Y, scan; beta = 30.0 * scan.photons),
+        voxels_first(im, V; beta = 30.0 * scan.photons),
         all_at_once(Y, im, scan),
         image_maps(NET, im, REACH),
         one_energy(im, V),
@@ -309,6 +311,15 @@ const EDGE = [
     if abs(hypot(voxel_cm(I[1]) + 2.5375, voxel_cm(I[2])) - 1.5) < 0.2
 ]
 const EDGE_TRUE = true_maps(3)[:, :, 4]
+const TRUE_MAPS = true_maps(3)
+const BODY = [
+    I
+    for I in CartesianIndices((N_G, N_G))
+    if hypot(voxel_cm(I[1]), voxel_cm(I[2])) < 5.4
+]
+more_of(scan, m) = m == 4 ?
+    scan.rods[2].f[4] / RODS[2].f[4] :
+    scan.rods[1].f[5] / RODS[1].f[5]
 # The mean and the spread in each rod, from the maps before they are rounded for the file.
 function report(F, scan)
     more = scan.rods[2].f[4] /
@@ -325,6 +336,20 @@ function report(F, scan)
             sum(abs(F[I, 4] - more * EDGE_TRUE[I]) for I in EDGE) / length(EDGE);
             digits = 4,
         ),
+        # typical error of a voxel in the whole body and at its edge, for fat, contrast, and calcium
+        body = map(
+            m -> round(
+                sqrt(
+                    sum(
+                        abs2(F[I, m] - TRUE_MAPS[I, m] * (m == 2 ? 1.0 : more_of(scan, m)))
+                        for I in BODY
+                    ) /
+                        length(BODY),
+                );
+                digits = 4,
+            ),
+            (2, 4, 5),
+        ),
     )
 end
 const TABLE = map((maps, scan) -> map(F -> report(F, scan), maps), RESULTS, SCANS)
@@ -340,25 +365,64 @@ if !isempty(ARGS)
         push!(tables, map(scan -> map(F -> report(F, scan), solve_all(scan, seed)), SCANS))
         println("noise ", seed, ": ", round(time() - START; digits = 1), " s")
     end
-    fields = (:contrast, :false_calcium, :calcium, :false_contrast, :fat, :false_fat, :edge)
+    fields = (
+        :contrast,
+        :false_calcium,
+        :calcium,
+        :false_contrast,
+        :fat,
+        :false_fat,
+        :edge,
+        :body_fat,
+    )
+    # `body_fat`: the typical fat error of a voxel in the whole body and at its edge
+    of(r, x) = x === :body_fat ? r.body[1] : first(r[x])
     range_of(scan, n, x) = (
-        v = [first(t[scan][n][x]) for t in tables];
+        v = [of(t[scan][n], x) for t in tables];
         round.((minimum(v), sum(v) / length(v), maximum(v)); digits = 4)
     )
     repeats = NamedTuple{keys(SCANS)}(map(
         scan -> ntuple(n -> NamedTuple{fields}(map(x -> range_of(scan, n, x), fields)), 5),
         keys(SCANS),
     ))
+    # The scan with fewer photons again, but with the usual `beta` in the first two methods. The neighbors are then about 20 times
+    # stronger, compared with the images: the fat in the fatty rod (average, spread) and the false fat in the water, averaged over
+    # the repeats.
+    stronger = let scan = SCANS.few_photons, beta = 30.0
+        rows = map(SEEDS) do seed
+            Y = measure(scan, seed)
+            im = kvp_images(Y, scan)
+            maps = (rays_first(Y, scan; beta), voxels_first(im, READY[scan.beam].V; beta))
+            map(F -> report(F, scan), maps)
+        end
+        mean_of(g) = round(sum(g, rows) / length(rows); digits = 4)
+        ntuple(2) do n
+            (
+                fat = (mean_of(r -> r[n].fat[1]), mean_of(r -> r[n].fat[2])),
+                false_fat = mean_of(r -> r[n].false_fat[1]),
+            )
+        end
+    end
+    println("stronger neighbors ", stronger)
     open(joinpath(ROOT, "data", "comparison_repeats.jl"), "w") do io
         println(
             io,
             "# Written by scripts/generate_comparison.jl. Do not edit by hand. Lowest, average, and highest value.",
         )
-        println(io, "(; repeats = ", length(SEEDS), ", table = ", repeats, ")")
+        println(
+            io,
+            "(; repeats = ",
+            length(SEEDS),
+            ", stronger = ",
+            stronger,
+            ", table = ",
+            repeats,
+            ")",
+        )
     end
 end
 
-# --- write the file. Two characters from 0 to 1 for each voxel, for contrast and calcium --------------------------------------
+# --- write the file. Two characters from 0 to 1 for each voxel, for fat, contrast, and calcium ----------------------------------
 if isempty(ARGS)
     abc = ['A':'Z'; 'a':'z'; '0':'9'; '+'; '/']
     pack(F) = String(reduce(
@@ -368,7 +432,7 @@ if isempty(ARGS)
                 q = clamp(round(Int, 4095.0 * v), 0, 4095);
                 [abc[(q >> 6) + 1], abc[(q & 63) + 1]]
             )
-            for v in F[:, :, 4:5]
+            for v in F[:, :, [2, 4, 5]]
         ],
     ))
     file = joinpath(ROOT, "data", "comparison.jl")
