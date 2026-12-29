@@ -28,7 +28,7 @@ Every picture is one moment of an animation in the notebook.
 | Section | Question |
 | :--- | :--- |
 | [1. Introduction](https://molloilab.github.io/review-material-decomposition/introduction/) | Why is one CT image not enough? |
-| [2. Literature](https://molloilab.github.io/review-material-decomposition/literature/) | What has been published? |
+| [2. Literature](https://molloilab.github.io/review-material-decomposition/literature/) | Which methods exist, and how were they tested? |
 | [3. Physical model](https://molloilab.github.io/review-material-decomposition/model/) | What does the scanner measure? |
 | [4. Projection domain](https://molloilab.github.io/review-material-decomposition/projection-domain/) | What if each ray is solved first? |
 | [5. Image domain](https://molloilab.github.io/review-material-decomposition/image-domain/) | What if the images are reconstructed first? |
@@ -48,6 +48,7 @@ julia -e 'using Pkg; Pkg.add("Pluto"); using Pluto; Pluto.run(notebook="material
 ```
 
 The longer simulations are saved in `data/`. Each `scripts/generate_*.jl` file makes them again.
+The literature search and its labels are in `results/`. The scripts `fetch_literature.jl`, `fetch_references.jl`, and `sort_literature.jl` made them.
 
 ## Build the website
 

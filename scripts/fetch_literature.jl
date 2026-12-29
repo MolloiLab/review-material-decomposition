@@ -1,18 +1,19 @@
-# Reproducible bibliographic search and extraction for CT material decomposition (1976-2026).
+# Literature search for computed tomography (CT) material decomposition (1976-2026), step 1 of 3: find the records.
 #
-# Queries four open, key-free bibliographic APIs using explicit Boolean parameters:
-#   1. PubMed (NCBI E-utilities)
-#   2. Europe PMC (EMBL-EBI REST API, including citation counts)
-#   3. arXiv (Atom API for physics and machine-learning preprints)
-#   4. medRxiv (Europe PMC preprint index + medRxiv API for full abstracts)
+# Six databases are searched with the same terms: PubMed, Europe PMC, arXiv, medRxiv (through Europe PMC), OpenAlex, and Scopus.
+# OpenAlex and Scopus also hold conference papers and engineering journals (IEEE, SPIE). Scopus needs a license, so SCOPUS_QUERY is
+# entered on its website (advanced document search), and all results are exported as a CSV file with abstracts to SCOPUS_EXPORT. A record is a candidate when its title or abstract has
+#   a decomposition term (CORE_TERMS) and a CT term (CT_TERMS), or
+#   a wider term (WIDE_TERMS), a CT term, and a spectral term (SPECTRAL_TERMS).
+# Words for the products of a decomposition alone, such as "iodine map" or "virtual non-contrast", are not searched.
 #
-# Deduplicates records by DOI and normalized title, applies transparent document-type
-# and CT-modality screening, preserves any manual review annotations already saved in
-# results/literature_corpus.csv, and writes:
-#   - results/literature_corpus.csv
+# Duplicates are merged by Digital Object Identifier (DOI), PubMed number, and title, and a preprint is merged with its article.
+# Writes:
+#   - scratch/literature/candidates.json (with the abstracts, which are not published in this repository)
 #   - results/literature_search_meta.json
+# Step 2 (scripts/fetch_references.jl) adds the papers in the reference lists of key papers. All records are then read twice, and
+# step 3 (scripts/sort_literature.jl) combines the two readings.
 #
-# Run from the repository root:
 #     julia --startup-file=no --project=. scripts/fetch_literature.jl
 
 using Dates: UTC, format, now
@@ -22,113 +23,95 @@ using URIs: escapeuri
 
 const REPO_ROOT = dirname(@__DIR__)
 const RESULTS_DIR = mkpath(joinpath(REPO_ROOT, "results"))
-const CORPUS_CSV = joinpath(RESULTS_DIR, "literature_corpus.csv")
+const PRIVATE_DIR = mkpath(joinpath(REPO_ROOT, "scratch", "literature"))
+const CANDIDATES_JSON = joinpath(PRIVATE_DIR, "candidates.json")
 const META_JSON = joinpath(RESULTS_DIR, "literature_search_meta.json")
+
+const SCOPUS_EXPORT = joinpath(PRIVATE_DIR, "exports", "scopus_full.csv")
 
 const YEAR_START = 1976
 const YEAR_END = 2026
 
-const PUBMED_QUERY = join(
-    [
-        "(\"material decomposition\"[Title/Abstract]",
-        "OR \"basis material decomposition\"[Title/Abstract]",
-        "OR \"multi-material decomposition\"[Title/Abstract]",
-        "OR \"multimaterial decomposition\"[Title/Abstract]",
-        "OR \"energy-selective reconstruction\"[Title/Abstract]",
-        "OR \"energy-selective reconstructions\"[Title/Abstract]",
-        "OR \"material-selective\"[Title/Abstract]",
-        "OR \"dual-energy decomposition\"[Title/Abstract])",
-        "AND (\"computed tomography\"[Title/Abstract]",
-        "OR \"computerized tomography\"[Title/Abstract]",
-        "OR \"computerised tomography\"[Title/Abstract]",
-        "OR \"CT\"[Title/Abstract]",
-        "OR \"DECT\"[Title/Abstract]",
-        "OR \"PCCT\"[Title/Abstract]",
-        "OR \"CBCT\"[Title/Abstract]",
-        "OR \"dual-energy\"[Title/Abstract]",
-        "OR \"dual energy\"[Title/Abstract]",
-        "OR \"spectral CT\"[Title/Abstract]",
-        "OR \"photon-counting\"[Title/Abstract]",
-        "OR \"photon counting\"[Title/Abstract])",
-        "AND English[Language]",
-        "AND (\"$(YEAR_START)/01/01\"[PDAT] : \"$(YEAR_END)/12/31\"[PDAT])",
-    ],
-    " ",
-)
+const CORE_TERMS = [
+    "material decomposition",
+    "materials decomposition",
+    "basis material",
+    "basis materials",
+    "material-selective",
+    "energy-selective",
+    "dual-energy decomposition",
+    "image-domain decomposition",
+    "projection-domain decomposition",
+    "K-edge imaging",
+]
+const WIDE_TERMS = [
+    "material separation",
+    "material differentiation",
+    "material discrimination",
+    "material quantification",
+    "material classification",
+    "material identification",
+    "material density",
+    "material-specific",
+    "three-material",
+    "multi-material",
+    "multimaterial",
+    "basis image",
+    "basis images",
+    "spectral CT reconstruction",
+    "K-edge",
+]
+const CT_TERMS = [
+    "computed tomography",
+    "computerized tomography",
+    "computerised tomography",
+    "tomographic",
+    "CT",
+    "DECT",
+    "PCCT",
+    "CBCT",
+]
+const SPECTRAL_TERMS = [
+    "dual-energy",
+    "single-energy",
+    "multi-energy",
+    "multienergy",
+    "spectral",
+    "photon-counting",
+    "energy-resolved",
+    "polychromatic",
+]
 
-const EUROPEPMC_QUERY = join(
-    [
-        "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\"",
-        "OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\"",
-        "OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\"",
-        "OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\"",
-        "OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\"",
-        "OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\"",
-        "OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\"",
-        "OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\")",
-        "AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\"",
-        "OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\"",
-        "OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\"",
-        "OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\"",
-        "OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\"",
-        "OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\"",
-        "OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\"",
-        "OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\"",
-        "OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\"",
-        "OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\"",
-        "OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\")",
-        "AND LANG:\"eng\"",
-        "AND (PUB_YEAR:[$(YEAR_START) TO $(YEAR_END)])",
-    ],
-    " ",
-)
+# The same condition in the language of each database. `field` writes one term.
+either(field, terms) = "(" * join((field(t) for t in terms), " OR ") * ")"
+function condition(field)
+    core, wide = either(field, CORE_TERMS), either(field, WIDE_TERMS)
+    ct, spectral = either(field, CT_TERMS), either(field, SPECTRAL_TERMS)
+    return "$(ct) AND ($(core) OR ($(wide) AND $(spectral)))"
+end
+quoted(t) = "\"$(t)\""
 
-const ARXIV_QUERY = join(
+const PUBMED_QUERY = condition(t -> quoted(t) * "[tiab]") *
+    " AND English[Language] AND $(YEAR_START):$(YEAR_END)[dp]"
+const EUROPEPMC_QUERY = condition(t -> "(TITLE:$(quoted(t)) OR ABSTRACT:$(quoted(t)))") *
+    " AND PUB_YEAR:[$(YEAR_START) TO $(YEAR_END)] NOT SRC:PAT NOT SRC:ETH" # patents and theses
+const MEDRXIV_QUERY = EUROPEPMC_QUERY * " AND SRC:PPR AND PUBLISHER:\"medRxiv\""
+# arXiv has no combined field for title and abstract, so all of its fields are searched and the records are checked afterward.
+const ARXIV_QUERY = condition(t -> "all:" * quoted(replace(t, "-" => " ")))
+const OPENALEX_FIELD = "title_and_abstract.search"
+const OPENALEX_QUERIES = let e(terms) = either(t -> quoted(replace(t, "-" => " ")), terms)
     [
-        "(all:\"material decomposition\"",
-        "OR all:\"basis material decomposition\"",
-        "OR all:\"multi-material decomposition\"",
-        "OR all:\"multimaterial decomposition\"",
-        "OR all:\"energy-selective reconstruction\")",
-        "AND (all:\"computed tomography\"",
-        "OR all:\"dual-energy\"",
-        "OR all:\"spectral CT\"",
-        "OR all:\"photon-counting\"",
-        "OR all:\"DECT\"",
-        "OR all:\"PCCT\"",
-        "OR all:\"CBCT\")",
-    ],
-    " ",
-)
+        "$(e(CORE_TERMS)) AND $(e(CT_TERMS))",
+        "$(e(WIDE_TERMS)) AND $(e(CT_TERMS)) AND $(e(SPECTRAL_TERMS))",
+    ]
+end
 
-const MEDRXIV_QUERY = join(
-    [
-        "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\"",
-        "OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\"",
-        "OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\"",
-        "OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\"",
-        "OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\"",
-        "OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\"",
-        "OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\"",
-        "OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\")",
-        "AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\"",
-        "OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\"",
-        "OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\"",
-        "OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\"",
-        "OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\"",
-        "OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\"",
-        "OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\"",
-        "OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\"",
-        "OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\"",
-        "OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\"",
-        "OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\")",
-        "AND SRC:PPR AND PUBLISHER:\"medRxiv\"",
-        "AND (PUB_YEAR:[$(YEAR_START) TO $(YEAR_END)])",
-    ],
-    " ",
-)
+const SCOPUS_QUERY = let q(terms) = either(quoted, terms)
+    "TITLE-ABS($(q(CT_TERMS)) AND ($(q(CORE_TERMS)) OR ($(q(WIDE_TERMS)) AND $(q(SPECTRAL_TERMS)))))" *
+        " AND PUBYEAR > $(YEAR_START - 1) AND LANGUAGE(english)"
+end
 
-function http_get_string(url::AbstractString; retries::Int = 3, timeout_s::Float64 = 30.0)
+function http_get_string(url::AbstractString; retries::Int = 6, timeout_s::Float64 = 60.0)
     last_err = nothing
     for attempt in 1:retries
         try
@@ -137,10 +120,24 @@ function http_get_string(url::AbstractString; retries::Int = 3, timeout_s::Float
             return String(take!(buf))
         catch err
             last_err = err
-            sleep(1.5 * attempt)
+            @warn "attempt $(attempt) failed" error = first(sprint(showerror, err), 200)
+            sleep(2.0^attempt)
         end
     end
     error("HTTP request failed after $(retries) attempts: $(last_err)")
+end
+
+function journal_title(r)
+    info = get(r, "journalInfo", nothing)
+    info === nothing && return ""
+    return get(get(info, "journal", Dict{String, Any}()), "title", "")
+end
+
+function publication_types(r)
+    list = get(r, "pubTypeList", nothing)
+    list === nothing && return ""
+    kinds = get(list, "pubType", Any[])
+    return lowercase(kinds isa AbstractString ? kinds : join(kinds, "; "))
 end
 
 function normalize_doi(raw)
@@ -307,10 +304,10 @@ function parse_pubmed_xml(xml_str::AbstractString)
 end
 
 function fetch_pubmed()
-    search_url = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?" *
-        "db=pubmed&retmode=json&retmax=10000" *
-        "&term=$(escapeuri(PUBMED_QUERY))"
-    res = JSON.parse(http_get_string(search_url))
+    res = JSON.parse(http_get_string(
+        "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?" *
+            "db=pubmed&retmode=json&retmax=10000&term=$(escapeuri(PUBMED_QUERY))",
+    ))
     pmids = String[String(id) for id in res["esearchresult"]["idlist"]]
     records = Dict{String, Any}[]
     batch_size = 200
@@ -333,13 +330,16 @@ function fetch_europepmc()
     while true
         cursor in seen_cursors && break
         push!(seen_cursors, cursor)
-        url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" *
-            "format=json&resultType=lite&pageSize=1000" *
-            "&cursorMark=$(escapeuri(cursor))&query=$(escapeuri(EUROPEPMC_QUERY))"
-        data = JSON.parse(http_get_string(url))
+        data = JSON.parse(http_get_string(
+            "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" *
+                "format=json&resultType=core&pageSize=200" *
+                "&cursorMark=$(escapeuri(cursor))&query=$(escapeuri(EUROPEPMC_QUERY))",
+        ))
         res_list = get(get(data, "resultList", Dict{String, Any}()), "result", Any[])
         isempty(res_list) && break
         for r in res_list
+            # Preprints have no language field.
+            get(r, "language", "eng") == "eng" || continue
             pmid = clean_text(get(r, "pmid", ""))
             doi = normalize_doi(get(r, "doi", nothing))
             title = clean_text(get(r, "title", ""))
@@ -347,10 +347,10 @@ function fetch_europepmc()
             year = y_raw === nothing ? 0 : something(tryparse(Int, String(y_raw)), 0)
             cites = Int(get(r, "citedByCount", 0))
             abstract = clean_text(get(r, "abstractText", ""))
-            venue = normalize_venue(clean_text(get(r, "journalTitle", "")))
+            venue = normalize_venue(clean_text(journal_title(r)))
             authors = clean_text(get(r, "authorString", ""))
             src = clean_text(get(r, "source", ""))
-            pub_type_str = lowercase(clean_text(get(r, "pubType", "")))
+            pub_type_str = publication_types(r)
             doc_type = src == "PPR" || occursin("preprint", pub_type_str) ?
                 "preprint" :
                 occursin("erratum", pub_type_str) || occursin("retract", pub_type_str) ?
@@ -449,10 +449,11 @@ function fetch_medrxiv()
     while true
         cursor in seen_cursors && break
         push!(seen_cursors, cursor)
-        url = "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" *
-            "format=json&resultType=lite&pageSize=1000" *
-            "&cursorMark=$(escapeuri(cursor))&query=$(escapeuri(MEDRXIV_QUERY))"
-        data = JSON.parse(http_get_string(url))
+        data = JSON.parse(http_get_string(
+            "https://www.ebi.ac.uk/europepmc/webservices/rest/search?" *
+                "format=json&resultType=core&pageSize=200" *
+                "&cursorMark=$(escapeuri(cursor))&query=$(escapeuri(MEDRXIV_QUERY))",
+        ))
         res_list = get(get(data, "resultList", Dict{String, Any}()), "result", Any[])
         isempty(res_list) && break
         for r in res_list
@@ -520,6 +521,162 @@ function fetch_medrxiv()
     return records
 end
 
+# OpenAlex stores an abstract as the positions of each word.
+function abstract_text(index)
+    index === nothing && return ""
+    words = [(p, w) for (w, positions) in index for p in positions]
+    return clean_text(join(last.(sort!(words)), " "))
+end
+
+const OPENALEX_TYPES = Dict(
+    "article" => "journal-article",
+    "review" => "journal-article",
+    "letter" => "journal-article",
+    "conference-paper" => "conference-paper",
+    "conference-abstract" => "conference-abstract",
+    "proceedings-article" => "conference-paper",
+    "book-chapter" => "book-chapter",
+    "preprint" => "preprint",
+)
+
+function openalex_type(w)
+    source = something(
+        get(something(get(w, "primary_location", nothing), Dict()), "source", nothing),
+        Dict(),
+    )
+    kind = get(OPENALEX_TYPES, String(something(get(w, "type", ""), "")), "other")
+    place = something(get(source, "type", nothing), "")
+    name = lowercase(something(get(source, "display_name", nothing), ""))
+    if kind == "journal-article"
+        (
+            place == "conference" ||
+                occursin(
+                    r"proceedings of spie|conference|symposium|proceedings of the ieee eng",
+                    name,
+                )
+        ) && return "conference-paper"
+        (
+            place == "repository" ||
+                occursin(r"arxiv|medrxiv|biorxiv|research square", name)
+        ) && return "preprint"
+        startswith(
+            something(get(w, "type_crossref", nothing), ""),
+            "proceedings",
+        ) && return "conference-paper"
+    end
+    return kind
+end
+
+const OPENALEX_FIELDS = "id,doi,ids,title,publication_year,type,language,primary_location,authorships,cited_by_count," *
+    "is_retracted,abstract_inverted_index"
+
+function openalex_record(w)
+    doi = normalize_doi(get(w, "doi", nothing))
+    pmid = replace(something(get(w["ids"], "pmid", nothing), ""), r"^.*/" => "")
+    place = something(get(w, "primary_location", nothing), Dict())
+    source = something(get(place, "source", nothing), Dict())
+    names = [String(something(a["author"]["display_name"], "")) for a in w["authorships"]]
+    arxiv = match(r"^10\.48550/arxiv\.(.+)$", doi)
+    return Dict{String, Any}(
+        "year" => something(w["publication_year"], 0),
+        "doi" => doi,
+        "pmid" => pmid,
+        "arxiv_id" => arxiv === nothing ? "" : String(arxiv[1]),
+        "title" => clean_text(something(w["title"], "")),
+        "authors" =>
+            length(names) <= 6 ? join(names, "; ") : join(names[1:6], "; ") * " et al.",
+        "venue" => normalize_venue(something(get(source, "display_name", nothing), "")),
+        "doc_type" => w["is_retracted"] ? "erratum" : openalex_type(w),
+        "cited_by_count" => w["cited_by_count"],
+        "source_dbs" => "OpenAlex",
+        "url" => isempty(doi) ? w["id"] : "https://doi.org/$(doi)",
+        "abstract" => abstract_text(get(w, "abstract_inverted_index", nothing)),
+    )
+end
+
+function fetch_openalex()
+    records, seen = Dict{String, Any}[], Set{String}()
+    for query in OPENALEX_QUERIES
+        for page in 1:50
+            # without a key, page numbers reach the first 10,000 records
+            url = "https://api.openalex.org/works?per-page=200&page=$(page)&select=$(OPENALEX_FIELDS)" *
+                "&filter=language:en,publication_year:$(YEAR_START)-$(YEAR_END)," *
+                "$(OPENALEX_FIELD):$(escapeuri(query))"
+            data = JSON.parse(http_get_string(url))
+            for w in data["results"]
+                w["id"] in seen && continue
+                push!(seen, w["id"])
+                push!(records, openalex_record(w))
+            end
+            200 * page >= data["meta"]["count"] && break
+            sleep(1.0)
+        end
+    end
+    return records
+end
+
+const SCOPUS_TYPES = Dict(
+    "Article" => "journal-article",
+    "Review" => "journal-article",
+    "Letter" => "journal-article",
+    "Note" => "journal-article",
+    "Short survey" => "journal-article",
+    "Data paper" => "journal-article",
+    "Conference paper" => "conference-paper",
+    "Book chapter" => "book-chapter",
+    "Erratum" => "erratum",
+    "Retracted" => "erratum",
+)
+
+# The rows of a CSV file as dictionaries. A value in quotes can contain commas and line breaks.
+function read_csv(path)
+    text = replace(chopprefix(read(path, String), "\ufeff"), "\r\n" => "\n")
+    rows, row = Vector{String}[], String[]
+    for m in eachmatch(r"(?:\"((?:[^\"]++|\"\")*+)\"|([^,\n]*+))(,|\n|\z)", text)
+        push!(row, m[1] === nothing ? m[2] : replace(m[1], "\"\"" => "\""))
+        m[3] == "," && continue
+        length(row) > 1 && push!(rows, row)
+        row = String[]
+    end
+    return [Dict(zip(rows[1], r)) for r in rows[2:end]]
+end
+
+# The export gives "Last, First (author number)" for each author, and a translated title in brackets after the English one.
+function scopus_record(r)
+    doi = normalize_doi(r["DOI"])
+    names = map(split(r["Author full names"], ";"; keepempty = false)) do name
+        join(
+            reverse(strip.(split(replace(name, r"\s*\(\d+\)" => ""), ","; limit = 2))),
+            " ",
+        )
+    end
+    abstract = clean_text(r["Abstract"])
+    return Dict{String, Any}(
+        "year" => something(tryparse(Int, r["Year"]), 0),
+        "doi" => doi,
+        "pmid" => "",
+        "arxiv_id" => "",
+        "title" => clean_text(replace(r["Title"], r"; \[.*\]$"s => "")),
+        "authors" =>
+            length(names) <= 6 ? join(names, "; ") : join(names[1:6], "; ") * " et al.",
+        "venue" => normalize_venue(r["Source title"]),
+        "doc_type" => get(SCOPUS_TYPES, r["Document Type"], "other"),
+        "cited_by_count" => -1, # citation counts of Scopus are not published here
+        "source_dbs" => "Scopus",
+        "url" =>
+            isempty(doi) ?
+                "https://www.scopus.com/pages/publications/$(replace(r["EID"], "2-s2.0-" => ""))" :
+                "https://doi.org/$(doi)",
+        "abstract" => startswith(abstract, "[No abstract") ? "" : abstract,
+    )
+end
+
+fetch_scopus() = isfile(SCOPUS_EXPORT) ?
+    scopus_record.(read_csv(SCOPUS_EXPORT)) :
+    error("Export the results of this Scopus search to $(SCOPUS_EXPORT):\n$(SCOPUS_QUERY)")
+
+const DOC_TYPES = ["journal-article", "conference-paper", "preprint"]
+
 function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     dbs = unique(vcat(split(dest["source_dbs"], ";"), split(src["source_dbs"], ";")))
     dest["source_dbs"] = join(sort!(dbs), ";")
@@ -531,7 +688,7 @@ function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     isempty(dest["abstract"]) &&
         !isempty(src["abstract"]) &&
         (dest["abstract"] = src["abstract"])
-    preprint_venues = ("", "arXiv", "medRxiv")
+    preprint_venues = ("", "arXiv", "medRxiv", "arXiv (Cornell University)")
     if (dest["venue"] in preprint_venues) && !(src["venue"] in preprint_venues)
         dest["venue"] = src["venue"]
     end
@@ -541,8 +698,12 @@ function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     if src["cited_by_count"] > dest["cited_by_count"]
         dest["cited_by_count"] = src["cited_by_count"]
     end
-    if dest["doc_type"] != "journal-article" && src["doc_type"] == "journal-article"
-        dest["doc_type"] = "journal-article"
+    # The most complete form of a work counts: a journal article before a conference paper, and that before a preprint.
+    rank(kind) = something(findfirst(==(kind), DOC_TYPES), length(DOC_TYPES) + 1)
+    if "erratum" in (dest["doc_type"], src["doc_type"])
+        dest["doc_type"] = "erratum"
+    elseif rank(src["doc_type"]) < rank(dest["doc_type"])
+        dest["doc_type"] = src["doc_type"]
         if src["year"] > 0
             dest["year"] = src["year"]
         end
@@ -550,13 +711,13 @@ function merge_records!(dest::Dict{String, Any}, src::Dict{String, Any})
     return dest
 end
 
-function deduplicate_records(pm_records, epmc_records, arxiv_records, medrxiv_records)
+function deduplicate_records(records)
     merged = Dict{String, Any}[]
     doi_index = Dict{String, Int}()
     pmid_index = Dict{String, Int}()
     title_index = Dict{String, Int}()
 
-    for rec in vcat(pm_records, epmc_records, arxiv_records, medrxiv_records)
+    for rec in records
         d = rec["doi"]
         pd = get(rec, "published_doi", "")
         p = rec["pmid"]
@@ -591,371 +752,103 @@ function deduplicate_records(pm_records, epmc_records, arxiv_records, medrxiv_re
     return merged
 end
 
-const ALLOWED_DOC_TYPES = Set(["journal-article", "preprint"])
-
-const CT_MODALITY_RE = r"\b(computed tomography|computerized tomography|computerised tomography|tomographic|tomography|dual-energy ct|dual energy ct|spectral ct|photon-counting ct|photon counting ct|cone-beam ct|cone beam ct|micro-ct|microct|dect|pcct|cbct|sect|x-ray ct|ct imaging|ct scanner|ct reconstruction|sinogram|hounsfield|virtual monoenergetic|virtual monochromatic|virtual non-contrast|virtual noncontrast)\b"i
-
-const MD_TOPIC_RE = r"(material decomposition|basis material|multi-material decomposition|multimaterial decomposition|energy-selective reconstruction|material-selective|dual-energy decomposition)"i
-
-const NON_CT_EXCLUDE_RE = r"\b(thermogravimetric|pyrolysis|electrolyte|lithium-ion|photocataly|x-ray diffraction|x-ray photoelectron spectroscopy|absorptiometry|dxa|dexa|mammography|chest radiography|computed radiography)\b"i
-
-function passes_ct_screen(rec::Dict{String, Any})
-    text = lowercase(rec["title"] * " " * rec["abstract"])
-    occursin(MD_TOPIC_RE, text) || return false
-    occursin(CT_MODALITY_RE, text) || return false
-    if occursin(NON_CT_EXCLUDE_RE, text) &&
-            !occursin(CT_MODALITY_RE, lowercase(rec["title"]))
-        return false
+# A preprint and its journal article report the same work. They are one record when they share the start of the abstract, or when
+# they share the first author and most words of the title.
+abstract_start(rec) = first(replace(lowercase(rec["abstract"]), r"[^a-z0-9]" => ""), 180)
+first_author(rec) = lowercase(first(split(rec["authors"], r"[;,]")))
+title_words(rec) = Set(split(replace(lowercase(rec["title"]), r"[^a-z0-9]+" => " ")))
+function same_work(a, b)
+    start = abstract_start(a)
+    length(start) == 180 && start == abstract_start(b) && return true
+    abs(a["year"] - b["year"]) <= 4 || return false
+    names = split(first_author(a)), split(first_author(b))
+    isempty(intersect(
+        filter(n -> length(n) > 2, names[1]),
+        filter(n -> length(n) > 2, names[2]),
+    )) && return false
+    ta, tb = title_words(a), title_words(b)
+    return length(intersect(ta, tb)) >= 0.7 * length(union(ta, tb))
+end
+function merge_preprints(records)
+    published = filter(r -> r["doc_type"] != "preprint", records)
+    kept = Dict{String, Any}[]
+    for preprint in filter(r -> r["doc_type"] == "preprint", records)
+        i = findfirst(r -> r["doc_type"] in DOC_TYPES && same_work(preprint, r), published)
+        i === nothing ? push!(kept, preprint) : merge_records!(published[i], preprint)
     end
-    return true
+    return vcat(published, kept)
 end
 
-function classify_tags(rec::Dict{String, Any})
-    title_lc = lowercase(rec["title"])
-    text = lowercase(rec["title"] * " " * rec["abstract"])
-
-    # Mutually exclusive acquisition modality.
-    has_dect = occursin(
-        r"\b(dual[- ]energy|dect|dual[- ]source|kvp[- ]switching|kv[- ]switching|dual[- ]layer|split[- ]filter|dual[- ]spin|rapid[- ]kv)\b",
+# OpenAlex marks some papers as English although their abstract is not.
+function in_english(rec)
+    text = rec["title"] * " " * rec["abstract"]
+    other_letters = count(
+        c -> isletter(c) && !(c <= 'ɏ' || 'Ͱ' <= c <= 'Ͽ' || 'Ḁ' <= c <= '⯿'),
         text,
     )
-    has_pcct = occursin(
-        r"\b(photon[- ]counting|pcct|pcd|cdte|czt|energy[- ]resolving detector|spectral detector)\b",
-        text,
-    )
-    has_sect = occursin(
-        r"(single[- ]energy\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|single[- ]spectrum\s+(ct\s+)?(multi[- ]?)?material\s+decomposition|material\s+decomposition\s+(from|using|of|in)\s+single[- ]energy|virtual\s+dual[- ]energy|pseudo[- ]dual[- ]energy|synthetic\s+dual[- ]energy|single[- ]k?vp\s+material\s+decomposition)",
-        text,
-    ) ||
-        occursin(r"\bsingle[- ]energy\b", title_lc)
-    n_mod = Int(has_dect) + Int(has_pcct) + Int(has_sect)
-    modality = if n_mod >= 2
-        "Multi-Modality"
-    elseif has_pcct
-        "PCCT"
-    elseif has_dect
-        "DECT"
-    elseif has_sect
-        "SECT"
-    else
-        "Unspecified"
-    end
-
-    # Pure algorithm domain / paradigm tags (non-exclusive).
-    is_proj = occursin(
-        r"\b(projection-domain|projection domain|sinogram-domain|sinogram domain|pre-reconstruction|data-domain|data domain|projection-based|projection based)\b",
-        text,
-    )
-    is_img = occursin(
-        r"\b(image-domain|image domain|post-reconstruction|image-based|image based|multi-material decomposition|multimaterial decomposition|volume conservation|mass conservation|mendonca|mendonça)\b",
-        text,
-    )
-    is_joint = occursin(
-        r"\b(one-step|one step|joint reconstruction|joint decomposition|direct reconstruction|model-based iterative|penalized likelihood|penalized weighted least|mbir|statistical iterative)\b",
-        text,
-    )
-    is_learning = occursin(
-        r"\b(deep learning|neural network|convolutional|u-net|unet|transformer|diffusion model|generative adversarial|machine learning|unrolled|physics-informed|data-driven)\b",
-        text,
-    )
-
-    # Cross-cutting enabling physics and spectral output tags (non-exclusive).
-    is_derived = occursin(
-        r"\b(virtual monoenergetic|virtual monochromatic|vmi|virtual non[- ]contrast|virtual noncontrast|vnc|virtual non[- ]calcium|vnca|effective atomic number|zeff|electron density|stopping[- ]power|proton therapy|proton range)\b",
-        text,
-    )
-    is_calib = occursin(
-        r"\b(beam hardening|scatter|calibration|cupping|metal artifact|ring artifact|cross[- ]talk|crosstalk|misregistration|motion)\b",
-        text,
-    )
-    is_denoise = occursin(
-        r"\b(noise reduction|denoising|regularization|total variation|anti[- ]correlated|anticorrelated|bilateral filter|non[- ]local means|hypr|prior)\b",
-        text,
-    )
-    is_kedge = occursin(
-        r"\b(k[- ]edge|gadolinium|gold nanoparticle|bismuth|ytterbium|tungsten|holmium|multi[- ]contrast|dual[- ]contrast)\b",
-        text,
-    )
-    is_clinical = occursin(
-        r"\b(patients|clinical|diagnostic|lesion|tumor|tumour|stone|calculi|gout|urate|liver|fat|steatosis|bone mineral|myocard|coronary|plaque|atheroscler|hemorrhage|stroke|lung|pulmonary|embolism|oncolog|myeloma|kidney|renal|thyroid)\b",
-        text,
-    )
-    is_review = occursin(r"\b(review|survey|overview|tutorial|task group)\b", title_lc)
-
-    primary = is_review ?
-        "review" :
-        has_sect ?
-            "single_energy" :
-            is_learning ?
-                "learning" :
-                is_joint ?
-                    "joint" :
-                    is_proj && !is_img ?
-                        "projection" :
-                        is_img && !is_proj ?
-                            "image" :
-                            is_proj && is_img ? "proj_and_image" : "general_md"
-
-    return (
-        modality = modality,
-        method_family = primary,
-        is_projection = is_proj,
-        is_image = is_img,
-        is_joint = is_joint,
-        is_learning = is_learning,
-        is_single_energy = has_sect,
-        is_pcct = has_pcct,
-        is_derived_outputs = is_derived,
-        is_calibration_artifacts = is_calib,
-        is_denoising_reg = is_denoise,
-        is_k_edge = is_kedge,
-        is_clinical_eval = is_clinical,
-        is_review = is_review,
-    )
+    english = length(collect(eachmatch(r"\b(the|of|and|with|for)\b"i, rec["abstract"])))
+    return other_letters <= 15 && (length(rec["abstract"]) < 300 || english >= 4)
 end
 
-function csv_escape(val)
-    s = replace(String(val), '\r' => ' ', '\n' => ' ')
-    if occursin(',', s) || occursin('"', s)
-        return "\"" * replace(s, "\"" => "\"\"") * "\""
-    end
-    return s
-end
-
-function parse_csv_line(line::AbstractString)
-    fields = String[]
-    buf = IOBuffer()
-    in_quotes = false
-    i = firstindex(line)
-    while i <= lastindex(line)
-        c = line[i]
-        if in_quotes
-            if c == '"'
-                nxt = nextind(line, i)
-                if nxt <= lastindex(line) && line[nxt] == '"'
-                    write(buf, '"')
-                    i = nextind(line, nxt)
-                    continue
-                else
-                    in_quotes = false
-                end
-            else
-                write(buf, c)
-            end
-        else
-            if c == '"'
-                in_quotes = true
-            elseif c == ','
-                push!(fields, String(take!(buf)))
-            else
-                write(buf, c)
-            end
-        end
-        i = nextind(line, i)
-    end
-    push!(fields, String(take!(buf)))
-    return fields
-end
-
-function load_existing_annotations(path::AbstractString)
-    annotations = Dict{String, Tuple{String, String, String}}()
-    isfile(path) || return annotations
-    lines = readlines(path)
-    length(lines) <= 1 && return annotations
-    header = parse_csv_line(lines[1])
-    col = Dict(name => i for (i, name) in enumerate(header))
-    for line in @view(lines[2:end])
-        isempty(strip(line)) && continue
-        f = parse_csv_line(line)
-        length(f) < length(header) && continue
-        key = !isempty(f[col["doi"]]) ? f[col["doi"]] : normalize_title(f[col["title"]])
-        annotations[key] = (
-            f[col["review_status"]],
-            f[col["method_family"]],
-            f[col["notes"]],
+# Every candidate has the terms of the search in its title or abstract. The databases differ in how they treat hyphens and word
+# endings, so all records are checked with the same rule.
+plain(text) = " " * replace(lowercase(text), r"[^a-z0-9]+" => " ") * " "
+has_term(text, terms) = any(t -> occursin(" " * strip(plain(t)) * " ", text), terms)
+function has_search_terms(rec)
+    text = plain(rec["title"] * " " * rec["abstract"])
+    return has_term(text, CT_TERMS) &&
+        (
+            has_term(text, CORE_TERMS) ||
+                (has_term(text, WIDE_TERMS) && has_term(text, SPECTRAL_TERMS))
         )
-    end
-    return annotations
 end
 
-function main()
-    println("Querying PubMed...")
-    pm_records = fetch_pubmed()
-    println("  PubMed raw records: $(length(pm_records))")
-
-    println("Querying Europe PMC...")
-    epmc_records = fetch_europepmc()
-    println("  Europe PMC raw records: $(length(epmc_records))")
-
-    println("Querying arXiv...")
-    arxiv_records = fetch_arxiv()
-    println("  arXiv raw records: $(length(arxiv_records))")
-
-    println("Querying medRxiv (via Europe PMC + medRxiv API)...")
-    medrxiv_records = fetch_medrxiv()
-    println("  medRxiv raw records: $(length(medrxiv_records))")
-
-    total_raw = length(pm_records) +
-        length(epmc_records) +
-        length(arxiv_records) +
-        length(medrxiv_records)
-    unique_records = deduplicate_records(
-        pm_records,
-        epmc_records,
-        arxiv_records,
-        medrxiv_records,
+record_id(r) = isempty(r["doi"]) ?
+    isempty(r["pmid"]) ? r["url"] : "pmid:" * r["pmid"] :
+    r["doi"]
+function fetch_all()
+    sources = (
+        "pubmed" => fetch_pubmed,
+        "europepmc" => fetch_europepmc,
+        "arxiv" => fetch_arxiv,
+        "medrxiv" => fetch_medrxiv,
+        "openalex" => fetch_openalex,
+        "scopus" => fetch_scopus,
     )
-    n_dups = total_raw - length(unique_records)
-    println(
-        "  Unique after deduplication: $(length(unique_records)) (removed $(n_dups) duplicates)",
-    )
+    tasks = [name => Threads.@spawn(fetch_()) for (name, fetch_) in sources]
+    return [name => fetch(task) for (name, task) in tasks]
+end
 
-    typed_records = Dict{String, Any}[]
-    n_excluded_type = 0
-    for rec in unique_records
-        if rec["doc_type"] in ALLOWED_DOC_TYPES && YEAR_START <= rec["year"] <= YEAR_END
-            push!(typed_records, rec)
-        else
-            n_excluded_type += 1
-        end
+function main(found = fetch_all())
+    for (name, records) in found
+        println(name, ": ", length(records))
     end
-
-    screened = Dict{String, Any}[]
-    n_excluded_scope = 0
-    for rec in typed_records
-        if passes_ct_screen(rec)
-            push!(screened, rec)
-        else
-            n_excluded_scope += 1
-        end
+    unique_records = merge_preprints(deduplicate_records(reduce(vcat, last.(found))))
+    typed = filter(unique_records) do r
+        r["doc_type"] in DOC_TYPES && YEAR_START <= r["year"] <= YEAR_END
     end
-    println("  Excluded errata/year: $(n_excluded_type)")
-    println("  Excluded out-of-scope (non-CT): $(n_excluded_scope)")
-    println("  Final screened corpus: $(length(screened))")
-
-    sort!(screened; by = r -> (r["year"], -r["cited_by_count"], lowercase(r["title"])))
-    prior = load_existing_annotations(CORPUS_CSV)
-
-    cols = [
-        "year",
-        "doi",
-        "pmid",
-        "arxiv_id",
-        "title",
-        "authors",
-        "venue",
-        "doc_type",
-        "cited_by_count",
-        "source_dbs",
-        "url",
-        "modality",
-        "method_family",
-        "is_projection",
-        "is_image",
-        "is_joint",
-        "is_learning",
-        "is_single_energy",
-        "is_pcct",
-        "is_derived_outputs",
-        "is_calibration_artifacts",
-        "is_denoising_reg",
-        "is_k_edge",
-        "is_clinical_eval",
-        "is_review",
-        "review_status",
-        "notes",
-        "abstract",
-    ]
-
-    modality_counts = Dict(
-        "DECT" => 0,
-        "PCCT" => 0,
-        "Multi-Modality" => 0,
-        "SECT" => 0,
-        "Unspecified" => 0,
+    english = filter(in_english, typed)
+    candidates = filter(has_search_terms, english)
+    sort!(candidates; by = r -> (r["year"], lowercase(r["title"])))
+    foreach(r -> r["id"] = record_id(r), candidates)
+    write(CANDIDATES_JSON, JSON.json(candidates, 1) * "\n")
+    total = sum(length(last(f)) for f in found)
+    counts = Dict{String, Int}(
+        name * "_raw" => length(records)
+        for (name, records) in found
     )
-    algorithm_tag_counts = Dict(
-        "projection" => 0,
-        "image" => 0,
-        "joint" => 0,
-        "learning" => 0,
+    merge!(
+        counts,
+        Dict(
+            "total_raw" => total,
+            "duplicates_removed" => total - length(unique_records),
+            "unique_records" => length(unique_records),
+            "excluded_type" => length(unique_records) - length(typed),
+            "excluded_language" => length(typed) - length(english),
+            "excluded_terms" => length(english) - length(candidates),
+            "candidates" => length(candidates),
+        ),
     )
-    enabling_theme_counts = Dict(
-        "derived_outputs" => 0,
-        "calibration_artifacts" => 0,
-        "denoising_reg" => 0,
-        "k_edge" => 0,
-        "clinical_eval" => 0,
-        "single_energy_any" => 0,
-        "review" => 0,
-    )
-    n_journal = 0
-    n_preprint = 0
-
-    open(CORPUS_CSV, "w") do io
-        println(io, join(cols, ","))
-        for rec in screened
-            tags = classify_tags(rec)
-            key = !isempty(rec["doi"]) ? rec["doi"] : normalize_title(rec["title"])
-            status = "unreviewed"
-            family = tags.method_family
-            notes = ""
-            if haskey(prior, key)
-                old_status, old_family, old_notes = prior[key]
-                status = old_status
-                old_status != "unreviewed" && (family = old_family)
-                notes = old_notes
-            end
-
-            modality_counts[tags.modality] += 1
-            tags.is_projection && (algorithm_tag_counts["projection"] += 1)
-            tags.is_image && (algorithm_tag_counts["image"] += 1)
-            tags.is_joint && (algorithm_tag_counts["joint"] += 1)
-            tags.is_learning && (algorithm_tag_counts["learning"] += 1)
-            tags.is_derived_outputs && (enabling_theme_counts["derived_outputs"] += 1)
-            tags.is_calibration_artifacts &&
-                (enabling_theme_counts["calibration_artifacts"] += 1)
-            tags.is_denoising_reg && (enabling_theme_counts["denoising_reg"] += 1)
-            tags.is_k_edge && (enabling_theme_counts["k_edge"] += 1)
-            tags.is_clinical_eval && (enabling_theme_counts["clinical_eval"] += 1)
-            tags.is_single_energy && (enabling_theme_counts["single_energy_any"] += 1)
-            tags.is_review && (enabling_theme_counts["review"] += 1)
-            rec["doc_type"] == "journal-article" ? (n_journal += 1) : (n_preprint += 1)
-
-            row = [
-                string(rec["year"]),
-                rec["doi"],
-                rec["pmid"],
-                rec["arxiv_id"],
-                rec["title"],
-                rec["authors"],
-                rec["venue"],
-                rec["doc_type"],
-                string(max(rec["cited_by_count"], 0)),
-                rec["source_dbs"],
-                rec["url"],
-                tags.modality,
-                family,
-                string(tags.is_projection),
-                string(tags.is_image),
-                string(tags.is_joint),
-                string(tags.is_learning),
-                string(tags.is_single_energy),
-                string(tags.is_pcct),
-                string(tags.is_derived_outputs),
-                string(tags.is_calibration_artifacts),
-                string(tags.is_denoising_reg),
-                string(tags.is_k_edge),
-                string(tags.is_clinical_eval),
-                string(tags.is_review),
-                status,
-                notes,
-                rec["abstract"],
-            ]
-            println(io, join((csv_escape(v) for v in row), ","))
-        end
-    end
-
     run_utc = now(UTC)
     meta = Dict{String, Any}(
         "retrieved_utc" => string(run_utc),
@@ -963,31 +856,25 @@ function main()
         "search_date_label" => format(run_utc, "U d, yyyy") * " (UTC)",
         "year_start" => YEAR_START,
         "year_end" => YEAR_END,
-        "pubmed_query" => PUBMED_QUERY,
-        "europepmc_query" => EUROPEPMC_QUERY,
-        "arxiv_query" => ARXIV_QUERY,
-        "medrxiv_query" => MEDRXIV_QUERY,
-        "counts" => Dict(
-            "pubmed_raw" => length(pm_records),
-            "europepmc_raw" => length(epmc_records),
-            "arxiv_raw" => length(arxiv_records),
-            "medrxiv_raw" => length(medrxiv_records),
-            "total_raw" => total_raw,
-            "duplicates_removed" => n_dups,
-            "unique_records" => length(unique_records),
-            "excluded_doc_type_or_year" => n_excluded_type,
-            "excluded_non_ct_scope" => n_excluded_scope,
-            "final_corpus" => length(screened),
-            "journal_articles" => n_journal,
-            "preprints" => n_preprint,
+        "terms" => Dict(
+            "core" => CORE_TERMS,
+            "wide" => WIDE_TERMS,
+            "ct" => CT_TERMS,
+            "spectral" => SPECTRAL_TERMS,
         ),
-        "modality_counts" => modality_counts,
-        "algorithm_tag_counts" => algorithm_tag_counts,
-        "enabling_theme_counts" => enabling_theme_counts,
+        "queries" => Dict(
+            "pubmed" => PUBMED_QUERY,
+            "europepmc" => EUROPEPMC_QUERY,
+            "arxiv" => ARXIV_QUERY,
+            "medrxiv" => MEDRXIV_QUERY,
+            "openalex" => OPENALEX_QUERIES,
+            "scopus" => SCOPUS_QUERY,
+        ),
+        "counts" => counts,
     )
     write(META_JSON, JSON.json(meta, 2) * "\n")
-    println("Wrote $(CORPUS_CSV) and $(META_JSON)")
+    display(sort(collect(counts); by = first))
     return nothing
 end
 
-main()
+abspath(PROGRAM_FILE) == @__FILE__() && main()

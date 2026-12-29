@@ -49,7 +49,7 @@ COMPARISON_REPEATS = include(joinpath(@__DIR__, "data", "comparison_repeats.jl")
 
 # ╔═╡ d2d3eabc-131a-4dc8-9f88-36a4bd622729
 md"""
-# Material Decomposition in Computed Tomography: A Review
+# Material Decomposition Methods in Computed Tomography: A Tutorial Review and Systematic Map
 
 Open-source companion notebook for the *Medical Physics* review paper on computed tomography (CT) material decomposition.
 
@@ -97,7 +97,7 @@ One simplified patient, a water disk with a calcium rod, runs through Sections 3
 
 | Section | Topic | Role in This Companion |
 | :--- | :--- | :--- |
-| **Section 2** | Literature Search and Scope | How many papers exist, and which scanners and approaches they name |
+| **Section 2** | Systematic Map of the Literature | Which methods exist, which data they use, and how they were tested |
 | **Section 3** | The Physical Model: One Patient, One Ray | From the patient to the photon counts, the shared symbols, the focus paper of each section, and the shared settings |
 | **Section 4** | Projection-Domain Decomposition: Solve Each Ray First | From the photon counts of each ray to its water and calcium, including noise, calibration, and K-edge separation |
 | **Section 5** | Image-Domain Decomposition: Reconstruct First, Then Solve Each Voxel | From two CT images to two, three, and many materials per voxel, and an iterative solution that reduces the noise |
@@ -1483,7 +1483,9 @@ md"""
 """
 
 # ╔═╡ d98203cb-6ebc-49e3-8a31-3c2284a6de98
-function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractString)
+# The records of the literature search with their labels (scripts/sort_literature.jl). The family of a method is learning-based
+# when the decomposition is trained, and otherwise the domain in which the materials are separated.
+function load_literature_corpus(csv_path::AbstractString)
     function parse_csv_row(line::AbstractString)
         fields = String[]
         buf = IOBuffer()
@@ -1519,59 +1521,31 @@ function load_literature_corpus(csv_path::AbstractString, meta_path::AbstractStr
         return fields
     end
 
-    # Materials that the title or the abstract names.
-    material_terms = [
-        "Iodine" => r"\b(iodine|iodinated)\b",
-        "Calcium or Bone" => r"\b(calcium|calcif\w*|hydroxyapatite|bones?)\b",
-        "Water" => r"\bwater\b",
-        "Fat" => r"\b(fat|fatty|adipose|lipids?|steatosis)\b",
-        "Gadolinium" => r"\bgadolinium\b",
-        "Uric Acid" => r"\b(uric acid|urate)\b",
-        "Gold" => r"\bgold\b(?![- ]standard)",
-    ]
     lines = readlines(csv_path)
     header = parse_csv_row(lines[1])
     col = Dict(name => idx for (idx, name) in enumerate(header))
-    rows = NamedTuple[]
-    for line in @view(lines[2:end])
-        isempty(strip(line)) && continue
+    words(text) = String.(split(text, "; "; keepempty = false))
+    family(domain, learning) = learning == "yes" ?
+        "Learning-Based" :
+        domain == "projection" ?
+            "Projection Domain" :
+            domain == "image" ?
+                "Image Domain" :
+                domain == "one step" ? "One Step" : "Several or Not Stated"
+    return map(lines[2:end]) do line
         f = parse_csv_row(line)
-        length(f) < length(header) && continue
-        words = lowercase(f[col["title"]] * " " * f[col["abstract"]])
-        push!(
-            rows,
-            (
-                year = parse(Int, f[col["year"]]),
-                doi = f[col["doi"]],
-                title = f[col["title"]],
-                venue = f[col["venue"]],
-                doc_type = f[col["doc_type"]],
-                cited_by_count = parse(Int, f[col["cited_by_count"]]),
-                modality = f[col["modality"]],
-                method_family = f[col["method_family"]],
-                is_projection = f[col["is_projection"]] == "true",
-                is_image = f[col["is_image"]] == "true",
-                is_joint = f[col["is_joint"]] == "true",
-                is_learning = f[col["is_learning"]] == "true",
-                is_single_energy = f[col["is_single_energy"]] == "true",
-                is_pcct = f[col["is_pcct"]] == "true",
-                is_derived_outputs = f[col["is_derived_outputs"]] == "true",
-                is_calibration_artifacts = f[col["is_calibration_artifacts"]] == "true",
-                is_denoising_reg = f[col["is_denoising_reg"]] == "true",
-                is_k_edge = f[col["is_k_edge"]] == "true",
-                is_clinical_eval = f[col["is_clinical_eval"]] == "true",
-                is_review = f[col["is_review"]] == "true",
-                review_status = f[col["review_status"]],
-                materials = [
-                    name
-                    for (name, term) in material_terms
-                    if occursin(term, words)
-                ],
-            ),
+        (
+            year = parse(Int, f[col["year"]]),
+            title = f[col["title"]],
+            doc_type = f[col["doc_type"]],
+            kind = f[col["kind"]],
+            reason = f[col["reason"]],
+            family = family(f[col["domain"]], f[col["learning"]]),
+            input = words(f[col["input"]]),
+            tested_on = words(f[col["tested_on"]]),
+            materials = words(f[col["materials"]]),
         )
     end
-    meta = parsefile(meta_path)
-    return (rows = rows, meta = meta, material_names = first.(material_terms))
 end
 
 # ╔═╡ 4b583f40-4dd8-4d39-9d60-cb56a08cc48b
@@ -1589,139 +1563,152 @@ REPO_ROOT = @__DIR__
 RESULTS_DIR = mkpath(joinpath(REPO_ROOT, "results"))
 
 # ╔═╡ da4d5236-74ca-4d01-acb1-5e5e46088da7
-LITERATURE = load_literature_corpus(
-    joinpath(RESULTS_DIR, "literature_corpus.csv"),
-    joinpath(RESULTS_DIR, "literature_search_meta.json"),
-)
+# The included papers of the literature search, the counts of the search, and the counts and the agreement of the readers.
+LITERATURE = let
+    records = load_literature_corpus(joinpath(RESULTS_DIR, "literature_corpus.csv"))
+    (
+        papers = filter(x -> x.kind != "excluded", records),
+        n_read = length(records),
+        search = parsefile(joinpath(RESULTS_DIR, "literature_search_meta.json")),
+        sorting = parsefile(joinpath(RESULTS_DIR, "literature_sorting.json")),
+    )
+end;
 
 # ╔═╡ 1131e71c-91be-4736-ad12-e301ce68cbf0
-# The reference lists of six papers of Sections 4 to 8, compared with the search (scripts/check_search.py).
-SEARCH_CHECK = parsefile(joinpath(RESULTS_DIR, "literature_search_check.json"));
+# The evidence map: for every family of methods, the number of papers with each input and each kind of test.
+EVIDENCE_MAP = let
+    methods = filter(x -> x.kind == "method", LITERATURE.papers)
+    families = (
+        "Projection Domain",
+        "Image Domain",
+        "One Step",
+        "Learning-Based",
+        "Several or Not Stated",
+    )
+    summary(name, rows) = (
+        name = name,
+        papers = length(rows),
+        recent = count(x -> x.year >= 2021, rows),
+        single = count(x -> "single energy" in x.input, rows),
+        dual = count(x -> "dual energy" in x.input, rows),
+        more = count(x -> "three or more energies" in x.input, rows),
+        simulation = count(x -> "simulation" in x.tested_on, rows),
+        phantom = count(x -> "phantom" in x.tested_on, rows),
+        specimen = count(x -> "animal or specimen" in x.tested_on, rows),
+        patients = count(x -> "patients" in x.tested_on, rows),
+    )
+    [
+        [summary(f, filter(x -> x.family == f, methods)) for f in families]
+        summary("All Methods", methods)
+    ]
+end
 
 # ╔═╡ 22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
 let
-    meta = LITERATURE.meta
-    counts = meta["counts"]
-    themes = meta["enabling_theme_counts"]
-    year_start = meta["year_start"]
-    search_date_label = meta["search_date_label"]
-    search_date_utc = meta["search_date_utc"]
-    clinical_pct = round(100 * themes["clinical_eval"] / counts["final_corpus"]; digits = 1)
-    n_clinical_only = count(
-        x -> x.is_clinical_eval &&
-            !(
-                x.is_projection ||
-                    x.is_image ||
-                    x.is_joint ||
-                    x.is_learning ||
-                    x.is_single_energy
-            ),
-        LITERATURE.rows,
-    )
-    clinical_only_pct = round(100 * n_clinical_only / counts["final_corpus"]; digits = 1)
-    date_window = "January 1, $(year_start) through $(search_date_label) (all four sources searched on $(search_date_utc))"
-    n_pubmed = counts["pubmed_raw"]
-    n_europepmc = counts["europepmc_raw"]
-    n_arxiv = counts["arxiv_raw"]
-    n_medrxiv = counts["medrxiv_raw"]
-    n_total_raw = counts["total_raw"]
-    n_dups = counts["duplicates_removed"]
-    n_unique = counts["unique_records"]
-    n_excl_type = counts["excluded_doc_type_or_year"]
-    n_excl_scope = counts["excluded_non_ct_scope"]
-    n_final = counts["final_corpus"]
-    corpus_breakdown = "$(counts["journal_articles"]) journal articles, $(counts["preprints"]) preprints"
-    n_single_any = themes["single_energy_any"]
-    check = SEARCH_CHECK
-    mod = meta["modality_counts"]
-    alg = meta["algorithm_tag_counts"]
-    names_approach(x) = x.is_projection ||
-        x.is_image ||
-        x.is_joint ||
-        x.is_learning ||
-        x.is_single_energy
-    n_no_approach = count(!names_approach, LITERATURE.rows)
-    recent_pct = round(Int, 100 * count(x -> x.year >= 2016, LITERATURE.rows) / n_final)
-    n_material(m) = count(x -> m in x.materials, LITERATURE.rows)
+    c, sorting, search = LITERATURE.search["counts"], LITERATURE.sorting, LITERATURE.search
+    papers, all = LITERATURE.papers, EVIDENCE_MAP[end]
+    lists, agree, recall = sorting["reference_lists"],
+        sorting["agreement"],
+        sorting["recall"]
+    human, families = sorting["human_studies"], sorting["human_families"]
+    pct(a, b) = round(Int, 100 * a / b)
+    kind(k) = count(x -> x.kind == k, papers)
+    excluded(k) = sorting["search"][k] + lists[k]
+    material(m) = count(x -> x.kind == "method" && m in x.materials, papers)
+    terms(k) = join(search["terms"][k], ", ")
+    family = Dict(f.name => f for f in EVIDENCE_MAP)
+    row(
+        f,
+    ) = "| $(f.name) | $(f.papers) | $(f.recent) | $(f.simulation) | $(f.phantom) | $(f.specimen) | $(f.patients) |"
+    map_table = Markdown.parse(join(
+        [
+            "| Family | Papers | Since 2021 | Simulation | Phantom | Animal or Specimen | Patients |"
+            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |"
+            row.(EVIDENCE_MAP)
+        ],
+        "\n",
+    ))
 
     md"""
-    # 2. Literature Search and Scope
+    # 2. Systematic Map of the Literature
 
-    This section shows how much has been published on material decomposition in computed tomography (CT) and which approaches the papers name. The search is reported with the guideline for literature searches (PRISMA-S).
-    The program `scripts/fetch_literature.jl` contains all search terms and filters. It searches four open databases from **January 1, $(year_start)** (Alvarez and Macovski) through **$(search_date_label)**.
+    This section answers three questions about the published methods, before Sections 4 to 8 explain one or two methods of each family in detail:
 
-    This review is about **methods**. Clinical or evaluation terms appear in the title or abstract of **$(clinical_pct)%** of the records. In **$(clinical_only_pct)%**, such terms appear without one of the four families or a single-energy input. Much of the literature therefore uses decomposition and does not introduce a new method.
-    The records were classified automatically and not read one by one. The papers of Sections 4 to 9 were selected and read separately. The search requires a decomposition term in the title or abstract, so it misses some foundational papers that use other wording (for example, Roessl and Proksa, 2007, on K-edge imaging). We tested how much is missing with the reference lists of six papers of Sections 4 to 8. Of $(check["named_decomposition"]) references with "decomposition" or "basis material" in the title, the search found $(check["named_found"]). Of $(check["on_topic"]) references on the wider topic of dual-energy and spectral imaging, it found $(check["found"]) (`scripts/check_search.py`). The counts therefore describe work that names decomposition, and not all of spectral imaging.
+    1. **Which methods** separate the materials in a computed tomography (CT) scan, and how has each family grown?
+    2. **Which data and materials** do these methods use?
+    3. **How were they tested:** in a simulation, a phantom, an animal or specimen, or patients?
 
-    The animation at the end of this section shows the growth of the field and the result of the selection.
+    The answer is a **systematic map** (also called a scoping review). A systematic map searches and sorts the literature with fixed rules, as any systematic review does. It describes which evidence exists and does not combine results into one number. The report follows PRISMA-ScR, the reporting guideline for this type of review, and PRISMA-S, the guideline for literature searches. The search and the sorting rules were not registered before the start.
 
-    ### Search Parameters and Inclusion Criteria
+    ### Search
 
-    | Parameter | Specification |
+    Six databases were searched on $(search["search_date_label"]): PubMed, Europe PMC, arXiv, medRxiv, OpenAlex, and Scopus. OpenAlex and Scopus also contain the conference papers of IEEE and SPIE. Scopus needs a license, so its results were exported from its website. A record had to have these words in its title or abstract:
+
+    | Group | Terms |
     | :--- | :--- |
-    | **Databases Queried** | PubMed (NCBI E-utilities), Europe PMC (EMBL-EBI REST API), arXiv, and medRxiv (via the Europe PMC Preprint Index and the medRxiv API) |
-    | **Date Window and Search Date** | $(date_window) |
-    | **Topic Terms (Title or Abstract)** | `"material decomposition"`, `"basis material decomposition"`, `"multi-material decomposition"`, `"multimaterial decomposition"`, `"energy-selective reconstruction(s)"`, `"material-selective"`, `"dual-energy decomposition"` |
-    | **Modality Terms (Title or Abstract)** | `"computed tomography"`, `"computerized/computerised tomography"`, `"CT"`, `"DECT"`, `"PCCT"`, `"CBCT"`, `"dual-energy"`, `"spectral CT"`, `"photon-counting"` |
-    | **Included Record Types** | English-language peer-reviewed journal articles and preprints from arXiv and medRxiv (counted separately) |
-    | **Excluded Records** | Duplicates (matched by Digital Object Identifier [DOI], published journal DOI for medRxiv preprints, PubMed ID, or normalized title), errata and retractions, and non-CT records (thermal or chemical decomposition, X-ray diffraction, dual-energy X-ray absorptiometry, mammography, and planar radiography) |
+    | **CT** | $(terms("ct")) |
+    | **Decomposition** | $(terms("core")) |
+    | **Wider Terms** (only together with a spectral term) | $(terms("wide")) |
+    | **Spectral** | $(terms("spectral")) |
 
-    ### Automated Screening Summary
+    A search with terms misses papers that use other words. The reference lists of the $(sorting["key_papers"]) key papers and reviews in `scripts/fetch_references.jl` were therefore added.
 
-    | Screening Stage | Record Count |
+    ### Selection
+
+    A record was included if it is an English journal article, conference paper, or preprint from $(search["year_start"]) or later, and if it separates X-ray CT data of a medical object into two or more materials or basis functions. Papers that evaluate or use such a result are included. Papers with only monoenergetic images, effective atomic numbers, or CT numbers at two energies are not.
+
+    | Step | Records |
     | :--- | ---: |
-    | PubMed raw records retrieved | $(n_pubmed) |
-    | Europe PMC raw records retrieved | $(n_europepmc) |
-    | arXiv raw records retrieved | $(n_arxiv) |
-    | medRxiv raw records retrieved | $(n_medrxiv) |
-    | Combined raw records | $(n_total_raw) |
-    | Duplicates removed across sources | $(n_dups) |
-    | Unique candidate records | $(n_unique) |
-    | Excluded (errata or outside date window) | $(n_excl_type) |
-    | Excluded (non-CT or out of scope) | $(n_excl_scope) |
-    | **Screened CT Material Decomposition Corpus** | **$(n_final)** ($(corpus_breakdown)) |
+    | PubMed, Europe PMC, arXiv, medRxiv, OpenAlex, Scopus | $(c["pubmed_raw"]), $(c["europepmc_raw"]), $(c["arxiv_raw"]), $(c["medrxiv_raw"]), $(c["openalex_raw"]), $(c["scopus_raw"]) |
+    | All databases | $(c["total_raw"]) |
+    | Duplicates | −$(c["duplicates_removed"]) |
+    | Other type or year of publication, not English, or terms absent | −$(c["excluded_type"] + c["excluded_language"] + c["excluded_terms"]) |
+    | Added from reference lists | +$(sorting["listed_papers"]) |
+    | Added because this review cites them | +$(sorting["known_papers"]) |
+    | **Title and abstract read** | **$(LITERATURE.n_read)** |
+    | No material decomposition | −$(excluded("no material decomposition")) |
+    | Not CT | −$(excluded("not CT")) |
+    | Not medical | −$(excluded("not medical")) |
+    | Too little text | −$(excluded("too little text")) |
+    | **Included** | **$(length(papers))** |
 
-    ### Saved Files
+    ### Reading and Sorting
 
-    Every screened record is saved in `results/literature_corpus.csv` with its title, authors, journal, abstract, and link.
-    The exact search terms, the time of each search, and the counts of each step are saved in `results/literature_search_meta.json`.
+    The records were sorted with artificial intelligence (AI), so that the same [written rules](https://github.com/MolloiLab/review-material-decomposition/blob/main/results/literature_rules.md) were applied to every record. The joint statement of Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence ([doi:10.11124/JBIES-25-00480](https://doi.org/10.11124/JBIES-25-00480)) accepts AI if the authors remain responsible, justify and test the use, provide human oversight, and publish the inputs and outputs where possible. The authors did not sort the records by hand. The labels were therefore tested against published decisions of human experts.
 
-    ### What the Corpus Contains
+    **Two independent readers.** Two AI models (Claude Sonnet 5.6 and Claude Haiku 5.5, Anthropic) read the title and abstract of every record. They agreed on inclusion for $(round(Int, 100 * agree["included"]["agree"]))% of the records (Cohen's kappa $(round(agree["included"]["kappa"]; digits = 2)), where 1 is perfect agreement and 0 is agreement by chance) and on the domain of the method for $(round(Int, 100 * agree["domain"]["agree"]))% (kappa $(round(agree["domain"]["kappa"]; digits = 2))). A third model (Claude Opus 5.6) decided the $(pct(sorting["changed_or_decided"], LITERATURE.n_read))% of the records with a difference in any detail. It also sorted $(sorting["check"]["records"]) randomly chosen records on which the two readers agreed, without seeing their labels, and made the same decision on inclusion for $(sorting["check"]["same_inclusion"]) of them. For $(sorting["from_full_text"]) papers with a missing, wrong, or unclear abstract in the databases, the labels follow from the full text.
 
-    Of the **$(n_final)** screened records, **$(recent_pct)%** were published in 2016 or later.
+    **Two tests with human decisions.**
 
-    | Approach or Input | Section | Records |
-    | :--- | :---: | ---: |
-    | Projection domain | 4 | $(alg["projection"]) |
-    | Image domain | 5 | $(alg["image"]) |
-    | One step (joint) | 6 | $(alg["joint"]) |
-    | Learning-based | 7 | $(alg["learning"]) |
-    | Single-energy input | 8 | $(n_single_any) |
-    | Not stated | | $(n_no_approach) |
+    | Decision of Human Experts | Same Decision by the AI Readers |
+    | :--- | :--- |
+    | $(human["wanted"]) studies selected for a result of material decomposition | $(human["wanted_included"][1]) and $(human["wanted_included"][2]) included |
+    | $(human["others"]) studies selected for another topic | $(human["others_excluded"][1]) and $(human["others_excluded"][2]) excluded |
+    | Family of $(families["compared"]) methods in the review of Bousse et al. | $(families["same"]) with the same domain |
 
-    | Material Named | Records |
-    | :--- | ---: |
-    | Iodine | $(n_material("Iodine")) |
-    | Calcium or Bone | $(n_material("Calcium or Bone")) |
-    | Water | $(n_material("Water")) |
-    | Fat | $(n_material("Fat")) |
-    | Gadolinium | $(n_material("Gadolinium")) |
-    | Uric Acid | $(n_material("Uric Acid")) |
-    | Gold | $(n_material("Gold")) |
+    The studies come from $(human["reviews"]) published systematic reviews, and the readers did not know the source. For comparison, single human readers made a wrong decision for 10.8% of the abstracts in 25 systematic reviews ([doi:10.1371/journal.pone.0227742](https://doi.org/10.1371/journal.pone.0227742)).
 
-    | Scanner Type | Records |
-    | :--- | ---: |
-    | Dual-energy CT (two spectra) | $(mod["DECT"]) |
-    | Photon-counting CT (two or more energy bins) | $(mod["PCCT"]) |
-    | Two or more scanner types compared | $(mod["Multi-Modality"]) |
-    | Single-energy CT only (one spectrum) | $(mod["SECT"]) |
-    | Not stated | $(mod["Unspecified"]) |
+    ### What the Map Shows
 
-    A record can name several approaches and several materials, for example a neural network that works in the projection domain, so the first two tables do not add up to $(n_final). Each record has one scanner type.
+    The $(length(papers)) included papers are $(kind("method")) papers on **methods**, $(kind("evaluation")) **evaluations** of a scanner or a known method, $(kind("use")) papers that **use** the decomposition for a medical question, and $(kind("review")) **reviews**. The table sorts the papers on methods. A method that was tested in two ways counts twice.
+
+    $(map_table)
+
+    **Methods.** $(pct(family["Learning-Based"].recent, all.recent))% of the methods published since 2021 are learning-based. In all years together, they are $(pct(family["Learning-Based"].papers, all.papers))%.
+
+    **Data and materials.** Two energies are the most common input, with $(all.dual) papers. Three or more energies follow with $(all.more) papers, and a single energy with $(all.single). The other papers do not state the number of energies in the abstract. The materials named most often are calcium or bone in $(material("calcium or bone")) papers, water or soft tissue in $(material("water or soft tissue")), and iodine in $(material("iodine")). Fat in $(material("fat")) papers and gadolinium in $(material("gadolinium")) follow.
+
+    **Tests.** $(pct(all.simulation, all.papers))% of the methods were tested in a simulation and $(pct(all.phantom, all.papers))% in a phantom, but only $(pct(all.patients, all.papers))% in patients. The share is $(pct(family["Image Domain"].patients, family["Image Domain"].papers))% for the image domain and $(pct(family["Projection Domain"].patients + family["One Step"].patients, family["Projection Domain"].papers + family["One Step"].papers))% for the projection domain and one step together. One likely reason is that the raw data of clinical scanners are rarely available to researchers. The main percentages change by at most $(round(sorting["largest_change"]; digits = 1)) percentage points if the labels of only one reader are used.
+
+    ### Limits of the Map
+
+    The labels describe what the title and abstract state, so a test that is only described in the full text is missing. To measure how much the search misses, we compared it with the reference lists of the key papers. Of $(recall["methods"]["relevant"]) papers on methods in these lists, the terms alone found $(recall["methods"]["found"]), or $(pct(recall["methods"]["found"], recall["methods"]["relevant"]))%. The others were added from the lists, but papers that neither the terms nor these lists contain are still missing. The search is not complete for clinical studies that only use the maps, because their abstracts often name the product, such as a virtual non-contrast image, and not the decomposition. Only $(human["wanted_in_map"]) of the $(human["wanted"]) clinical studies in the first test are in the map. The conclusions therefore concern only the methods. The map counts papers and does not judge their quality.
+
+    Every record with its labels is in `results/literature_corpus.csv`, the labels of each reader are in `results/literature_labels.csv`, and the exact queries are in `results/literature_search_meta.json`.
 
     ### Animation 2.1: Five Decades of Material Decomposition
 
-    How fast has the field grown, how are the materials separated, and which materials are they? The year 2026 ends with the search date. A paper can name several approaches and materials, or none.
+    How fast has the field grown, how do the methods separate the materials, and on what were they tested? The year 2026 ends with the search date.
     """
 end
 
@@ -13145,35 +13132,26 @@ let
 end
 
 # ╔═╡ 45003344-0169-4506-98a4-94b359f0908c
-# The literature search in three charts, with the papers up to `last_year`: material decomposition papers per year, the
-# approaches that they name, and the materials that they name. The bars on the right have one scale.
+# The literature map in three charts, with the papers up to `last_year`: papers per year, and for the papers on methods the family
+# and the kind of test. The bars on the right have one scale.
 function literature_scene(lit, last_year::Int, layer::Symbol)
     H = 760
     fig, ax = beam_figure(H, layer)
     l, r, b, t = 110.0, 590.0, 95.0, 575.0
-    first_year, end_year, y_max = 1976, 2026, 120.0
+    first_year, end_year, y_max = 1976, 2026, 240.0
     step_ = (r - l) / (end_year - first_year + 1)
     fx(y) = l + step_ * (y - first_year + 0.5)
     fy(n) = b + (t - b) * n / y_max
-    x0, x1, n_max = 880.0, 1115.0, 370.0 # the bars on the right
-    gray = "#7b8794"
-    approaches = (
-        ("Image Domain", gray, x -> x.is_image),
-        ("Learning-Based", gray, x -> x.is_learning),
-        ("Projection Domain", gray, x -> x.is_projection),
-        ("One Step", gray, x -> x.is_joint),
-        ("Single-Energy Input", gray, x -> x.is_single_energy),
+    x0, x1, n_max = 905.0, 1115.0, 460.0 # the bars on the right
+    dark, light = FIG_STYLE.gray_dark, FIG_STYLE.muted
+    families = (
+        "Projection Domain",
+        "Image Domain",
+        "One Step",
+        "Learning-Based",
+        "Several or Not Stated",
     )
-    color = Dict(
-        "Iodine" => FIG_STYLE.iodine,
-        "Calcium or Bone" => FIG_STYLE.calcium,
-        "Water" => FIG_STYLE.water,
-        "Fat" => FIG_STYLE.fat,
-    )
-    materials = [
-        (m, get(color, m, gray), x -> m in x.materials)
-        for m in lit.material_names
-    ]
+    tests = ("Simulation", "Phantom", "Animal or Specimen", "Patients")
     label(x, y, s, align) = text!(
         ax,
         x,
@@ -13195,7 +13173,7 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             )
             label(fx(y), b - 26.0, string(y), :center)
         end
-        for n in 0:40:120
+        for n in 0:80:Int(y_max)
             lines!(
                 ax,
                 [l - 8.0, l],
@@ -13210,7 +13188,7 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             ax,
             920.0,
             16.0,
-            "A paper can name several, or none.",
+            "A method can have several tests, or none.",
             FIG_STYLE.subtitle,
             22;
             bold = false,
@@ -13225,41 +13203,36 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             fontsize = 25,
             color = FIG_STYLE.text,
         )
-        put_text!(
-            ax,
-            0.5 * (l + r),
-            605.0,
-            "Papers on Material Decomposition",
-            FIG_STYLE.text,
-            28,
-        )
+        put_text!(ax, 0.5 * (l + r), 605.0, "Papers per Year", FIG_STYLE.text, 28)
         put_text!(
             ax,
             905.0,
             605.0,
-            "Which Approach or Input Do They Name?",
+            "How Do the Methods Separate Materials?",
             FIG_STYLE.text,
             28,
         )
-        put_text!(ax, 905.0, 335.0, "Which Materials Do They Name?", FIG_STYLE.text, 28)
+        put_text!(ax, 905.0, 335.0, "On What Were the Methods Tested?", FIG_STYLE.text, 28)
         return fig
     end
-    shown = [x for x in lit.rows if x.year <= last_year]
-    for y in first_year:last_year
-        n = count(x -> x.year == y, shown)
+    shown = [x for x in lit.papers if x.year <= last_year]
+    methods = [x for x in shown if x.kind == "method"]
+    for (rows, color) in ((shown, light), (methods, dark)), y in first_year:last_year
+        n = count(x -> x.year == y, rows)
         n > 0 &&
             poly!(
                 ax,
                 box_pts(fx(y) - 0.4 * step_, fx(y) + 0.4 * step_, fy(0), fy(n));
-                color = gray,
+                color,
                 strokewidth = 0,
             )
     end
-    for (top, rows) in ((605.0, approaches), (335.0, materials)), (
-            k,
-            (name, col, test),
-        ) in enumerate(rows)
-        n = count(test, shown)
+    groups = (
+        (605.0, families, (x, name) -> x.family == name),
+        (335.0, tests, (x, name) -> lowercase(name) in x.tested_on),
+    )
+    for (top, names, test) in groups, (k, name) in enumerate(names)
+        n = count(x -> test(x, name), methods)
         y = top - 5.0 - 39.0 * k
         x = x0 + (x1 - x0) * n / n_max
         label(x0 - 12.0, y, name, :right)
@@ -13267,7 +13240,7 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             poly!(
                 ax,
                 box_pts(x0, max(x, x0 + 1.5), y - 13.0, y + 13.0);
-                color = col,
+                color = dark,
                 strokewidth = 0,
             )
         label(x + 10.0, y, string(n), :left)
@@ -13280,9 +13253,11 @@ function literature_scene(lit, last_year::Int, layer::Symbol)
             last_year,
             ": ",
             length(shown),
-            " Papers on Material Decomposition",
+            " Papers, ",
+            length(methods),
+            " on Methods",
         ),
-        "Left: papers in each year. Right: all papers up to that year, counted from titles and abstracts.",
+        "Left: all papers (light) and papers on methods (dark). Right: papers on methods up to that year.",
         1,
         1,
     )

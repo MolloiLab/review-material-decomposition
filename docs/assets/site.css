@@ -97,5 +97,8 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--link); outline-
 .therapy-snapshot-notebook pluto-output .admonition-title { font-family: inherit !important; }
 
 /* Browsers without the CSS rule @scope do not apply the notebook's own style sheet, so wide output scrolls here. */
-.therapy-snapshot-notebook pluto-output { overflow-x: auto; }
+.therapy-snapshot-notebook pluto-output { display: block; overflow-x: auto; }
 .therapy-snapshot-notebook :is(pre, table) { max-width: 100%; overflow-x: auto; }
+/* A wide equation, and on a narrow screen a wide table, scrolls in its own area and does not widen the page. */
+.therapy-snapshot-notebook .katex-display { max-width: 100%; overflow: auto hidden; padding-block: 3px; }
+@media (max-width: 700px) { .therapy-snapshot-notebook table { display: block; } }

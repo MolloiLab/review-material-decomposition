@@ -1,0 +1,137 @@
+{
+  "agreement": {
+    "domain": {
+      "agree": 0.8556067588325653,
+      "kappa": 0.8009981959628266,
+      "records": 1302
+    },
+    "included": {
+      "agree": 0.9212295869356388,
+      "kappa": 0.8163807901291931,
+      "records": 3123
+    },
+    "input": {
+      "agree": 0.901689708141321,
+      "kappa": 0.8507297988664292,
+      "records": 1302
+    },
+    "kind": {
+      "agree": 0.8735190521934038,
+      "kappa": 0.8351260607306425,
+      "records": 3123
+    },
+    "learning": {
+      "agree": 0.9907834101382489,
+      "kappa": 0.9665099051285461,
+      "records": 1302
+    },
+    "materials": {
+      "agree": 0.8425460636515912,
+      "kappa": 0.818781023212557,
+      "records": 1791
+    },
+    "tested_on": {
+      "agree": 0.9185867895545314,
+      "kappa": 0.9020118484354498,
+      "records": 1302
+    }
+  },
+  "changed_or_decided": 979,
+  "check": {
+    "records": 100,
+    "same_inclusion": 93,
+    "same_kind": 92
+  },
+  "from_full_text": 4,
+  "human_families": {
+    "cited": 52,
+    "compared": 36,
+    "in_map": 47,
+    "same": 32
+  },
+  "human_studies": {
+    "others": 69,
+    "others_excluded": [
+      66,
+      66
+    ],
+    "reviews": 10,
+    "wanted": 69,
+    "wanted_in_map": 14,
+    "wanted_included": [
+      69,
+      68
+    ]
+  },
+  "key_papers": 13,
+  "known_papers": 2,
+  "largest_change": 1.2688246058794874,
+  "listed_papers": 442,
+  "recall": {
+    "all_included": {
+      "found": 180,
+      "relevant": 331
+    },
+    "methods": {
+      "found": 111,
+      "relevant": 141
+    },
+    "methods_and_evaluations": {
+      "found": 154,
+      "relevant": 218
+    }
+  },
+  "reference_lists": {
+    "evaluation": 34,
+    "excluded": 291,
+    "method": 32,
+    "no material decomposition": 251,
+    "not CT": 37,
+    "not medical": 0,
+    "read": 444,
+    "review": 24,
+    "too little text": 3,
+    "use": 63
+  },
+  "search": {
+    "evaluation": 549,
+    "excluded": 711,
+    "method": 772,
+    "no material decomposition": 500,
+    "not CT": 70,
+    "not medical": 133,
+    "read": 2679,
+    "review": 245,
+    "too little text": 8,
+    "use": 402
+  },
+  "shares": {
+    "final": {
+      "learning": 25.870646766169155,
+      "learning_recent": 42.23433242506812,
+      "patients": 13.805970149253731,
+      "patients_image": 19.29824561403509,
+      "patients_raw": 3.5842293906810037,
+      "phantom": 44.65174129353234,
+      "simulation": 52.61194029850746
+    },
+    "reader_a": {
+      "learning": 25.742574257425744,
+      "learning_recent": 42.04851752021563,
+      "patients": 13.490099009900991,
+      "patients_image": 19.213973799126638,
+      "patients_raw": 3.2142857142857144,
+      "phantom": 44.67821782178218,
+      "simulation": 52.351485148514854
+    },
+    "reader_b": {
+      "learning": 24.9718785151856,
+      "learning_recent": 41.30982367758186,
+      "patients": 13.498312710911136,
+      "patients_image": 18.326693227091635,
+      "patients_raw": 3.9285714285714284,
+      "phantom": 45.44431946006749,
+      "simulation": 53.88076490438695
+    }
+  }
+}

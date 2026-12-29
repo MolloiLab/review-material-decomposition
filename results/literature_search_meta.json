@@ -1,47 +1,84 @@
 {
-  "algorithm_tag_counts": {
-    "image": 190,
-    "joint": 63,
-    "learning": 115,
-    "projection": 73
-  },
-  "arxiv_query": "(all:\"material decomposition\" OR all:\"basis material decomposition\" OR all:\"multi-material decomposition\" OR all:\"multimaterial decomposition\" OR all:\"energy-selective reconstruction\") AND (all:\"computed tomography\" OR all:\"dual-energy\" OR all:\"spectral CT\" OR all:\"photon-counting\" OR all:\"DECT\" OR all:\"PCCT\" OR all:\"CBCT\")",
   "counts": {
-    "arxiv_raw": 99,
-    "duplicates_removed": 1023,
-    "europepmc_raw": 980,
-    "excluded_doc_type_or_year": 1,
-    "excluded_non_ct_scope": 189,
-    "final_corpus": 937,
-    "journal_articles": 884,
-    "medrxiv_raw": 8,
-    "preprints": 53,
-    "pubmed_raw": 1063,
-    "total_raw": 2150,
-    "unique_records": 1127
+    "arxiv_raw": 152,
+    "candidates": 2679,
+    "duplicates_removed": 5464,
+    "europepmc_raw": 1466,
+    "excluded_language": 8,
+    "excluded_terms": 152,
+    "excluded_type": 372,
+    "medrxiv_raw": 12,
+    "openalex_raw": 3106,
+    "pubmed_raw": 1505,
+    "scopus_raw": 2434,
+    "total_raw": 8675,
+    "unique_records": 3211
   },
-  "enabling_theme_counts": {
-    "calibration_artifacts": 201,
-    "clinical_eval": 660,
-    "denoising_reg": 151,
-    "derived_outputs": 253,
-    "k_edge": 121,
-    "review": 16,
-    "single_energy_any": 15
+  "queries": {
+    "arxiv": "(all:\"computed tomography\" OR all:\"computerized tomography\" OR all:\"computerised tomography\" OR all:\"tomographic\" OR all:\"CT\" OR all:\"DECT\" OR all:\"PCCT\" OR all:\"CBCT\") AND ((all:\"material decomposition\" OR all:\"materials decomposition\" OR all:\"basis material\" OR all:\"basis materials\" OR all:\"material selective\" OR all:\"energy selective\" OR all:\"dual energy decomposition\" OR all:\"image domain decomposition\" OR all:\"projection domain decomposition\" OR all:\"K edge imaging\") OR ((all:\"material separation\" OR all:\"material differentiation\" OR all:\"material discrimination\" OR all:\"material quantification\" OR all:\"material classification\" OR all:\"material identification\" OR all:\"material density\" OR all:\"material specific\" OR all:\"three material\" OR all:\"multi material\" OR all:\"multimaterial\" OR all:\"basis image\" OR all:\"basis images\" OR all:\"spectral CT reconstruction\" OR all:\"K edge\") AND (all:\"dual energy\" OR all:\"single energy\" OR all:\"multi energy\" OR all:\"multienergy\" OR all:\"spectral\" OR all:\"photon counting\" OR all:\"energy resolved\" OR all:\"polychromatic\")))",
+    "europepmc": "((TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\") OR (TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\") OR (TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\") OR (TITLE:\"tomographic\" OR ABSTRACT:\"tomographic\") OR (TITLE:\"CT\" OR ABSTRACT:\"CT\") OR (TITLE:\"DECT\" OR ABSTRACT:\"DECT\") OR (TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\") OR (TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\")) AND (((TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\") OR (TITLE:\"materials decomposition\" OR ABSTRACT:\"materials decomposition\") OR (TITLE:\"basis material\" OR ABSTRACT:\"basis material\") OR (TITLE:\"basis materials\" OR ABSTRACT:\"basis materials\") OR (TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\") OR (TITLE:\"energy-selective\" OR ABSTRACT:\"energy-selective\") OR (TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\") OR (TITLE:\"image-domain decomposition\" OR ABSTRACT:\"image-domain decomposition\") OR (TITLE:\"projection-domain decomposition\" OR ABSTRACT:\"projection-domain decomposition\") OR (TITLE:\"K-edge imaging\" OR ABSTRACT:\"K-edge imaging\")) OR (((TITLE:\"material separation\" OR ABSTRACT:\"material separation\") OR (TITLE:\"material differentiation\" OR ABSTRACT:\"material differentiation\") OR (TITLE:\"material discrimination\" OR ABSTRACT:\"material discrimination\") OR (TITLE:\"material quantification\" OR ABSTRACT:\"material quantification\") OR (TITLE:\"material classification\" OR ABSTRACT:\"material classification\") OR (TITLE:\"material identification\" OR ABSTRACT:\"material identification\") OR (TITLE:\"material density\" OR ABSTRACT:\"material density\") OR (TITLE:\"material-specific\" OR ABSTRACT:\"material-specific\") OR (TITLE:\"three-material\" OR ABSTRACT:\"three-material\") OR (TITLE:\"multi-material\" OR ABSTRACT:\"multi-material\") OR (TITLE:\"multimaterial\" OR ABSTRACT:\"multimaterial\") OR (TITLE:\"basis image\" OR ABSTRACT:\"basis image\") OR (TITLE:\"basis images\" OR ABSTRACT:\"basis images\") OR (TITLE:\"spectral CT reconstruction\" OR ABSTRACT:\"spectral CT reconstruction\") OR (TITLE:\"K-edge\" OR ABSTRACT:\"K-edge\")) AND ((TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\") OR (TITLE:\"single-energy\" OR ABSTRACT:\"single-energy\") OR (TITLE:\"multi-energy\" OR ABSTRACT:\"multi-energy\") OR (TITLE:\"multienergy\" OR ABSTRACT:\"multienergy\") OR (TITLE:\"spectral\" OR ABSTRACT:\"spectral\") OR (TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\") OR (TITLE:\"energy-resolved\" OR ABSTRACT:\"energy-resolved\") OR (TITLE:\"polychromatic\" OR ABSTRACT:\"polychromatic\")))) AND PUB_YEAR:[1976 TO 2026] NOT SRC:PAT NOT SRC:ETH",
+    "medrxiv": "((TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\") OR (TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\") OR (TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\") OR (TITLE:\"tomographic\" OR ABSTRACT:\"tomographic\") OR (TITLE:\"CT\" OR ABSTRACT:\"CT\") OR (TITLE:\"DECT\" OR ABSTRACT:\"DECT\") OR (TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\") OR (TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\")) AND (((TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\") OR (TITLE:\"materials decomposition\" OR ABSTRACT:\"materials decomposition\") OR (TITLE:\"basis material\" OR ABSTRACT:\"basis material\") OR (TITLE:\"basis materials\" OR ABSTRACT:\"basis materials\") OR (TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\") OR (TITLE:\"energy-selective\" OR ABSTRACT:\"energy-selective\") OR (TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\") OR (TITLE:\"image-domain decomposition\" OR ABSTRACT:\"image-domain decomposition\") OR (TITLE:\"projection-domain decomposition\" OR ABSTRACT:\"projection-domain decomposition\") OR (TITLE:\"K-edge imaging\" OR ABSTRACT:\"K-edge imaging\")) OR (((TITLE:\"material separation\" OR ABSTRACT:\"material separation\") OR (TITLE:\"material differentiation\" OR ABSTRACT:\"material differentiation\") OR (TITLE:\"material discrimination\" OR ABSTRACT:\"material discrimination\") OR (TITLE:\"material quantification\" OR ABSTRACT:\"material quantification\") OR (TITLE:\"material classification\" OR ABSTRACT:\"material classification\") OR (TITLE:\"material identification\" OR ABSTRACT:\"material identification\") OR (TITLE:\"material density\" OR ABSTRACT:\"material density\") OR (TITLE:\"material-specific\" OR ABSTRACT:\"material-specific\") OR (TITLE:\"three-material\" OR ABSTRACT:\"three-material\") OR (TITLE:\"multi-material\" OR ABSTRACT:\"multi-material\") OR (TITLE:\"multimaterial\" OR ABSTRACT:\"multimaterial\") OR (TITLE:\"basis image\" OR ABSTRACT:\"basis image\") OR (TITLE:\"basis images\" OR ABSTRACT:\"basis images\") OR (TITLE:\"spectral CT reconstruction\" OR ABSTRACT:\"spectral CT reconstruction\") OR (TITLE:\"K-edge\" OR ABSTRACT:\"K-edge\")) AND ((TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\") OR (TITLE:\"single-energy\" OR ABSTRACT:\"single-energy\") OR (TITLE:\"multi-energy\" OR ABSTRACT:\"multi-energy\") OR (TITLE:\"multienergy\" OR ABSTRACT:\"multienergy\") OR (TITLE:\"spectral\" OR ABSTRACT:\"spectral\") OR (TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\") OR (TITLE:\"energy-resolved\" OR ABSTRACT:\"energy-resolved\") OR (TITLE:\"polychromatic\" OR ABSTRACT:\"polychromatic\")))) AND PUB_YEAR:[1976 TO 2026] NOT SRC:PAT NOT SRC:ETH AND SRC:PPR AND PUBLISHER:\"medRxiv\"",
+    "openalex": [
+      "(\"material decomposition\" OR \"materials decomposition\" OR \"basis material\" OR \"basis materials\" OR \"material selective\" OR \"energy selective\" OR \"dual energy decomposition\" OR \"image domain decomposition\" OR \"projection domain decomposition\" OR \"K edge imaging\") AND (\"computed tomography\" OR \"computerized tomography\" OR \"computerised tomography\" OR \"tomographic\" OR \"CT\" OR \"DECT\" OR \"PCCT\" OR \"CBCT\")",
+      "(\"material separation\" OR \"material differentiation\" OR \"material discrimination\" OR \"material quantification\" OR \"material classification\" OR \"material identification\" OR \"material density\" OR \"material specific\" OR \"three material\" OR \"multi material\" OR \"multimaterial\" OR \"basis image\" OR \"basis images\" OR \"spectral CT reconstruction\" OR \"K edge\") AND (\"computed tomography\" OR \"computerized tomography\" OR \"computerised tomography\" OR \"tomographic\" OR \"CT\" OR \"DECT\" OR \"PCCT\" OR \"CBCT\") AND (\"dual energy\" OR \"single energy\" OR \"multi energy\" OR \"multienergy\" OR \"spectral\" OR \"photon counting\" OR \"energy resolved\" OR \"polychromatic\")"
+    ],
+    "pubmed": "(\"computed tomography\"[tiab] OR \"computerized tomography\"[tiab] OR \"computerised tomography\"[tiab] OR \"tomographic\"[tiab] OR \"CT\"[tiab] OR \"DECT\"[tiab] OR \"PCCT\"[tiab] OR \"CBCT\"[tiab]) AND ((\"material decomposition\"[tiab] OR \"materials decomposition\"[tiab] OR \"basis material\"[tiab] OR \"basis materials\"[tiab] OR \"material-selective\"[tiab] OR \"energy-selective\"[tiab] OR \"dual-energy decomposition\"[tiab] OR \"image-domain decomposition\"[tiab] OR \"projection-domain decomposition\"[tiab] OR \"K-edge imaging\"[tiab]) OR ((\"material separation\"[tiab] OR \"material differentiation\"[tiab] OR \"material discrimination\"[tiab] OR \"material quantification\"[tiab] OR \"material classification\"[tiab] OR \"material identification\"[tiab] OR \"material density\"[tiab] OR \"material-specific\"[tiab] OR \"three-material\"[tiab] OR \"multi-material\"[tiab] OR \"multimaterial\"[tiab] OR \"basis image\"[tiab] OR \"basis images\"[tiab] OR \"spectral CT reconstruction\"[tiab] OR \"K-edge\"[tiab]) AND (\"dual-energy\"[tiab] OR \"single-energy\"[tiab] OR \"multi-energy\"[tiab] OR \"multienergy\"[tiab] OR \"spectral\"[tiab] OR \"photon-counting\"[tiab] OR \"energy-resolved\"[tiab] OR \"polychromatic\"[tiab]))) AND English[Language] AND 1976:2026[dp]",
+    "scopus": "TITLE-ABS((\"computed tomography\" OR \"computerized tomography\" OR \"computerised tomography\" OR \"tomographic\" OR \"CT\" OR \"DECT\" OR \"PCCT\" OR \"CBCT\") AND ((\"material decomposition\" OR \"materials decomposition\" OR \"basis material\" OR \"basis materials\" OR \"material-selective\" OR \"energy-selective\" OR \"dual-energy decomposition\" OR \"image-domain decomposition\" OR \"projection-domain decomposition\" OR \"K-edge imaging\") OR ((\"material separation\" OR \"material differentiation\" OR \"material discrimination\" OR \"material quantification\" OR \"material classification\" OR \"material identification\" OR \"material density\" OR \"material-specific\" OR \"three-material\" OR \"multi-material\" OR \"multimaterial\" OR \"basis image\" OR \"basis images\" OR \"spectral CT reconstruction\" OR \"K-edge\") AND (\"dual-energy\" OR \"single-energy\" OR \"multi-energy\" OR \"multienergy\" OR \"spectral\" OR \"photon-counting\" OR \"energy-resolved\" OR \"polychromatic\")))) AND PUBYEAR > 1975 AND LANGUAGE(english)"
   },
-  "europepmc_query": "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\" OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\" OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\" OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\" OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\" OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\" OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\" OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\") AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\" OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\" OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\" OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\" OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\" OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\" OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\" OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\" OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\" OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\" OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\") AND LANG:\"eng\" AND (PUB_YEAR:[1976 TO 2026])",
-  "medrxiv_query": "(TITLE:\"material decomposition\" OR ABSTRACT:\"material decomposition\" OR TITLE:\"basis material decomposition\" OR ABSTRACT:\"basis material decomposition\" OR TITLE:\"multi-material decomposition\" OR ABSTRACT:\"multi-material decomposition\" OR TITLE:\"multimaterial decomposition\" OR ABSTRACT:\"multimaterial decomposition\" OR TITLE:\"energy-selective reconstruction\" OR ABSTRACT:\"energy-selective reconstruction\" OR TITLE:\"energy-selective reconstructions\" OR ABSTRACT:\"energy-selective reconstructions\" OR TITLE:\"material-selective\" OR ABSTRACT:\"material-selective\" OR TITLE:\"dual-energy decomposition\" OR ABSTRACT:\"dual-energy decomposition\") AND (TITLE:\"computed tomography\" OR ABSTRACT:\"computed tomography\" OR TITLE:\"computerized tomography\" OR ABSTRACT:\"computerized tomography\" OR TITLE:\"computerised tomography\" OR ABSTRACT:\"computerised tomography\" OR TITLE:\"dual-energy\" OR ABSTRACT:\"dual-energy\" OR TITLE:\"dual energy\" OR ABSTRACT:\"dual energy\" OR TITLE:\"spectral CT\" OR ABSTRACT:\"spectral CT\" OR TITLE:\"photon-counting\" OR ABSTRACT:\"photon-counting\" OR TITLE:\"photon counting\" OR ABSTRACT:\"photon counting\" OR TITLE:\"DECT\" OR ABSTRACT:\"DECT\" OR TITLE:\"PCCT\" OR ABSTRACT:\"PCCT\" OR TITLE:\"CBCT\" OR ABSTRACT:\"CBCT\") AND SRC:PPR AND PUBLISHER:\"medRxiv\" AND (PUB_YEAR:[1976 TO 2026])",
-  "modality_counts": {
-    "DECT": 524,
-    "Multi-Modality": 104,
-    "PCCT": 202,
-    "SECT": 2,
-    "Unspecified": 105
+  "retrieved_utc": "2026-12-29T20:24:24.740",
+  "search_date_label": "December 29, 2026 (UTC)",
+  "search_date_utc": "2026-12-29",
+  "terms": {
+    "core": [
+      "material decomposition",
+      "materials decomposition",
+      "basis material",
+      "basis materials",
+      "material-selective",
+      "energy-selective",
+      "dual-energy decomposition",
+      "image-domain decomposition",
+      "projection-domain decomposition",
+      "K-edge imaging"
+    ],
+    "ct": [
+      "computed tomography",
+      "computerized tomography",
+      "computerised tomography",
+      "tomographic",
+      "CT",
+      "DECT",
+      "PCCT",
+      "CBCT"
+    ],
+    "spectral": [
+      "dual-energy",
+      "single-energy",
+      "multi-energy",
+      "multienergy",
+      "spectral",
+      "photon-counting",
+      "energy-resolved",
+      "polychromatic"
+    ],
+    "wide": [
+      "material separation",
+      "material differentiation",
+      "material discrimination",
+      "material quantification",
+      "material classification",
+      "material identification",
+      "material density",
+      "material-specific",
+      "three-material",
+      "multi-material",
+      "multimaterial",
+      "basis image",
+      "basis images",
+      "spectral CT reconstruction",
+      "K-edge"
+    ]
   },
-  "pubmed_query": "(\"material decomposition\"[Title/Abstract] OR \"basis material decomposition\"[Title/Abstract] OR \"multi-material decomposition\"[Title/Abstract] OR \"multimaterial decomposition\"[Title/Abstract] OR \"energy-selective reconstruction\"[Title/Abstract] OR \"energy-selective reconstructions\"[Title/Abstract] OR \"material-selective\"[Title/Abstract] OR \"dual-energy decomposition\"[Title/Abstract]) AND (\"computed tomography\"[Title/Abstract] OR \"computerized tomography\"[Title/Abstract] OR \"computerised tomography\"[Title/Abstract] OR \"CT\"[Title/Abstract] OR \"DECT\"[Title/Abstract] OR \"PCCT\"[Title/Abstract] OR \"CBCT\"[Title/Abstract] OR \"dual-energy\"[Title/Abstract] OR \"dual energy\"[Title/Abstract] OR \"spectral CT\"[Title/Abstract] OR \"photon-counting\"[Title/Abstract] OR \"photon counting\"[Title/Abstract]) AND English[Language] AND (\"1976/01/01\"[PDAT] : \"2026/12/31\"[PDAT])",
-  "retrieved_utc": "2026-12-08T02:05:06.588",
-  "search_date_label": "December 8, 2026 (UTC)",
-  "search_date_utc": "2026-12-08",
   "year_end": 2026,
   "year_start": 1976
 }

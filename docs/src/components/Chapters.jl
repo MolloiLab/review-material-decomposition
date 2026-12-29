@@ -8,7 +8,10 @@ const NAMES = Dict(
         "Introduction",
         "Why one CT image is not enough, and where each family of methods solves for the materials.",
     ),
-    "literature" => ("Literature", "How the papers were found, and what they study."),
+    "literature" => (
+        "Literature",
+        "A systematic map: which methods exist, and how they were tested.",
+    ),
     "model" => (
         "Physical Model",
         "From the X-ray tube to the photon count, one part of the scanner at a time.",

@@ -1,0 +1,923 @@
+{
+  "added": 442,
+  "cited_candidates": [
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/cmmi.1537"
+    },
+    {
+      "cited_in": "Zhang 2019; Fang 2021; Xue 2021; Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12096"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12238"
+    },
+    {
+      "cited_in": "Mory 2018; Bousse 2024 (review)",
+      "id": "10.1002/mp.12283"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1002/mp.12301"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12457"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12799"
+    },
+    {
+      "cited_in": "Zhang 2019; Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12848"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.12863"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1002/mp.12875"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1002/mp.13001"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1002/mp.13489"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.13668"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1002/mp.13946"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1002/mp.14157"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.14523"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.14708"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.14828"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.15413"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.15817"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1002/mp.15934"
+    },
+    {
+      "cited_in": "Mendonca 2014; Niu 2014; Zhang 2019; Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1007/s00330-006-0517-6"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1007/s00330-011-2119-1"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1007/s00330-016-4374-7"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1007/s10278-021-00467-w"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1007/s11220-017-0174-7"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1007/s13244-010-0057-0"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1016/j.acra.2008.09.004"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.apm.2018.07.006"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1016/j.clinimag.2020.10.006"
+    },
+    {
+      "cited_in": "Zimmerman 2020",
+      "id": "10.1016/j.ejmp.2015.06.004"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1016/j.ejrad.2016.06.023"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1016/j.ijrobp.2017.09.025"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.media.2021.102001"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.media.2022.102650"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.neunet.2021.08.026"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1016/j.nic.2017.03.005"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1016/j.nima.2017.04.014"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.patter.2020.100128"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1016/j.phro.2017.08.001"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1016/j.rinp.2022.105406"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1021/nn300392x"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1038/s41598-017-04659-9"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1038/s41598-019-54176-0"
+    },
+    {
+      "cited_in": "Mory 2018",
+      "id": "10.1039/c7nr01153a"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1080/0284186x.2017.1372625"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1088/0022-3727/59/22/6709"
+    },
+    {
+      "cited_in": "Roessl 2007; Niu 2014; Long 2014; Mechlem 2018; Mory 2018; Zhang 2019; Zimmerman 2020; Fang 2021; Jacobsen 2020 (review); McCollough 2020 (review); Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/21/5/002"
+    },
+    {
+      "cited_in": "Zimmerman 2020; Fang 2021; McCollough 2020 (review); Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/52/15/020"
+    },
+    {
+      "cited_in": "Mendonca 2014; Mory 2018; Zimmerman 2020; Fang 2021; Jacobsen 2020 (review)",
+      "id": "10.1088/0031-9155/53/15/002"
+    },
+    {
+      "cited_in": "Niu 2014; Zhang 2019; Xue 2021",
+      "id": "10.1088/0031-9155/55/21/005"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/55/7/014"
+    },
+    {
+      "cited_in": "Long 2014",
+      "id": "10.1088/0031-9155/56/9/011"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/59/10/n65"
+    },
+    {
+      "cited_in": "Mechlem 2018",
+      "id": "10.1088/0031-9155/59/21/6445"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1088/0031-9155/60/21/8567"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1088/0031-9155/60/6/2453"
+    },
+    {
+      "cited_in": "Zimmerman 2020; Jacobsen 2020 (review); Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/60/8/3175"
+    },
+    {
+      "cited_in": "Mechlem 2018; Zimmerman 2020",
+      "id": "10.1088/0031-9155/61/10/3749"
+    },
+    {
+      "cited_in": "Zimmerman 2020; Bousse 2024 (review)",
+      "id": "10.1088/0031-9155/61/16/6132"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1088/0031-9155/61/3/1332"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1088/0031-9155/61/6/2407"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6420/aae1e7"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6420/ac932e"
+    },
+    {
+      "cited_in": "Mechlem 2018; Zimmerman 2020",
+      "id": "10.1088/1361-6560/aa4e5c"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1088/1361-6560/aa8103"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review); Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/aac711"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1088/1361-6560/aadc90"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1088/1361-6560/aaeaf2"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/aafa99"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1088/1361-6560/ab196d"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1088/1361-6560/ab2b0e"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1088/1361-6560/ab7503"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/aba7ce"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/aba7cf"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/abc5ca"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/ac0afd"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/ac4c32"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/ac7b09"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/ac7bcd"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/ac7d34"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/1361-6560/acabf9"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1088/1748-0221/9/02/p02005"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/2057-1976/aa6045"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1088/2632-2153/abdbff"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rct.0000000000000676"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1097/rct.0b013e318267ab96"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1097/rct.0b013e3182720f66"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rct.0b013e3182aaf996"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1097/rli.0000000000000109"
+    },
+    {
+      "cited_in": "Mechlem 2018; Zimmerman 2020; McCollough 2020 (review)",
+      "id": "10.1097/rli.0000000000000251"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rli.0000000000000335"
+    },
+    {
+      "cited_in": "Zhang 2019",
+      "id": "10.1097/rli.0000000000000391"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rli.0000000000000418"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rli.0000000000000491"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1097/rli.0b013e318157a144"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1097/rli.0b013e31820e1486"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1097/rli.0b013e318229fef3"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1098/rsta.2020.0198"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1098/rsta.2020.0204"
+    },
+    {
+      "cited_in": "Mendonca 2014; Niu 2014; Xue 2021; McCollough 2020 (review)",
+      "id": "10.1109/42.7785"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1109/access.2018.2864800"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/access.2020.3016675"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/access.2021.3056150"
+    },
+    {
+      "cited_in": "Long 2014",
+      "id": "10.1109/imtc.1999.776097"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1109/isbi.2010.5490051"
+    },
+    {
+      "cited_in": "Long 2014",
+      "id": "10.1109/isbi.2011.5872688"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/isbi.2018.8363521"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/isbi45749.2020.9098590"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/nssmic.2005.1596697"
+    },
+    {
+      "cited_in": "Long 2014",
+      "id": "10.1109/nssmic.2009.5401784"
+    },
+    {
+      "cited_in": "Mory 2018",
+      "id": "10.1109/nssmic.2011.6153810"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1109/tbme.2019.2916907"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tci.2016.2609414"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tci.2019.2904207"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1109/tci.2019.2909192"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tci.2022.3183405"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tim.2022.3221120"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tip.2014.2305840"
+    },
+    {
+      "cited_in": "Long 2014; Mechlem 2018",
+      "id": "10.1109/tmi.2009.2018283"
+    },
+    {
+      "cited_in": "Mechlem 2018",
+      "id": "10.1109/tmi.2013.2250991"
+    },
+    {
+      "cited_in": "Long 2014; Mory 2018; Fang 2021; Xue 2021; Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1109/tmi.2013.2281719"
+    },
+    {
+      "cited_in": "Mechlem 2018; Mory 2018; Zhang 2019; Fang 2021; Xue 2021; Jacobsen 2020 (review); Bousse 2024 (review)",
+      "id": "10.1109/tmi.2014.2320284"
+    },
+    {
+      "cited_in": "Mechlem 2018; Mory 2018",
+      "id": "10.1109/tmi.2014.2321098"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1109/tmi.2014.2353044"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1109/tmi.2015.2429000"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tmi.2016.2600249"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1109/tmi.2017.2696338"
+    },
+    {
+      "cited_in": "Mory 2018; Bousse 2024 (review)",
+      "id": "10.1109/tmi.2017.2726687"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1109/tmi.2017.2765760"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1109/tmi.2018.2796858"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tmi.2020.3031617"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/tnnls.2023.3319408"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1109/tns.1979.4330549"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1109/trpms.2020.2997880"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1117/1.jmi.2.4.043504"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/1.jmi.6.1.011006"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1117/1.jmi.6.1.013501"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/1.jmi.8.1.013502"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1117/1.oe.58.1.013104"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1117/12.2006747"
+    },
+    {
+      "cited_in": "Niu 2014",
+      "id": "10.1117/12.2008027"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2082000"
+    },
+    {
+      "cited_in": "Zimmerman 2020",
+      "id": "10.1117/12.2082739"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1117/12.2217413"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1117/12.2293237"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1117/12.2293728"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2549852"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2581124"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2611828"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2612426"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1117/12.2653976"
+    },
+    {
+      "cited_in": "Zimmerman 2020",
+      "id": "10.1117/12.713508"
+    },
+    {
+      "cited_in": "Long 2014",
+      "id": "10.1117/12.811517"
+    },
+    {
+      "cited_in": "Mendonca 2014; McCollough 2020 (review)",
+      "id": "10.1117/12.811698"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1117/12.811703"
+    },
+    {
+      "cited_in": "Mendonca 2014; Long 2014",
+      "id": "10.1117/12.813686"
+    },
+    {
+      "cited_in": "Mendonca 2014; Long 2014; Xue 2021",
+      "id": "10.1117/12.844531"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1117/12.878206"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1117/12.878565"
+    },
+    {
+      "cited_in": "Mechlem 2018; Xue 2021",
+      "id": "10.1118/1.2769104"
+    },
+    {
+      "cited_in": "Niu 2014; Xue 2021",
+      "id": "10.1118/1.2987668"
+    },
+    {
+      "cited_in": "Long 2014; McCollough 2020 (review)",
+      "id": "10.1118/1.3083567"
+    },
+    {
+      "cited_in": "Mendonca 2014; Niu 2014; Long 2014; Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1118/1.3097632"
+    },
+    {
+      "cited_in": "Mendonca 2014; Niu 2014; Mechlem 2018; Mory 2018; Zhang 2019; Fang 2021",
+      "id": "10.1118/1.3157235"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1118/1.3182432"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1118/1.3301615"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1118/1.3525835"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1118/1.3525840"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1118/1.3533686"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1118/1.3609097"
+    },
+    {
+      "cited_in": "Mechlem 2018; McCollough 2020 (review); Bousse 2024 (review)",
+      "id": "10.1118/1.3658568"
+    },
+    {
+      "cited_in": "Mechlem 2018",
+      "id": "10.1118/1.4790692"
+    },
+    {
+      "cited_in": "Long 2014; Mechlem 2018; Mory 2018; Fang 2021; Bousse 2024 (review)",
+      "id": "10.1118/1.4820478"
+    },
+    {
+      "cited_in": "Mechlem 2018; Mory 2018; Zhang 2019; Fang 2021; Bousse 2024 (review)",
+      "id": "10.1118/1.4866386"
+    },
+    {
+      "cited_in": "Zhang 2019; Fang 2021",
+      "id": "10.1118/1.4947485"
+    },
+    {
+      "cited_in": "Xue 2021",
+      "id": "10.1118/1.4962929"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1118/1.595951"
+    },
+    {
+      "cited_in": "Zhang 2019; McCollough 2020 (review)",
+      "id": "10.1118/1.595958"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1148/radiol.10091806"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1148/radiol.12120692"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1148/radiol.14140876"
+    },
+    {
+      "cited_in": "Zhang 2019; Fang 2021; Jacobsen 2020 (review); McCollough 2020 (review); Bousse 2024 (review)",
+      "id": "10.1148/radiol.2015142631"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1148/radiol.2015150877"
+    },
+    {
+      "cited_in": "Mechlem 2018; Fang 2021; Jacobsen 2020 (review)",
+      "id": "10.1148/radiol.2016152601"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1148/radiol.2016160129"
+    },
+    {
+      "cited_in": "Mechlem 2018; Jacobsen 2020 (review); McCollough 2020 (review)",
+      "id": "10.1148/radiol.2016160890"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1148/radiol.2017160130"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.1148/radiol.2492080560"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1148/radiology.13122577"
+    },
+    {
+      "cited_in": "Fang 2021",
+      "id": "10.1148/rg.2016150081"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1148/rg.303095101"
+    },
+    {
+      "cited_in": "Mechlem 2018; Mory 2018; Bousse 2024 (review)",
+      "id": "10.1155/2016/5871604"
+    },
+    {
+      "cited_in": "Fang 2021; Bousse 2024 (review)",
+      "id": "10.1155/2018/2527516"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1177/0284185114545150"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.1186/s42492-022-00129-w"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.1371/journal.pone.0053651"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.1371/journal.pone.0110964"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.2214/ajr.09.2592"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.2214/ajr.09.3956"
+    },
+    {
+      "cited_in": "Niu 2014; Fang 2021; Jacobsen 2020 (review)",
+      "id": "10.2214/ajr.12.9121"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.2214/ajr.14.13093"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.2214/ajr.16.16013"
+    },
+    {
+      "cited_in": "Jacobsen 2020 (review)",
+      "id": "10.2214/ajr.16.16565"
+    },
+    {
+      "cited_in": "McCollough 2020 (review)",
+      "id": "10.3174/ajnr.a2909"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.3233/xst-17349"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.3233/xst-190500"
+    },
+    {
+      "cited_in": "Zhang 2019",
+      "id": "10.3233/xst-2006-00163"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.3390/photonics9010035"
+    },
+    {
+      "cited_in": "Mendonca 2014",
+      "id": "10.4261/1305-3825.dir.3860-10.0"
+    },
+    {
+      "cited_in": "Mory 2018",
+      "id": "10.48550/arxiv.1801.06263"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.48550/arxiv.2007.03119"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.48550/arxiv.2011.14842"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.48550/arxiv.2208.03360"
+    },
+    {
+      "cited_in": "Bousse 2024 (review)",
+      "id": "10.5152/dir.2016.16255"
+    }
+  ],
+  "found_by_search": 215,
+  "key_papers": [
+    {
+      "doi": "10.1088/0031-9155/52/15/020",
+      "name": "Roessl 2007"
+    },
+    {
+      "doi": "10.1109/tmi.2013.2281719",
+      "name": "Mendonca 2014"
+    },
+    {
+      "doi": "10.1118/1.4866386",
+      "name": "Niu 2014"
+    },
+    {
+      "doi": "10.1109/tmi.2014.2320284",
+      "name": "Long 2014"
+    },
+    {
+      "doi": "10.1109/tmi.2017.2726687",
+      "name": "Mechlem 2018"
+    },
+    {
+      "doi": "10.1088/1361-6560/aaeaf2",
+      "name": "Mory 2018"
+    },
+    {
+      "doi": "10.1002/mp.13489",
+      "name": "Zhang 2019"
+    },
+    {
+      "doi": "10.1002/mp.13946",
+      "name": "Zimmerman 2020"
+    },
+    {
+      "doi": "10.1088/1361-6560/ac0afd",
+      "name": "Fang 2021"
+    },
+    {
+      "doi": "10.1109/tmi.2021.3051416",
+      "name": "Xue 2021"
+    },
+    {
+      "doi": "10.1002/mp.14241",
+      "name": "Jacobsen 2020 (review)"
+    },
+    {
+      "doi": "10.1002/mp.14157",
+      "name": "McCollough 2020 (review)"
+    },
+    {
+      "doi": "10.1109/trpms.2023.3314131",
+      "name": "Bousse 2024 (review)"
+    }
+  ],
+  "known_papers": 2,
+  "other_topic": 382,
+  "references": 1041
+}

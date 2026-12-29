@@ -27,7 +27,9 @@
 .looping-figure:not(.lazy-figure) { aspect-ratio: auto !important; }
 .lazy-note { color: var(--ink-soft); }
 
-/* The overlay has its full drawing width until it is first drawn. */
+/* The overlay has its full drawing width, and no position, until it is first drawn. */
 .looping-top {
+  left: 0;
+  top: 0;
   max-width: 100%;
 }
