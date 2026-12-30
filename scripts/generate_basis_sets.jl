@@ -51,7 +51,10 @@ result = map(SETS) do set
         (
             fractions = Tuple(round.(f; digits = 4)),
             error = round(1000 * maximum(abs, A * f - y); digits = 1),
-            error_same_density = round(1000 * maximum(abs, A * mixture(A, same) - same); digits = 1),
+            error_same_density = round(
+                1000 * maximum(abs, A * mixture(A, same) - same);
+                digits = 1,
+            ),
         )
     end
 end
