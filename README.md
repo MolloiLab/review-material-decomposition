@@ -2,7 +2,7 @@
 
 <h1 align="center">Basis Material Decomposition Methods in Computed Tomography</h1>
 
-<p><strong>A tutorial review and systematic map, as an animated notebook.</strong></p>
+<p><strong>A tutorial and scoping review, as an animated notebook.</strong></p>
 
 <p>
 <a href="https://github.com/MolloiLab/review-material-decomposition/actions/workflows/CI.yml"><img src="https://github.com/MolloiLab/review-material-decomposition/actions/workflows/CI.yml/badge.svg" alt="CI"></a>

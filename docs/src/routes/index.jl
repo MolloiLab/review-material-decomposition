@@ -5,7 +5,7 @@ function index()
         MainEl(
             :class => "home",
             H1("Basis Material Decomposition Methods in Computed Tomography"),
-            P(:class => "subtitle", "A Tutorial Review and Systematic Map"),
+            P(:class => "subtitle", "A Tutorial and Scoping Review"),
             P(
                 :class => "lead",
                 "An animated companion to a review paper in preparation. It follows a simulated patient from the X-ray tube to the maps of the basis materials, one step at a time, with first-year calculus.",

@@ -10,7 +10,7 @@ const NAMES = Dict(
     ),
     "literature" => (
         "Literature",
-        "A systematic map: which methods exist, and how they were tested.",
+        "A scoping review: which methods exist, and how they were tested.",
     ),
     "model" => (
         "Physical Model",

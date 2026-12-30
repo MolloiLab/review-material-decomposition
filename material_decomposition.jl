@@ -48,12 +48,12 @@ ONE_STEP_LONG = include(joinpath(@__DIR__, "data", "one_step_long.jl"));
 COMPARISON_REPEATS = include(joinpath(@__DIR__, "data", "comparison_repeats.jl"));
 
 # ╔═╡ 2b108ce7-a43c-4778-9dc6-c4cc4baf6762
-# Section 3.1: five tissues, each described by two basis sets (scripts/generate_basis_sets.jl).
+# Section 3.1: muscle and blood, each described by two basis sets (scripts/generate_basis_sets.jl).
 BASIS_SETS = include(joinpath(@__DIR__, "data", "basis_sets.jl"));
 
 # ╔═╡ d2d3eabc-131a-4dc8-9f88-36a4bd622729
 md"""
-# Basis Material Decomposition Methods in Computed Tomography: A Tutorial Review and Systematic Map
+# Basis Material Decomposition Methods in Computed Tomography: A Tutorial and Scoping Review
 
 Open-source companion notebook for the *Medical Physics* review paper on computed tomography (CT) basis material decomposition.
 
@@ -101,7 +101,7 @@ The word *basis* comes from mathematics. The position of a house can be given by
 - **One step.** These methods estimate the maps directly from all rays. An early method described each beam with one photon energy (Sukovic and Clinthorne, 2000). Later ones use the full spectrum (Cai et al., 2013, Long and Fessler, 2014) or a few fitted energies (Mechlem et al., 2018).
 - **Learning-based.** Neural networks learn a part of the calculation from examples (Zhang et al., 2019, Zimmerman et al., 2020) or from the scan itself (Fang et al., 2021).
 
-**How scanners measure more than one energy.** The answer depends on the system. Dual-energy CT measures the patient with two different spectra. Some scanners use two tube voltages, from two tubes or from one tube that switches between them. Other scanners use one beam and separate the energies in two detector layers. Photon-counting CT measures the energy of single photons and sorts them into two or more energy bins, and the number of bins depends on the scanner and its settings. Section 4.6 compares these systems. In this review, every measurement with its own spectrum is called a **reading**: one tube voltage, one detector layer, or one energy bin.
+**How scanners measure more than one energy.** The answer depends on the system. Dual-energy CT measures the patient with two different spectra. Some scanners use two tube voltages, from two tubes or from one tube that switches between them. Other scanners use one beam and separate the energies in two detector layers. Photon-counting CT counts the electrical pulses of single photons and sorts them by height, which is an estimate of the photon energy, into two or more energy bins. The number of bins depends on the scanner and its settings. Section 4.6 compares these systems. In this review, every measurement with its own spectrum is called a **reading**: one tube voltage, one detector layer, or one energy bin.
 
 **How many materials can the energies separate?** Two different spectra are generally enough for two materials, and more spectra do not change this for ordinary tissue (Section 4.5 explains why). A contrast agent can be an exception. The attenuation of iodine or gadolinium rises suddenly at one photon energy, which is called the **K-edge**. Water, soft tissue, and calcium have no such rise in the energy range of CT. If a photon-counting scanner places energy bins below and above this energy, the contrast agent can be recognized as a third material (Roessl and Proksa, 2007, Schlomka et al., 2008). Section 4.4 shows this step by step.
 
@@ -126,7 +126,7 @@ This review uses the same idea in a simple form. The scanner is an ideal one, wi
 
 | Section | Topic | Role in This Companion |
 | :--- | :--- | :--- |
-| **Section 2** | Systematic Map of the Literature | Which methods exist, which data they use, and how they were tested |
+| **Section 2** | Scoping Review of the Literature | Which methods exist, which data they use, and how they were tested |
 | **Section 3** | The Physical Model: One Patient, One Ray | From the patient to the photon counts, the choice of the basis set, the shared symbols, the focus paper of each section, and the shared settings |
 | **Section 4** | Projection-Domain Decomposition: Solve Each Ray First | From the photon counts of each ray to its water and calcium, including noise, calibration, and K-edge separation |
 | **Section 5** | Image-Domain Decomposition: Reconstruct First, Then Solve Each Voxel | From two CT images to two, three, and more basis materials, one constraint at a time, and an iterative solution that reduces the noise |
@@ -162,51 +162,23 @@ md"""
 This section answers one question: **if we know what is inside a patient, how many photons does the scanner count?**
 The answer is one equation. The methods in this review work backward from counts to materials, some with this equation itself and others with a simpler or learned version of it.
 
-The **simplified patient** appears in every section. This patient is a disk of water with one calcium rod. Each section starts from the numbers of the section before, so the example grows step by step. The chest of the XCAT patient then tests the same method with realistic anatomy.
-
-| Section | What Is Known | Question | Answer for the Simplified Patient |
-| :--- | :--- | :--- | :--- |
-| **3** | The patient | How many photons are counted? | `107,826` at 80 kVp and `230,969` at 140 kVp |
-| **4** | The two counts of each ray | How much water and calcium did the ray cross? | `10.0 cm` and `0.15 cm` |
-| **5** | Two CT images | What is inside each voxel? | 0.96 water and 0.047 calcium (true 0.95 and 0.05), later also 0.30 contrast and 0.45 lipid (true 0.30 and 0.50) |
-| **6** | All counts of the scan | Can the maps be found in one step? | 0.05 calcium, 0.29 contrast (true 0.30), and 0.48 lipid (true 0.50), without shared rays |
-| **7** | The same data and many examples | Can a network learn the solving step? | 0.05 calcium, 0.30 contrast, and 0.55 lipid (true 0.50), but wrong maps for a material that was missing from the examples |
-| **8** | Only one count per ray | What can still be found? | 0.05 calcium without contrast agent. With contrast agent, calcium and iodine can no longer be told apart |
-"""
-
-# ╔═╡ 5ec39947-5012-4750-beb3-5fa7ecf283fc
-md"""
-### Three Routes From Counts to Maps
-
-The scanner measures photon counts, and we want material maps. Two steps are needed: **solve** separates the materials, and **reconstruct** turns rays into an image. The main difference between the routes is the order of these two steps.
-
-| Route | First | Then | Section |
-| :--- | :--- | :--- | :---: |
-| **Projection domain** | Solve each ray | Reconstruct one map per material | 4 |
-| **Image domain** | Reconstruct one CT image per reading | Solve each voxel | 5 |
-| **One step** | Solve and reconstruct together | No separate second step | 6 |
-
-Learning-based methods (Section 7) are the fourth family. They have no route of their own. A network can solve the rays (projection domain), solve the voxels (image domain), or work inside the loop of a one-step method.
-
-### The Paper Behind Each Section
-
-Many papers exist for each family. Each section works through one focus paper (Section 5 uses two, and Section 7 uses one for each of the three routes), rewritten in the symbols of this section. The other papers are cited where they add something. The next pages explain the symbols: ``f_m`` is the volume fraction of material ``m`` in a voxel, ``A_{im}`` is how many centimeters of it ray ``i`` crosses, and ``Y_{ik}`` is the photon count of ray ``i`` in reading ``k``.
-
-| Section | Focus Paper | What We Take, in Our Symbols | Why This Paper |
-| :--- | :--- | :--- | :--- |
-| **4** | [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) | Find the path lengths ``A_{im}`` of each ray from its counts ``Y_{ik}`` | The same step works for any number of readings, and it allows a contrast agent with a K-edge as a third material |
-| **5** | [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) | Find ``f_m`` in each voxel from two CT images at single photon energies, with fractions that add up to 1 | The paper already uses volume fractions, and handles more materials than spectra |
-| **5** | [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) | Solve all voxels together from two kVp images, with the noise of the images and the neighbors | The paper shows how to reduce the noise that every direct solution has |
-| **6** | [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) | Find all maps ``f_m`` directly from all counts ``Y_{ik}``, with at most three materials per voxel | The paper uses volume fractions and the nonlinear model of Eqs. (1) to (4), and compares its result with Mendonça's method |
-| **7** | [Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946), [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489), [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) | Learn part of the solution from data | One paper for each of the three routes |
-| **8** | [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | Find ``f_m`` from one kVp image, with fractions that add up to 1 and few materials per voxel | The paper uses volume fractions with a single spectrum |
+The example is the **simplified patient**, a disk of water with one calcium rod. Section 3.1 follows one ray through the chest of the XCAT patient and then through the simplified patient. Sections 3.2 and 3.3 turn this ray into a number of photons, and Section 3.4 shows why material maps are useful. Each later section starts from the numbers of the section before, so the example grows step by step.
 """
 
 # ╔═╡ d0c1e1d2-8d26-4540-98d2-9129a66d5d9d
 md"""
-## 3.1 The Patient and the Symbols (Eqs. 1–2)
+## 3.1 One Patient, Two Descriptions: Points and Rays (Eqs. 1–2)
 
-An X-ray passes through many tissues on its way to the detector. The detector cannot tell in which order they came. It only responds to the total amount of each material. This total is the **path length**, and it is the most important quantity of the next two sections.
+We want to know which materials are at each **point** of the patient, because this is what a material map shows. The scanner, however, does not measure single points. It measures **rays**, and each ray crosses the whole patient. The same patient therefore needs two descriptions, and each one has its own equation:
+
+| | Question | Quantity | Equation |
+| :--- | :--- | :--- | :--- |
+| **At one point** | Which materials are here, and how strongly do they attenuate together? | **Volume fraction** ``f_m`` | Eq. (1) |
+| **Along one ray** | How much of each material does the ray cross in total? | **Path length** ``A_{im}`` | Eq. (2) |
+
+Both equations are needed. Equation (1) describes what we want to find, and Eq. (2) connects it to what the scanner can measure. The families of methods differ in which description they solve first. Projection-domain methods (Section 4) start with the rays, image-domain methods (Section 5) start with the points, and one-step methods (Section 6) use both at the same time.
+
+Animation 3.1 starts with the ray. The detector cannot tell in which order the tissues came. It only responds to the total amount of each material, which is the path length.
 
 ### Animation 3.1: What One Ray Crosses
 
@@ -221,14 +193,14 @@ md"""
 
 The simplified patient is `10.15 cm` wide. The rod is `3 cm` wide, and calcium fills 5% of the rod by volume. Water fills the rest. "Calcium" means calcium mineral (hydroxyapatite) in every section, because this is the form of calcium in bone and in plaque.
 
-**What is at each point?** The **volume fraction** ``f_m`` is the part of a tiny piece of tissue that material ``m`` fills. Inside the rod, ``f_{\mathrm{Ca}} = 0.05`` and ``f_{\mathrm{w}} = 0.95``. Outside the rod, ``f_{\mathrm{w}} = 1``.
+**At one point: Eq. (1).** The **volume fraction** ``f_m`` is the part of a tiny piece of tissue that material ``m`` fills. Inside the rod, ``f_{\mathrm{Ca}} = 0.05`` and ``f_{\mathrm{w}} = 0.95``. Outside the rod, ``f_{\mathrm{w}} = 1``.
 If the volumes of the materials simply add up when they mix, the attenuation of the mixture at a point ``\mathbf{r}`` is the sum of the attenuations of the pure basis materials, weighted by their volume fractions. The attenuation is described by the **linear attenuation coefficient** ``\mu``, in units of 1/cm. It is the fraction of photons that a very thin layer attenuates, per centimeter of its thickness, and it depends on the photon energy ``E``. Adding the materials in this way is a good approximation for many tissues, but not an exact law:
 
 ```math
 \mu(\mathbf{r}, E) = \sum_{m=1}^{M} f_m(\mathbf{r})\,\mu_m(E) \qquad \text{(Eq. 1)}
 ```
 
-**What does one ray cross?** The **path length** ``A_m`` is how many centimeters of pure material ``m`` the ray crosses in total. In mathematics, a total along a line is called a **line integral**. The ray through the middle of the simplified patient crosses `3 cm` of rod at 5% calcium, which gives ``A_{\mathrm{Ca}} = 0.05 \times 3 = 0.15`` cm. The rest of the `10.15 cm` is water, so ``A_{\mathrm{w}} = 10.0`` cm:
+**Along one ray: Eq. (2).** A ray does not show the fractions at each point. It shows only their total along its line. The **path length** ``A_{im}`` is how many centimeters of pure material ``m`` ray ``i`` crosses in total. In mathematics, a total along a line is called a **line integral**. The ray through the middle of the simplified patient crosses `3 cm` of rod at 5% calcium, which gives ``A_{\mathrm{Ca}} = 0.05 \times 3 = 0.15`` cm. The rest of the `10.15 cm` is water, so ``A_{\mathrm{w}} = 10.0`` cm:
 
 ```math
 A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 2)}
@@ -236,6 +208,18 @@ A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 
 
 !!! info "Math Reminder: Sums and Integrals"
     ``\sum_m`` means "add this up for every material". The integral ``\int_{\mathcal{L}_i} f\,\mathrm{d}\ell`` does the same along a line: cut ray ``i`` into tiny pieces, multiply the length of each piece by the fraction ``f`` found there, and add all pieces. Here ``\mathcal{L}_i`` is the line of ray ``i``.
+
+**How the two equations work together.** The total attenuation of a ray is the attenuation ``\mu`` of Eq. (1), added up along the line of the ray. The attenuation ``\mu_m(E)`` of a pure material is the same at every point, so only the fractions are added up along the line. Their total is the path length of Eq. (2):
+
+```math
+\int_{\mathcal{L}_i} \mu(\mathbf{r}, E)\,\mathrm{d}\ell
+= \sum_{m=1}^{M} \mu_m(E) \underbrace{\int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell}_{A_{im}}
+= \sum_{m=1}^{M} A_{im}\,\mu_m(E)
+```
+
+For the ray through the middle at 60 keV, the attenuation is 0.206 per cm for water and 1.292 per cm for calcium. The total is ``10.0 \times 0.206 + 0.15 \times 1.292 = 2.25``. Section 3.2 turns this total into a number of photons.
+
+**All symbols.** The table lists the symbols of this section. The rows from ``S_k(E)`` on belong to the photon counts of Sections 3.2 and 3.3.
 
 | Symbol | Meaning | In Our Example |
 | :---: | :--- | :--- |
@@ -251,21 +235,14 @@ A_{im} = \int_{\mathcal{L}_i} f_m(\mathbf{r})\,\mathrm{d}\ell \qquad \text{(Eq. 
 | ``Y_{ik}`` | Photons **counted** in one real scan | Close to 107,826, different every time |
 
 A CT image shows the attenuation ``\mu`` of a voxel as a **CT number**, ``1000\,(\mu - \mu_{\mathrm{w}}) / \mu_{\mathrm{w}}`` in Hounsfield units (HU), where ``\mu_{\mathrm{w}}`` is the attenuation of water. Water therefore has 0 HU and air has about -1000 HU.
-
-## 3.2 Building the Equation, One Piece at a Time (Eq. 3)
-
-### Animation 3.2: From One Centimeter of Water to the Full Equation
-
-**How to read the animation.** The tube is on the left, the material is in the middle (blue for water, brown for calcium), and the detector is on the right. The height of the orange beam is the **transmission**, the fraction of the photons that the patient does not attenuate, and its final value is written next to the detector. The box at the bottom holds the equation. The piece that a step adds has a gray background.
-
-Step 4 draws three energies as three layers of the beam, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray. Step 5 therefore replaces the beam by three plots over the photon energy: the photons that the tube sends (left), the transmission at each energy (middle), and the product of both, the photons that are expected at the detector (right). Every animation can be paused, and its timeline can be dragged to any moment.
 """
 
 # ╔═╡ 993c4369-7707-4cb1-85a8-4572954f3e77
 let
-    error(set, k) = @sprintf("%.0f HU", BASIS_SETS[set][k].error)
-    largest = maximum(BASIS_SETS.collagen[k].error for k in 2:4)
-    @assert BASIS_SETS.tissues[2:4] == (:liver, :blood, :cartilage) && largest < 1
+    soft, collagen = BASIS_SETS.soft[2], BASIS_SETS.collagen[2]
+    @assert BASIS_SETS.tissues[2] == :blood &&
+        collagen.error < 1 &&
+        soft.error_same_density < 1
     Markdown.parse(
         """
     ### Basis Materials and the Choice of the Basis Set
@@ -282,9 +259,14 @@ let
     | **Fatty tissue** | 22 | 78 | 0 | 0 |
     | **Bone** | 22 | 22 | 19 | 37 |
 
-    Five different tissues are now five mixtures of the same four materials. The values are estimates, and other samples of the same tissue gave other values. For example, the water content of the four muscle samples was between 73% and 91%.
+    Five different tissues are now five mixtures of the same four materials. The values are estimates from X-ray scattering, and other samples of the same tissue gave other values. For example, the water content of the four muscle samples was between 73% and 91%. The kidney also contains protein, although the estimate gives no collagen: chemical measurements found about 18% of its mass ([Yang et al., 2012](https://doi.org/10.1088/0031-9155/57/13/4095), Table A3).
 
-    **One soft tissue material hides these differences.** Many methods use a basis set of lipid, soft tissue, and calcium. In such a set, muscle, liver, and kidney are all described as nearly 100% soft tissue, and the map cannot show how much water, lipid, or collagen each of them contains. The attenuation is also less exact. When soft tissue has the attenuation of muscle, the largest error between 40 and 140 keV is $(error(:soft, 2)) for the liver, $(error(:soft, 3)) for blood, and $(error(:soft, 4)) for cartilage. With water, lipid, collagen, and calcium mineral, all three errors are below 1 HU. In this calculation, a calcium fraction of at most 1.4% also stands for traces of other elements, such as phosphorus and potassium.
+    **One soft tissue material hides the composition.** Published methods often describe all soft tissue with one basis material:
+
+    - **Bone and soft tissue only:** [Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783) and [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) use these two basis materials. The maps then have no lipid map, so they do not show directly how much lipid a fatty liver contains.
+    - **Air, fat, blood, bone, and a contrast agent:** [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) and [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) show examples with this set. The fat map can show the lipid, but blood stands for all other soft tissue, so the maps do not separate water from protein.
+
+    **It also changes the attenuation.** We calculated one example for this review. Blood was replaced by the mixture of basis materials with the most similar attenuation from 40 to 140 keV. With lipid, muscle as the soft tissue, and calcium mineral, the largest error in this range is **$(@sprintf("%.0f", soft.error)) HU**. The cause is the density: blood has 1.06 g/mL and muscle has 1.05 g/mL. The volume fractions add up to 1, so the soft tissue material cannot become denser. With water, lipid, collagen, and calcium mineral, the error is **below 1 HU**, because more collagen describes the denser tissue. In this mixture, a calcium fraction of $(@sprintf("%.1f", 100 * collagen.fractions[4]))% stands for traces of other elements, such as chlorine, potassium, and iron. The compositions and densities come from [NIST](https://doi.org/10.18434/T4D01F), which lists the values of ICRU Report 44, and the attenuation of each element comes from the [NIST XCOM database](https://doi.org/10.18434/T48G6X).
 
     **Six basis materials for a contrast-enhanced scan.** The lungs also contain air, and the blood contains iodine after an injection. Together with the four materials of the table, this gives a basis set of air, lipid, water, collagen, calcium, and iodine. Such a set can describe most tissues of the chest.
 
@@ -292,6 +274,17 @@ let
     """,
     )
 end
+
+# ╔═╡ 956e5ed8-5093-4bd4-94dc-c2f589cf1b68
+md"""
+## 3.2 Building the Equation, One Piece at a Time (Eq. 3)
+
+### Animation 3.2: From One Centimeter of Water to the Full Equation
+
+**How to read the animation.** The tube is on the left, the material is in the middle (blue for water, brown for calcium), and the detector is on the right. The height of the orange beam is the **transmission**, the fraction of the photons that the patient does not attenuate, and its final value is written next to the detector. The box at the bottom holds the equation. The piece that a step adds has a gray background.
+
+Step 4 draws three energies as three layers of the beam, so that they can be compared. A real beam has no layers: photons of every energy travel together along the same ray. Step 5 therefore replaces the beam by three plots over the photon energy: the photons that the tube sends (left), the transmission at each energy (middle), and the product of both, the photons that are expected at the detector (right). Every animation can be paused, and its timeline can be dragged to any moment.
+"""
 
 # ╔═╡ 6de69738-ef22-4764-b78e-1d595827b598
 md"""
@@ -322,13 +315,12 @@ The tube and the detector are combined in ``S_k(E)``, which therefore means phot
 
 # ╔═╡ 521629c4-fbd6-436f-bccf-dc06f8c40f3a
 md"""
-Two other cases of Eq. (3) are useful later, and one effect needs a name:
+**Before we go backward.** Equation (3) starts with a known patient and gives the count. A real scan is the reverse: the count is measured, and the water and calcium are unknown. Section 4 solves this reverse problem. Four questions show what it needs:
 
-- **A ray that misses the patient:** both path lengths are 0 and ``e^0 = 1``, so every photon arrives.
-- **A second tube setting:** at 140 kVp the path lengths stay the same, but the count changes from `107,826` to `230,969`. The patient did not change, so this second reading is new information. Section 4 uses both.
-- **Low energies are attenuated more:** in step 4 of Animation 3.2, the transmission is 1% at 30 keV and 11% at 60 keV. The beam behind the patient therefore has a higher average energy, which is called **beam hardening**.
-
-**Counting is random.** Equation (3) gives the average count. One real scan gives a count ``Y_{ik}`` that scatters around this average:
+1. **What do we compare the count with?** We compare it with the number of photons sent. A ray that passes beside the patient measures this number. Its path lengths are 0, and ``e^0 = 1``, so all `1,500,000` photons arrive. The ray through the patient has `107,826` photons, so its transmission is 7.2%.
+2. **Is one count enough?** One count is not enough for two unknowns. A patient with more calcium and less water can give the same `107,826` photons. A second scan at 140 kVp crosses the same water and calcium but gives a different count, `230,969`. This is a second equation for the same two unknowns.
+3. **Can we use one attenuation value for the whole beam?** One value is only an approximation. In step 4 of Animation 3.2, the transmission is 1% at 30 keV and 11% at 60 keV. The beam loses more of its low-energy photons, so its average energy rises on the way through the patient. This is called **beam hardening**. Section 4 keeps every energy in the equation. Section 5 uses one value for each material and image, and a part of this effect remains there as an error.
+4. **Is the measured count exact?** The count is random. Equation (3) gives the average count, and one real scan gives a count ``Y_{ik}`` that scatters around this average:
 
 ```math
 Y_{ik} \sim \operatorname{Poisson}(\lambda_{ik}) \qquad \text{(Eq. 4)}
@@ -337,11 +329,46 @@ Y_{ik} \sim \operatorname{Poisson}(\lambda_{ik}) \qquad \text{(Eq. 4)}
 !!! info "Math Reminder: Random Counts"
     The symbol ``\sim`` means "is drawn at random from". For an average of ``\lambda``, the probability of counting ``Y`` photons is ``\lambda^Y e^{-\lambda} / Y!``. A Poisson count typically differs from the average by about ``\sqrt{\lambda}``. This typical difference is called the **standard deviation**. For our ray, ``\sqrt{107{,}826} \approx 330`` photons, or 0.3%. More photons make the relative error smaller.
 
-The drawing leaves out scatter and places the tube and the detector closer to the patient than in a real scanner. All scans in this notebook count photons, also at 80 and 140 kVp. Most dual-energy scanners add up the energy of the photons instead, so photons of high energy have more weight and the noise differs from Eq. (4).
+**How a real scanner differs.** Animation 3.3 and Eqs. (3) and (4) describe an ideal scanner. Four things differ from a real one:
+
+- **The distances are shorter.** The tube and the detector are drawn close to the patient, so that everything fits in the picture. The transmission of the ray stays the same, because it depends only on the materials that the ray crosses.
+- **Scattered photons never reach the detector.** In the animation, a scattered photon is simply lost. In a real scanner, some scattered photons change direction and still hit a detector cell. This cell then counts photons that do not belong to its ray, so the patient seems to attenuate less than it does. Section 9.4 tests this effect.
+- **The detector counts perfectly.** In our simulation, each photon that reaches the detector adds exactly 1 to the count. A real photon-counting detector does not count photons directly. It counts electrical pulses ([Chen et al., 2026](https://doi.org/10.1002/mp.70586)). A photon creates a small electric charge in the detector, and the charge becomes a pulse. The pulse is counted if it is higher than a threshold, and further thresholds sort the pulses by height into energy bins. The height is an estimate of the photon energy and can be wrong. The charge of one photon can spread over neighboring detector cells (**charge sharing**), and two photons that arrive close together can look like one (**pulse pileup**). One photon can therefore be counted twice, in the wrong bin, or not at all. Section 4.4 tests photons in the wrong bin, and Section 9.4 tests lost counts.
+- **Most dual-energy scanners do not count at all.** They have an **energy-integrating detector**, which adds up the energy of the photons. A photon of 100 keV then adds about twice as much to the signal as a photon of 50 keV. Our scans at 80 and 140 kVp use the ideal counting detector instead, so that Eqs. (3) and (4) apply to every example.
+
+**Can we still use Eqs. (3) and (4) for real detectors?** Yes, as approximations. Equation (3) keeps its form when ``S_k(E)`` includes the detector. For an energy-integrating detector, for example, ``S_k(E)`` gives more weight to photons of high energy. For Eq. (4), each measurement can be divided by the ratio of its variance to its average, which is 1 for a Poisson count. In a simulated photon-counting scanner with charge sharing and corrected pileup, this ratio was between 0.99 and 1.17 in the four energy bins, so the noise was already close to Eq. (4) ([Black et al., 2026](https://doi.org/10.48550/arXiv.2612.14353), preprint). The approximation is weakest for the rays with the fewest photons.
 
 ## 3.4 Why We Want Material Maps (Eq. 5)
 
-A CT number mixes everything in a voxel into one value. A material map ``\hat{f}_m`` shows how much of one material is there. The hat on a symbol means "estimated from the scan". The map is often the result itself, because many diseases change what tissue is made of or how much contrast agent it takes up.
+A CT number mixes everything in a voxel into one value. A material map ``\hat{f}_m`` shows how much of one material is there. The hat on a symbol means "estimated from the scan". Animation 3.4 shows the difference with the simplified patient, which now receives an iodine contrast agent. A second `3 cm` rod, which stands for a blood vessel, holds `12 mg/mL` of iodine.
+
+**What we call contrast.** An injected contrast agent is always diluted in blood. In this review, the material **contrast** is therefore not pure iodine but water with `40 mg/mL` of iodine. A rod with `12 mg/mL` is then 30% contrast and 70% water, so its contrast fraction is 0.30.
+
+**From a fraction to an amount.** The concentration of a material is its volume fraction times the density of the pure material. Pure calcium mineral has `3,180 mg/mL`. The calcium rod is the same as before, so its calcium fraction of 0.05 means `159 mg/mL`.
+
+### Animation 3.4: One CT Number, Two Materials
+
+**How to read the animation.** The iodine rod is always on the left, and the calcium rod is always on the right.
+
+- **Step 1:** the gray picture is the CT image at `100 keV`. Both rods have nearly the same gray (134 and 138 HU), so this image alone does not tell them apart.
+- **Step 2:** the three colored pictures are the maps of water (blue), calcium (copper), and contrast (purple). In this ideal simulation, each rod appears in its own map. The attenuation of each pure material is written below its map. Each map is multiplied by this number, and the gray picture on the far right is the sum of the three products.
+- **Step 3:** the energy falls from `100` to `40 keV`. The three maps do not change, but the gray picture does. The attenuation of contrast at `40 keV` is 4.7 times that at `100 keV`. The part that iodine adds to the water grows more than tenfold, so the left rod becomes much brighter than the right one.
+- **Step 4:** water takes the place of the contrast. The left rod disappears from the gray picture, which is now a virtual non-contrast image.
+"""
+
+# ╔═╡ 5bd724c7-80f2-4f3f-9db6-f4abf38c812e
+md"""
+**What Animation 3.4 shows.** At `100 keV`, the gray image cannot tell the two rods apart, but the maps can. The same three maps also give other images, for example at another energy or without the contrast agent.
+
+**From maps to other images.** The sums in steps 2 to 4 are Equation (1), applied to the maps at a chosen energy ``E_0``:
+
+```math
+\hat{\mu}(\mathbf{r}, E_0) = \sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\mu_m(E_0) \qquad \text{(Eq. 5)}
+```
+
+The result is called a **virtual monoenergetic image (VMI)**, as in step 3. If the contrast agent is replaced by the same volume of water or blood, the result is a **virtual non-contrast image**, as in step 4. Errors in the maps carry over into both images.
+
+**What the maps are used for.** The map is often the result itself, because many diseases change what tissue is made of or how much contrast agent it takes up.
 
 | Use | Example |
 | :--- | :--- |
@@ -352,29 +379,6 @@ A CT number mixes everything in a voxel into one value. A material map ``\hat{f}
 | **Make other images** | Virtual monoenergetic and virtual non-contrast images (Eq. 5) |
 
 **The benefit depends on the disease and the scan.** Dual-energy CT detects established gout well, but its sensitivity is lower in the first weeks of the disease ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)). In the lung, an iodine map can show reduced perfusion without any embolism: it did in 40 of 67 patients with COVID-19 and in 21 of 79 patients with other pneumonias ([Le Berre et al., 2021](https://doi.org/10.1186/s13244-021-00972-0)). An iodine map alone therefore does not name the cause. For liver fat without contrast agent, a water–fat map from two energies agreed less well with the reference than the ordinary CT number ([Kramer et al., 2017](https://doi.org/10.2214/AJR.16.16565)). Each use therefore needs its own evidence, which Section 9 will discuss.
-
-**From a map to an amount.** The concentration of a material is ``\hat{f}_m`` times the density of the pure material. Pure calcium mineral has `3,180 mg/mL`, so ``\hat{f}_{\mathrm{Ca}} = 0.05`` means `159 mg/mL`.
-
-**What we call contrast.** An injected contrast agent is always diluted in blood. In this review, the material **contrast** is therefore not pure iodine but water with `40 mg/mL` of iodine. A rod with `12 mg/mL` is then 30% contrast and 70% water, so its contrast fraction is 0.30.
-
-**From maps to other images.** Equation (1) also combines the maps into an image at a chosen energy ``E_0``:
-
-```math
-\hat{\mu}(\mathbf{r}, E_0) = \sum_{m=1}^{M} \hat{f}_m(\mathbf{r})\,\mu_m(E_0) \qquad \text{(Eq. 5)}
-```
-
-This image is called a **virtual monoenergetic image (VMI)**. If the contrast agent is replaced by the same volume of water or blood, the result is a **virtual non-contrast image**. Errors in the maps carry over into both images.
-
-### Animation 3.4: One CT Number, Two Materials
-
-The simplified patient now receives an iodine contrast agent. A second `3 cm` rod, which stands for a blood vessel, holds `12 mg/mL` of iodine. The calcium rod is the same as before, and its 5% calcium by volume is `159 mg/mL`. 
-
-**How to read the animation.** The iodine rod is always on the left, and the calcium rod is always on the right.
-
-- **Step 1:** the gray picture is the CT image at `100 keV`. Both rods have nearly the same gray (134 and 138 HU), so this image alone does not tell them apart.
-- **Step 2:** the three colored pictures are the maps of water (blue), calcium (brown), and contrast (purple). In this ideal simulation, each rod appears in its own map. The gray picture on the far right is the weighted sum of the three maps (Eq. 5).
-- **Step 3:** the energy falls from `100` to `40 keV`. The three maps do not change, but the gray picture does. The attenuation of contrast at `40 keV` is 4.7 times that at `100 keV`. The part that iodine adds to the water grows more than tenfold, so the left rod becomes much brighter than the right one.
-- **Step 4:** water takes the place of the contrast. The left rod disappears from the gray picture, which is now a virtual non-contrast image.
 """
 
 # ╔═╡ 104f7520-2406-4a13-8dd7-c870dd917961
@@ -390,7 +394,7 @@ md"""
 | **Two spectra** | 80 kVp and 140 kVp with 0.6 mm tin, 1.5 million photons each |
 | **Photon counting** | 140 kVp, four energy bins, ideal detector |
 
-Every rod is an ideal mixture of pure materials. `scripts/generate_data.jl` creates the data of the simplified patient, and `scripts/generate_chest.jl` creates the chest of the XCAT patient (6 million photons per ray and spectrum).
+Every rod is an ideal mixture of pure materials. The attenuation of each element comes from the [NIST XCOM database](https://doi.org/10.18434/T48G6X), and the attenuation of a pure material is the sum over its elements. `scripts/generate_data.jl` creates the data of the simplified patient, and `scripts/generate_chest.jl` creates the chest of the XCAT patient (6 million photons per ray and spectrum).
 
 ### How Other Papers Write the Same Quantities
 
@@ -402,6 +406,33 @@ Papers use different variables for the same patient. Under the assumption of Eq.
 | **Mass fraction** | ``\rho_m f_m / \sum_n \rho_n f_n`` | [Liu et al. (2009)](https://doi.org/10.1118/1.3097632) |
 | **Area density of a ray** | ``\rho_m A_{im}`` | Calibration in g/cm² |
 | **Photoelectric and Compton parts** | An approximate change of the basis set: two parts of attenuation in place of two materials | [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002) |
+"""
+
+# ╔═╡ 5ec39947-5012-4750-beb3-5fa7ecf283fc
+md"""
+## 3.6 What Comes Next: One Example and One Focus Paper per Section
+
+Section 3 went from the patient to the photon counts. The next sections go back from the counts to the materials. The table shows what each section knows at the start, what it asks, and what it finds for the simplified patient:
+
+| Section | What Is Known | Question | Answer for the Simplified Patient |
+| :--- | :--- | :--- | :--- |
+| **3** | The patient | How many photons are counted? | `107,826` at 80 kVp and `230,969` at 140 kVp |
+| **4** | The two counts of each ray | How much water and calcium did the ray cross? | `10.0 cm` and `0.15 cm` |
+| **5** | Two CT images | What is inside each voxel? | 0.96 water and 0.047 calcium (true 0.95 and 0.05), later also 0.30 contrast and 0.45 lipid (true 0.30 and 0.50) |
+| **6** | All counts of the scan | Can the maps be found in one step? | 0.05 calcium, 0.29 contrast (true 0.30), and 0.48 lipid (true 0.50), without shared rays |
+| **7** | The same data and many examples | Can a network learn the solving step? | 0.05 calcium, 0.30 contrast, and 0.55 lipid (true 0.50), but wrong maps for a material that was missing from the examples |
+| **8** | Only one count per ray | What can still be found? | 0.05 calcium without contrast agent. With contrast agent, calcium and iodine can no longer be told apart |
+
+Many papers exist for each family. Each section therefore works through one focus paper, rewritten in the symbols of this section, and cites other papers where they add something. Section 5 uses two focus papers. Section 7 uses three, because a network can solve the rays, solve the voxels, or work inside a one-step method (step 5 of Animation 1.2).
+
+| Section | Focus Paper | What We Take, in Our Symbols | Why This Paper |
+| :--- | :--- | :--- | :--- |
+| **4** | [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) | Find the path lengths ``A_{im}`` of each ray from its counts ``Y_{ik}`` | The same step works for any number of readings, and it allows a contrast agent with a K-edge as a third material |
+| **5** | [Mendonça et al. (2014)](https://doi.org/10.1109/tmi.2013.2281719) | Find ``f_m`` in each voxel from two CT images at single photon energies, with fractions that add up to 1 | The paper already uses volume fractions, and handles more materials than spectra |
+| **5** | [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) | Solve all voxels together from two kVp images, with the noise of the images and the neighbors | The paper shows how to reduce the noise that every direct solution has |
+| **6** | [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) | Find all maps ``f_m`` directly from all counts ``Y_{ik}``, with at most three materials per voxel | The paper uses volume fractions and the nonlinear model of Eqs. (1) to (4), and compares its result with Mendonça's method |
+| **7** | [Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946), [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489), [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) | Learn part of the solution from data | One paper for each of the three routes |
+| **8** | [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) | Find ``f_m`` from one kVp image, with fractions that add up to 1 and few materials per voxel | The paper uses volume fractions with a single spectrum |
 
 !!! tip "Section 3 Checkpoint"
     - **The patient is described by ``f_m``**, the volume fraction of each material at each point.
@@ -416,43 +447,37 @@ md"""
 
 Section 3 went from the patient to the counts. This section goes back: **from the two counts of one ray to the water and calcium that the ray crossed.** Every ray is solved in this way, and the images are reconstructed afterward.
 
-**Focus paper.** [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) find the amounts ``A_{im}`` along one ray that best explain its photon counts ``Y_{ik}``. They simulate a photon-counting scanner with eight energy bins and separate a contrast agent from calcified plaque in a coronary artery, which look alike in their conventional CT image. We take their solving step (Eq. 9) and begin with the simplest case, two readings and two materials. The idea to solve rays before the image is reconstructed comes from [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002), who also described the most likely answer and its noise limit for two readings.
-
-The animations of this section use the shrinking beam of Animation 3.2. The height of the beam is the transmission. This is the whole path from the photons to the image:
-
-| | What Happens | Our Ray |
-| :---: | :--- | :--- |
-| **1** | The tube sends photons | 1,500,000 at each voltage |
-| **2** | The patient attenuates the beam | 10.0 cm of water and 0.15 cm of calcium, which we pretend not to know |
-| **3** | The detector counts the transmitted photons | 107,826 (7.2%) at 80 kVp and 230,969 (15.4%) at 140 kVp |
-| **4** | We search for the patient with these two transmissions | Many mixtures of water and calcium fit one transmission, and only one fits both |
-| **5** | We repeat this for every ray and reconstruct the images | One water image and one calcium image |
+The example is the ray through the middle of the simplified patient. Of the 1,500,000 photons sent at each voltage, the detector counted 107,826 (7.2%) at 80 kVp and 230,969 (15.4%) at 140 kVp. The ray crossed 10.0 cm of water and 0.15 cm of calcium, but we pretend not to know this.
 
 ## 4.1 The Example: One Ray, Solved (Eqs. 6–7)
 
 ### Animation 4.1: Which Patient Has These Two Transmissions?
 
-**How to read the animation.** The patient is the one from before the contrast injection. The upper picture sends the beam through an estimate of the patient, with the tube on the left and the detector on the right. The lower plot is not a picture of the patient. **Each dot in the plot is one estimate**: its horizontal position is the water, and its vertical position is the calcium in that estimate. The estimates with the right transmission at 80 kVp form the orange line, and those with the right transmission at 140 kVp form the teal line. In step 5, the green dot marks the point where the two lines cross. This is the answer.
+**How to read the animation.** The patient is the one from before the contrast injection. The upper picture sends the beam through an estimate of the patient, with the tube on the left and the detector on the right. As in Animation 3.2, the height of the beam is the transmission. The lower plot is not a picture of the patient. **Each dot in the plot is one estimate**: its horizontal position is the water, and its vertical position is the calcium in that estimate. The estimates with the right transmission at 80 kVp form the orange line, and those with the right transmission at 140 kVp form the teal line. In step 5, the green dot marks the point where the two lines cross. This is the answer.
 """
 
 # ╔═╡ d1de58c9-c26b-469b-a337-db460d31d697
 md"""
+**What Animation 4.1 shows.** Many mixtures of water and calcium have the right transmission at one voltage, but only one mixture has the right transmission at both. This is why the second reading is needed.
+
 **The lines in symbols.** Eq. (3) gives the count ``\lambda_{ik}`` that an estimate would produce. An estimate is on line ``k`` if this count equals the measured count ``Y_{ik}``. Two readings give two equations:
 
 ```math
-\lambda_{ik}(A_{i\mathrm{w}},\, A_{i\mathrm{Ca}}) = Y_{ik} \qquad \text{for } k = 1 \text{ and } k = 2 \qquad \text{(Eq. 6)}
+\lambda_{ik}(A_{i\mathrm{w}},\, A_{i\mathrm{Ca}}) = Y_{ik} \qquad \text{for } \underbrace{k = 1}_{\text{80 kVp}} \text{ and } \underbrace{k = 2}_{\text{140 kVp}} \qquad \text{(Eq. 6)}
 ```
+
+The index ``k`` stands for the spectrum ``S_k(E)`` of the reading. The two equations contain the same water and calcium but different spectra. If both spectra were the same, the two lines would be the same, and they would not cross in one point.
 
 !!! info "Math Reminder: Two Equations, Two Unknowns"
     One equation with two unknowns has a whole line of solutions. In step 3 of Animation 4.1, water is traded for calcium along the orange line, and the transmission is always 7.2%. A second equation gives a second line, and the solution is the point where the lines cross. For this reason, two materials need two readings, or in general ``K \ge M``, unless a constraint removes the other solutions.
 
-**One number for each reading.** It is often easier to work with the **log-attenuation** ``p_{ik}`` than with the count. Divide the count by the photons sent, ``\lambda_{0k} = \sum_E S_k(E)``, which gives the transmission, and take the negative logarithm:
+**From counts to log-attenuation.** The count falls exponentially when the patient has more material, and this is hard to reverse directly. The logarithm removes the exponential. The **log-attenuation** ``p_{ik}`` grows almost in proportion to the centimeters of material, so a simple formula can turn it back into centimeters (Section 4.2). Divide the count by the photons sent, ``\lambda_{0k} = \sum_E S_k(E)``, which gives the transmission, and take the negative logarithm:
 
 ```math
 p_{ik} = -\ln\!\left(\frac{Y_{ik}}{\lambda_{0k}}\right) \qquad \text{(Eq. 7)}
 ```
 
-For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140 kVp. A larger ``p`` means stronger attenuation.
+For our ray, ``-\ln(0.0719) = 2.63`` at 80 kVp and ``-\ln(0.154) = 1.87`` at 140 kVp. The two values belong to the same ray. They differ only because the two spectra differ. A larger ``p`` means stronger attenuation.
 
 !!! info "Math Reminder: The Logarithm"
     The logarithm undoes the exponential: ``-\ln(e^{-x}) = x``. With a single photon energy, ``p`` would be exactly ``A_{\mathrm{w}}\mu_{\mathrm{w}} + A_{\mathrm{Ca}}\mu_{\mathrm{Ca}}``, a straight-line equation. With many energies the lines bend slightly, because the beam hardens.
@@ -473,45 +498,82 @@ md"""
     Each solved ray is a line integral (Eq. 2). **Filtered backprojection** finds the image that has these totals: it sharpens every column, then smears each value back along its ray and adds up all angles. One angle says little. All angles together give the image.
 
 These images show no beam hardening, because Eq. (3) already includes all energies when each ray is solved. In a real scan, some of it can stay because of scatter (Section 9.4), an error in the assumed spectrum (Section 9.1), or a tissue that the two chosen materials do not describe exactly (Section 4.5).
+
+**Focus paper.** [Roessl and Proksa (2007)](https://doi.org/10.1088/0031-9155/52/15/020) find the amounts ``A_{im}`` along one ray that best explain its photon counts ``Y_{ik}``. They simulate a photon-counting scanner with eight energy bins and separate a contrast agent from calcified plaque in a coronary artery, which look alike in their conventional CT image. We take their solving step, which is Eq. (9) below, and use it first for the simplest case, two readings and two materials. The idea to solve rays before the image is reconstructed comes from [Alvarez and Macovski (1976)](https://doi.org/10.1088/0031-9155/21/5/002), who also described the most likely answer and its noise limit for two readings.
 """
 
 # ╔═╡ e939fa0f-36b1-4c80-bf9d-8b7178b15e43
 md"""
-## 4.2 How a Computer Finds the Crossing (Eqs. 8–9)
+## 4.2 Two Ways to Find the Crossing (Eqs. 8–9)
 
-Animation 4.1 found the crossing by trying many estimates. A scanner measures millions of rays, so it needs a faster way.
+Animation 4.1 found the crossing by trying many estimates. A scanner measures millions of rays, so it needs a faster way. There are two common options. They do the same job, so a scanner needs only one of them:
 
-**Option 1: a formula.** This is a **calibration**. Scan plates of water and calcium with known thickness first, and record the reading of each one. Then fit a formula that turns readings directly into centimeters. The numbers ``c`` are chosen so that the formula agrees with the calibration plates:
+| | Option 1: Calibration Formula (Eq. 8) | Option 2: Physics Model (Eq. 9) |
+| :--- | :--- | :--- |
+| **Idea** | Measure known plates, and fit a formula from the readings to the centimeters | Search for the path lengths that make the measured counts most likely |
+| **Needs** | Scans of known plates | The spectrum and the response of the detector |
+| **Where the energy is** | Hidden in the fitted numbers, which belong to one pair of spectra | Written out as ``S_k(E)`` and ``\mu_m(E)`` for every energy |
+| **Advantage** | Fast, and the spectrum does not have to be known | Includes the noise of each reading |
+| **Risk** | Not tested beyond the plates | An error in the spectrum becomes an error in the answer |
+
+Animation 4.3 shows how a formula is made and compares it with the physics model for one ray.
+
+### Animation 4.3: Where a Calibration Formula Comes From
+
+**How to read the animation.** The upper picture shows the scan of one calcium plate (brown) behind water (blue), and the reading at 80 kVp is written next to the detector. In the plot below, the horizontal position is the reading, and the vertical position is the calcium. Each brown dot is one known plate. The dashed line is the formula, and the solid line in step 4 is the physics model (Eq. 3).
+
+The water is always `10 cm` here, so one reading is enough to find the calcium. With unknown water, the formula uses both readings in the same way.
+"""
+
+# ╔═╡ 5d8679a7-0e9a-48df-81bf-d59677ddd7e1
+md"""
+**What Animation 4.3 shows.** The formula works between the calibration plates (step 3). Beyond them (step 4), the dashed straight line reads `0.75 cm` of calcium as `0.69 cm`, because the true relation, the solid line, bends upward. A formula with more terms can follow the bend, but it has not been tested beyond the plates. The physics model stays exact here because the simulation uses the same spectrum. In a real scanner, an error in the assumed spectrum also affects the physics model.
+
+The dashed line belongs to 80 kVp only. At 140 kVp, the same plates give other readings, so they need another line.
+
+**Option 1: the calibration formula.** Scan plates of water and calcium with known thickness first, and record the readings at both voltages. Then fit a formula that turns the log-attenuation of both readings directly into centimeters. The numbers ``c`` are chosen so that the formula agrees with the calibration plates:
 
 ```math
-\hat{A}_{im} = c_{m,0} + c_{m,1}\,p_{i1} + c_{m,2}\,p_{i2} + c_{m,3}\,p_{i1}^2 + \dots \qquad \text{(Eq. 8)}
+\hat{A}_{im} = c_{m,0} + c_{m,1}\,{\underbrace{p_{i1}}_{\text{80 kVp}}} + c_{m,2}\,{\underbrace{p_{i2}}_{\text{140 kVp}}} + c_{m,3}\,p_{i1}^2 + \dots \qquad \text{(Eq. 8)}
 ```
 
-**Option 2: the physics model (focus paper).** Write ``\mathbf{A}_i`` for the list of all path lengths of ray ``i``, here water and calcium. Try path lengths in Eq. (3), compare the expected counts ``\lambda_{ik}`` with the measured counts ``Y_{ik}``, and keep the path lengths that make the measured counts most likely:
+**Equation (8) depends on the energy, although it contains no ``E``.** The readings ``p_{i1}`` and ``p_{i2}`` come from two different spectra, and the numbers ``c`` belong to this pair of spectra. Another tube voltage or another filter needs a new calibration.
+
+!!! info "Math Reminder: Where the Energy Hides"
+    Suppose that each reading had a single photon energy, ``E_1`` and ``E_2``. Each log-attenuation is then a straight-line equation:
+
+    ```math
+    p_{i1} = A_{i\mathrm{w}}\,\mu_{\mathrm{w}}(E_1) + A_{i\mathrm{Ca}}\,\mu_{\mathrm{Ca}}(E_1), \qquad p_{i2} = A_{i\mathrm{w}}\,\mu_{\mathrm{w}}(E_2) + A_{i\mathrm{Ca}}\,\mu_{\mathrm{Ca}}(E_2)
+    ```
+
+    Solving these two equations for the water gives
+
+    ```math
+    A_{i\mathrm{w}} = \frac{\mu_{\mathrm{Ca}}(E_2)\,p_{i1} - \mu_{\mathrm{Ca}}(E_1)\,p_{i2}}{\mu_{\mathrm{w}}(E_1)\,\mu_{\mathrm{Ca}}(E_2) - \mu_{\mathrm{w}}(E_2)\,\mu_{\mathrm{Ca}}(E_1)}
+    ```
+
+    The numbers in front of ``p_{i1}`` and ``p_{i2}`` are the numbers ``c``. They contain only the attenuation of the two materials at the two energies. If ``E_1`` and ``E_2`` were the same, the denominator would be 0, and there would be no answer. With full spectra, this simple solution is only approximate. The numbers ``c`` are therefore fitted, and the squared terms follow the bend from beam hardening.
+
+**Option 2: the physics model (focus paper).** This option uses Eq. (3) itself, so it needs no fitted formula. Write ``\mathbf{A}_i`` for the list of all path lengths of ray ``i``, here water and calcium. Try path lengths in Eq. (3), compare the expected counts ``\lambda_{ik}`` with the measured counts ``Y_{ik}``, and keep the path lengths that make the measured counts most likely:
 
 ```math
 \hat{\mathbf{A}}_i = \arg\min_{\mathbf{A}_i}\; \sum_{k=1}^{K}\Big[\lambda_{ik}(\mathbf{A}_i) - Y_{ik}\ln \lambda_{ik}(\mathbf{A}_i)\Big] \qquad \text{(Eq. 9)}
 ```
 
+The energy enters through the expected count, which is Eq. (3) for the spectrum of reading ``k``:
+
+```math
+\lambda_{ik}(\mathbf{A}_i) = \sum_{E} \underbrace{S_k(E)}_{\text{spectrum of reading } k} \exp\!\Big[-\sum_{m=1}^{M} A_{im} \underbrace{\mu_m(E)}_{\text{attenuation at } E}\Big]
+```
+
 !!! info "Math Reminder: Finding a Minimum"
-    ``\arg\min`` means "the input that gives the smallest value". The negative logarithm of the Poisson probability in Section 3.3 is ``\lambda - Y \ln \lambda`` plus a number that does not depend on the path lengths. The readings are independent, so their probabilities multiply and the logarithms add up. The smallest sum therefore makes the measured counts most likely. The slope of one bracket with respect to ``\lambda`` is ``1 - Y/\lambda``. If photons were counted, it is negative below ``Y``, zero at ``\lambda = Y``, and positive above ``Y``. The minimum is therefore where the expected counts equal the measured counts, which is the crossing in Animation 4.1. The computer finds it in a few iterations. We use Newton's method, and Roessl and Proksa use a different search (Nelder-Mead) for the same minimum.
+    ``\arg\min`` means "the input that gives the smallest value". The negative logarithm of the Poisson probability in Section 3.3 is ``\lambda - Y \ln \lambda`` plus a number that does not depend on the path lengths. In Eq. (4), the readings are independent, so their probabilities multiply and the logarithms add up. The smallest sum therefore makes the measured counts most likely. The slope of one bracket with respect to ``\lambda`` is ``1 - Y/\lambda``. If photons were counted, it is negative below ``Y``, zero at ``\lambda = Y``, and positive above ``Y``. The minimum is therefore where the expected counts equal the measured counts, which is the crossing in Animation 4.1. The computer finds it in a few iterations. We use Newton's method, and Roessl and Proksa use a different search (Nelder-Mead) for the same minimum.
+
+In a real photon-counting detector, charge sharing and pulse pileup connect the readings of a ray, so Eq. (9) is an approximation there.
 
 With more readings than materials, the lines no longer cross in a single point. Equation (9) then finds the path lengths that make the counts most likely, and bins with more photons have more influence. If a reading counts no photon at all, the slope of its bracket is 1 for every ``\lambda``, so it pushes the expected count toward zero. If too few other readings of the ray contain photons, the path lengths then grow without limit unless they are restricted.
 
-**Every detector cell needs its own measurement.** A shaped filter in the beam makes the spectrum different for rays through the center and through the edge of the patient, and neighboring cells do not respond in exactly the same way. A small error of one cell repeats at every angle of the scanner and becomes a **ring** in the image. The separation of the materials amplifies this error, as it amplifies noise (Section 4.3).
-
-### Animation 4.3: Where a Calibration Formula Comes From
-
-**How to read the animation.** The upper picture shows the scan of one calcium plate (brown) behind water (blue), and the reading is written next to the detector. In the plot below, the horizontal position is the reading, and the vertical position is the calcium. Each brown dot is one known plate. The dashed line is the formula, and the solid line in step 4 is the physics model (Eq. 3).
-
-The water is always `10 cm` here, so one reading is enough to find the calcium. With unknown water, Eq. (8) uses both readings in the same way.
-"""
-
-# ╔═╡ 5d8679a7-0e9a-48df-81bf-d59677ddd7e1
-md"""
-The formula works between the calibration plates (step 3). Beyond them (step 4), the dashed straight line reads `0.75 cm` of calcium as `0.69 cm`, because the true relation, the solid line, bends upward. A formula with more terms can follow the bend, but it has not been tested beyond the plates. The physics model stays exact here because the simulation uses the same spectrum. In a real scanner, an error in the assumed spectrum also affects the physics model.
-
-
+**Every detector cell needs its own measurement.** A shaped filter in the beam makes the spectrum different for rays through the center and through the edge of the patient, and neighboring cells do not respond in exactly the same way. A small error of one cell repeats at every angle of the scanner and becomes a **ring** in the image. The separation of the materials amplifies this error, as it amplifies noise (Section 4.3). Photon-counting studies therefore measure plates or step wedges with every cell and adjust its model ([Schmidt et al., 2017](https://doi.org/10.1109/tmi.2017.2696338), [Mechlem et al., 2018](https://doi.org/10.1109/tmi.2017.2726687)).
 
 ## 4.3 How Sure Is the Answer? (Eq. 10)
 
@@ -524,26 +586,26 @@ Counts are random (Eq. 4). If the same patient is scanned again, the detector co
 
 # ╔═╡ a722b34a-434d-4764-b4a9-8e643bfd2e1e
 md"""
-In step 2, the green dots form a cloud that is tilted from the upper left to the lower right. If a scan finds too much water, it finds too little calcium, because the total attenuation still has to fit the counts. The size and tilt of this cloud follow from Eq. (3):
+**What Animation 4.4 shows.** In step 2, the green dots form a cloud that is tilted from the upper left to the lower right. If a scan finds too much water, it finds too little calcium, because the total attenuation still has to fit the counts.
+
+The similar spectra in the right plot of step 3 come from one tube and a detector with two layers. The front layer absorbs more of the low energies, and the back layer receives the rest. For our ray, the standard deviation with the similar spectra is `0.83 mm` of water and `0.13 mm` of calcium. The tin filter in the 140 kVp beam attenuates mostly the low energies and pulls the two spectra further apart. With these different spectra, it is `0.28 mm` and `0.05 mm`, about three times smaller. Without a patient, both systems count the same number of photons in this comparison. This is not the same patient dose.
+
+**Can we predict the cloud without repeating the scan?** Yes. Equation (10) calculates its size and tilt from Eqs. (3) and (4). Two scanners can therefore be compared before anyone is scanned, and the standard deviations above come from this equation:
 
 ```math
 \operatorname{Cov}(\hat{\mathbf{A}}_i) \approx \left(\mathbf{J}^\top \operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}\, \mathbf{J}\right)^{-1}, \qquad J_{km} = \frac{\partial \lambda_{ik}}{\partial A_{im}} \qquad \text{(Eq. 10)}
 ```
 
 !!! info "Math Reminder: Reading Eq. (10)"
-    ``J_{km}`` is a slope: the change of the expected count of reading ``k`` per centimeter of material ``m``, for a very small change of the path length. The symbol ``\partial`` means that the other path lengths stay fixed. The covariance ``\operatorname{Cov}`` is a small table. Its diagonal holds the **variance** of each path length, which is the squared standard deviation, and the other entries show how the errors change together. ``\mathbf{J}^\top`` is the table ``\mathbf{J}`` with rows and columns exchanged, and ``\boldsymbol{\lambda}_i`` is the list of the expected counts ``\lambda_{i1}, \lambda_{i2}, \ldots`` of ray ``i``. The case of one reading and one material shows the idea: a count error ``\delta Y`` changes the solved path length by ``\delta Y / J``. For a Poisson count, the variance is ``\lambda``, so the variance of the path length is ``\lambda / J^2``. The square root of each diagonal entry of Eq. (10) is the standard deviation of one path length. Equation (10) is the same relation for several readings and materials. The table ``\operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}`` holds ``1/\lambda_{ik}`` on its diagonal and zeros elsewhere, and the outer inverse takes the place of the division by ``J^2``. If the ratio of the calcium slope to the water slope is nearly the same in both readings, the two lines of Animation 4.4 are nearly parallel, the inverse becomes large and so does the noise. A method that solves each ray alone and is **unbiased**, which means right on average, cannot have less noise than Eq. (10), which is called the **Cramér-Rao lower bound**.
+    ``J_{km}`` is a slope: the change of the expected count of reading ``k`` per centimeter of material ``m``, for a very small change of the path length. The symbol ``\partial`` means that the other path lengths stay fixed. The slope of Eq. (3) is ``J_{km} = -\sum_E S_k(E)\,\mu_m(E)\,\exp\!\big[-\sum_n A_{in}\,\mu_n(E)\big]``, so it depends on the spectrum of the reading and on the attenuation at every energy. This is how the choice of the spectra changes the noise. The covariance ``\operatorname{Cov}`` is a small table. Its diagonal holds the **variance** of each path length, which is the squared standard deviation, and the other entries show how the errors change together. ``\mathbf{J}^\top`` is the table ``\mathbf{J}`` with rows and columns exchanged, and ``\boldsymbol{\lambda}_i`` is the list of the expected counts ``\lambda_{i1}, \lambda_{i2}, \ldots`` of ray ``i``. The case of one reading and one material shows the idea: a count error ``\delta Y`` changes the solved path length by ``\delta Y / J``. For a Poisson count, the variance is ``\lambda``, so the variance of the path length is ``\lambda / J^2``. The square root of each diagonal entry of Eq. (10) is the standard deviation of one path length. Equation (10) is the same relation for several readings and materials. The table ``\operatorname{diag}(\boldsymbol{\lambda}_i)^{-1}`` holds ``1/\lambda_{ik}`` on its diagonal and zeros elsewhere, and the outer inverse takes the place of the division by ``J^2``. If the ratio of the calcium slope to the water slope is nearly the same in both readings, the two lines of Animation 4.4 are nearly parallel, the inverse becomes large and so does the noise. A method that solves each ray alone and is **unbiased**, which means right on average, cannot have less noise than Eq. (10), which is called the **Cramér-Rao lower bound**.
 
-The similar spectra in the right plot of step 3 come from one tube and a detector with two layers. The front layer absorbs more of the low energies, and the back layer receives the rest. For our ray, the standard deviation with the similar spectra is `0.83 mm` of water and `0.13 mm` of calcium. The tin filter in the 140 kVp beam attenuates mostly the low energies and pulls the two spectra further apart. With these different spectra, it is `0.28 mm` and `0.05 mm`, about three times smaller. Without a patient, both systems count the same number of photons in this comparison. This is not the same patient dose.
-
-**Formula or physics model?** The two options of Section 4.2 also differ in noise when there are more readings than materials. We tested this with a photon-counting detector that sorts the photons into four energy bins (split at 50, 65, and 85 keV). The calcium noise of the linear formula was `3.4` times the lowest value of Eq. (10), and that of a polynomial (Eq. 8 with powers up to 3) was `3.1` times. Both formulas were fitted without regard to the noise, so bins with few photons received too much weight. The physics model (Eq. 9) gives each bin the right weight and reached the lowest value. This comparison used 20,000 simulated scans of a thicker ray with 25 cm of water and 0.4 cm of calcium. [Alvarez (2011)](https://doi.org/10.1118/1.3570658) reported a faster method whose noise is also close to the lowest value.
+**Formula or physics model?** The two options of Section 4.2 also differ in noise when there are more readings than materials. We tested this with an ideal photon-counting detector that sorts the photons into four energy bins (split at 50, 65, and 85 keV). The calcium noise of the linear formula was `3.4` times the lowest value of Eq. (10), and that of a polynomial (Eq. 8 with powers up to 3) was `3.1` times. Both formulas were fitted without regard to the noise, so bins with few photons received too much weight. The physics model (Eq. 9) gives each bin the right weight and reached the lowest value. This comparison used 20,000 simulated scans of a thicker ray with 25 cm of water and 0.4 cm of calcium. [Alvarez (2011)](https://doi.org/10.1118/1.3570658) reported a faster method whose noise is also close to the lowest value.
 
 ## 4.4 A Third Material Needs More Energy Bins
 
 After the contrast injection of Animation 3.4, the ray through the middle of the simplified patient crosses three materials: water, calcium, and iodine. Two readings are then not enough without a constraint. Solved with Eq. (6) for water and calcium only, the ray appears to hold `0.48 cm` of calcium in place of `0.15 cm`, because the iodine is misread as calcium.
 
-Water and calcium have attenuation curves that fall smoothly with energy. Iodine is different: its attenuation jumps up at `33.2 keV`, the **K-edge**. A photon-counting detector sorts photons by energy and can place bins on both sides of the jump. Our four bins are 20 to 33.2, 33.2 to 50, 50 to 70, and 70 to 140 keV. Equation (9) stays the same, now with ``M = 3`` materials and ``K = 4`` bins.
-
-**How the focus paper differs.** Roessl and Proksa use eight bins, and their three parts are the photoelectric effect, the Compton effect, and gadolinium. They choose gadolinium because its jump is at `50.2 keV`, where more photons are left behind a patient. We keep the iodine of the simplified patient, which is the more common contrast agent in CT but the harder case for this method.
+Water and calcium have attenuation curves that fall smoothly with energy. Iodine is different: its attenuation jumps up at `33.2 keV`, the **K-edge**. A photon-counting detector sorts photons by their estimated energy and can place bins on both sides of the jump. The detector in this example is ideal, so every photon is counted once and in the right bin. Our four bins are 20 to 33.2, 33.2 to 50, 50 to 70, and 70 to 140 keV. Equation (9) stays the same, now with ``M = 3`` materials and ``K = 4`` bins.
 
 ### Animation 4.5: How Four Bins Recognize Iodine
 
@@ -552,7 +614,9 @@ Water and calcium have attenuation curves that fall smoothly with energy. Iodine
 
 # ╔═╡ e7cf2087-f981-415b-a6a5-5841f738f906
 md"""
-In the right plot, the purple part is largest in bin 2, just above the jump. More calcium or more water would add the most to bin 1, so the pattern across the four bins tells the materials apart. Equation (10) gives the standard deviation of the contrast path length, `0.07 cm`. Divided by the `3 cm` width of the rod and multiplied by the `40 mg/mL` of contrast, this is `0.9 mg/mL` for the `12 mg/mL` iodine rod.
+**What Animation 4.5 shows.** In the right plot, the purple part is largest in bin 2, just above the jump. More calcium or more water would add the most to bin 1, so the pattern across the four bins tells the materials apart. Equation (10) gives the standard deviation of the contrast path length, `0.07 cm`. Divided by the `3 cm` width of the rod and multiplied by the `40 mg/mL` of contrast, this is `0.9 mg/mL` for the `12 mg/mL` iodine rod.
+
+**How the focus paper differs.** Roessl and Proksa use eight bins, and their three parts are the photoelectric effect, the Compton effect, and gadolinium. They choose gadolinium because its jump is at `50.2 keV`, where more photons are left behind a patient. We keep the iodine of the simplified patient, which is the more common contrast agent in CT but the harder case for this method.
 
 !!! info "Why Patient Size Matters"
     A larger patient attenuates almost all photons near `33.2 keV`, so the bins around the jump become nearly empty. With `30 cm` of water in place of `10 cm`, the standard deviation grows from `0.9` to about `23 mg/mL`, which is larger than the `12 mg/mL` in the rod. This is the random error of one ray. A higher dose reduces it. An average over many rays also reduces it, but behind `30 cm` of water most rays have no photon at all in the lowest bin, and a ray that is solved alone then also has a **bias**, an error of the average (Section 6.6). Other options are a contrast agent with a jump at a higher energy, such as the gadolinium of Roessl and Proksa, or the constraint of Section 5: the volume fractions in every voxel add up to 1.
@@ -562,15 +626,13 @@ In the right plot, the purple part is largest in bin 2, just above the jump. Mor
 md"""
 ## 4.5 How Many Materials Can Energy Separate?
 
-Four bins are four readings. Can they find four materials? The number of readings alone is not enough: a third material is found only if water and calcium cannot copy it. A simple test is a **swap**. Patient A has a third material in the ray. In patient B, this material is taken out, and a little water and calcium is changed to make up for it. If the detector then counts the same photons in every bin, it cannot know which patient it sees. "Same" in Animation 4.6 means that the two counts differ by less than their noise.
+Four bins are four readings. Can they find four materials? The number of readings alone is not enough. A third material can be found only if no other amounts of water and calcium look the same to the detector.
 
-Two bins are enough to set the water and the calcium of patient B. The other two bins are the test. In both patients, 3 million photons leave the tube.
-
-The third material is first lipid and then contrast. The lipid is `1.50 cm`, as in a rod of 3 cm that is half lipid, and it takes the place of water, so `8.50 cm` of the `10 cm` of water are left. The contrast is `0.90 cm`, as in the iodine rod: 30% of 3 cm. In this case, `9.10 cm` of water are left.
+The test is a **swap**. Patient A has a third material in the ray. Patient B does not have this material, but has slightly different amounts of water and calcium in its place. If the detector counts the same photons in every bin, it cannot tell the two patients apart.
 
 ### Animation 4.6: Can Water and Calcium Replace a Third Material?
 
-**How to read the animation.** The upper beam goes through patient A and the lower beam through patient B. The third material of patient A is yellow or purple. Below the beams, each pair of bars compares the photons in one energy bin: the dark bar is patient A, and the white bar is patient B. Steps 1 and 2 swap the lipid (yellow), and steps 3 and 4 swap the contrast (purple).
+**How to read the animation.** The upper beam goes through patient A and the lower beam through patient B. The third material of patient A is yellow or purple. Below the beams, each pair of bars compares the photons in one energy bin: the dark bar is patient A, and the white bar is patient B. Two bars count as the same if they differ by less than their noise. Steps 1 and 2 swap the lipid (yellow), and steps 3 and 4 swap the contrast (purple).
 """
 
 # ╔═╡ 27e27478-2e16-4842-a2a0-9438f992d941
@@ -586,6 +648,8 @@ The two lines of Animation 4.1 can be combined directly if both beams crossed **
 
 # ╔═╡ 55716d23-6bf4-4c04-a812-beee099a40f9
 md"""
+The table lists the common scanner types ([McCollough et al., 2020](https://doi.org/10.1002/mp.14157)):
+
 | Scanner | Same Line? | Solve Each Ray? |
 | :--- | :---: | :--- |
 | **Dual-layer** | Yes | Yes |
@@ -595,7 +659,7 @@ md"""
 | **Split filter** (two halves of one beam with different filters) | No | Not directly. Common choices are solving the images (Section 5) or one step (Section 6) |
 | **Single-energy** | Only one reading | Only with constraints (Section 8) |
 
-The example in this section uses the 80 and 140 kVp spectra as if both followed the same line. A real dual-source scanner does not provide such data. Its second tube reaches the angle of the first tube about a quarter of a rotation later, and in most scans the table has moved by then. The simulation also has no scatter and an ideal detector, so real errors are larger. Section 9.4 adds both.
+The example in this section uses the 80 and 140 kVp spectra as if both followed the same line. A real dual-source scanner does not provide such data. Its second tube reaches the angle of the first tube about a quarter of a rotation later, and in a helical scan the table has moved by then ([Yu et al., 2011](https://doi.org/10.1118/1.3658568)). The simulation also has no scatter and an ideal detector, so real errors are larger. Section 9.4 adds both.
 
 ### The Papers of This Section
 
@@ -1713,71 +1777,50 @@ LITERATURE = let
     )
 end;
 
-# ╔═╡ 1131e71c-91be-4736-ad12-e301ce68cbf0
-# The evidence map: for every family of methods, the number of papers with each input and each kind of test.
-EVIDENCE_MAP = let
-    methods = filter(x -> x.kind == "method", LITERATURE.papers)
-    families = (
-        "Projection Domain",
-        "Image Domain",
-        "One Step",
-        "Learning-Based",
-        "Several or Not Stated",
-    )
-    summary(name, rows) = (
-        name = name,
-        papers = length(rows),
-        recent = count(x -> x.year >= 2021, rows),
-        single = count(x -> "single energy" in x.input, rows),
-        dual = count(x -> "dual energy" in x.input, rows),
-        more = count(x -> "three or more energies" in x.input, rows),
-        simulation = count(x -> "simulation" in x.tested_on, rows),
-        phantom = count(x -> "phantom" in x.tested_on, rows),
-        specimen = count(x -> "animal or specimen" in x.tested_on, rows),
-        patients = count(x -> "patients" in x.tested_on, rows),
-    )
-    [
-        [summary(f, filter(x -> x.family == f, methods)) for f in families]
-        summary("All Methods", methods)
-    ]
-end
-
 # ╔═╡ 22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
 let
+    papers = LITERATURE.papers
+    kind(k) = count(x -> x.kind == k, papers)
+
+    md"""
+    # 2. Scoping Review of the Literature
+
+    Many methods can separate the materials in a computed tomography (CT) scan. Sections 4 to 8 explain one or two methods of each family in detail. This section first shows the whole field and answers three questions:
+
+    1. **Which methods** exist, and how has each family grown?
+    2. **Which data and materials** do these methods use?
+    3. **How were they tested:** in a simulation, a phantom, an animal or specimen, or patients?
+
+    To answer them, six databases were searched for papers from $(LITERATURE.search["year_start"]) or later that separate the materials in a CT scan. Two artificial intelligence (AI) models read the title and abstract of $(LITERATURE.n_read) records, and $(length(papers)) papers were included. Of these papers, $(kind("method")) describe **methods**, $(kind("evaluation")) are **evaluations** of a scanner or a known method, $(kind("use")) **use** the decomposition for a medical question, and $(kind("review")) are **reviews**.
+
+    This type of overview is called a **scoping review**. It searches and sorts the literature with fixed rules, as a systematic review does. It describes which evidence exists and does not combine results into one number. Section 2.1 shows the results. Section 2.2 describes the search, the sorting, and the tests of the sorting, and Section 2.3 gives the limits.
+
+    ## 2.1 What the Papers Show
+
+    ### Animation 2.1: Five Decades of Material Decomposition
+
+    How fast has the field grown, how do the methods separate the materials, and on what were they tested?
+
+    **How to read the animation.** The plot on the left has one bar per year. The light bar is the number of all papers, and the dark bar is the number of papers on methods. The bars on the right count the papers on methods up to the year in the title: the upper group sorts them by family, and the lower group sorts them by the type of test. The year 2026 ends with the search date.
+    """
+end
+
+# ╔═╡ 37cf59e8-3843-4df8-878f-6f1ab9e28239
+let
     c, sorting, search = LITERATURE.search["counts"], LITERATURE.sorting, LITERATURE.search
-    papers, all = LITERATURE.papers, EVIDENCE_MAP[end]
+    papers = LITERATURE.papers
     lists, agree, recall = sorting["reference_lists"],
         sorting["agreement"],
         sorting["recall"]
     human, families = sorting["human_studies"], sorting["human_families"]
     pct(a, b) = round(Int, 100 * a / b)
-    kind(k) = count(x -> x.kind == k, papers)
     excluded(k) = sorting["search"][k] + lists[k]
-    material(m) = count(x -> x.kind == "method" && m in x.materials, papers)
     terms(k) = join(search["terms"][k], ", ")
-    family = Dict(f.name => f for f in EVIDENCE_MAP)
-    row(
-        f,
-    ) = "| $(f.name) | $(f.papers) | $(f.recent) | $(f.simulation) | $(f.phantom) | $(f.specimen) | $(f.patients) |"
-    map_table = Markdown.parse(join(
-        [
-            "| Family | Papers | Since 2021 | Simulation | Phantom | Animal or Specimen | Patients |"
-            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |"
-            row.(EVIDENCE_MAP)
-        ],
-        "\n",
-    ))
 
     md"""
-    # 2. Systematic Map of the Literature
+    ## 2.2 How the Papers Were Found and Sorted
 
-    This section answers three questions about the published methods, before Sections 4 to 8 explain one or two methods of each family in detail:
-
-    1. **Which methods** separate the materials in a computed tomography (CT) scan, and how has each family grown?
-    2. **Which data and materials** do these methods use?
-    3. **How were they tested:** in a simulation, a phantom, an animal or specimen, or patients?
-
-    The answer is a **systematic map** (also called a scoping review). A systematic map searches and sorts the literature with fixed rules, as any systematic review does. It describes which evidence exists and does not combine results into one number. The report follows PRISMA-ScR, the reporting guideline for this type of review, and PRISMA-S, the guideline for literature searches.
+    The results above depend on which papers were found and how they were sorted. The report follows PRISMA-ScR, the reporting guideline for this type of review, and PRISMA-S, the guideline for literature searches.
 
     ### Search
 
@@ -1813,7 +1856,7 @@ let
 
     ### Reading and Sorting
 
-    The records were sorted with artificial intelligence (AI), so that the same [written rules](https://github.com/MolloiLab/review-material-decomposition/blob/main/results/literature_rules.md) were applied to every record. The joint statement of Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence ([doi:10.11124/JBIES-25-00480](https://doi.org/10.11124/JBIES-25-00480)) accepts AI if the authors remain responsible, justify and test the use, provide human oversight, and publish the inputs and outputs where possible. In this review, the authors wrote the rules and are responsible for the labels, AI models did the sorting, and the labels were tested against published decisions of human experts.
+    The records were sorted with AI, so that the same [written rules](https://github.com/MolloiLab/review-material-decomposition/blob/main/results/literature_rules.md) were applied to every record. The joint statement of Cochrane, the Campbell Collaboration, JBI, and the Collaboration for Environmental Evidence ([doi:10.11124/JBIES-25-00480](https://doi.org/10.11124/JBIES-25-00480)) accepts AI if the authors remain responsible, justify and test the use, provide human oversight, and publish the inputs and outputs where possible. In this review, the authors wrote the rules and are responsible for the labels, AI models did the sorting, and the labels were tested against published decisions of human experts.
 
     **Two independent readers.** Two AI models (Claude Sonnet 5.6 and Claude Haiku 5.5, Anthropic) read the title and abstract of every record. They agreed on inclusion for $(round(Int, 100 * agree["included"]["agree"]))% of the records (Cohen's kappa $(round(agree["included"]["kappa"]; digits = 2)), where 1 is perfect agreement and 0 is agreement by chance) and on the domain of the method for $(round(Int, 100 * agree["domain"]["agree"]))% (kappa $(round(agree["domain"]["kappa"]; digits = 2))). A third model (Claude Opus 5.6) decided the $(pct(sorting["changed_or_decided"], LITERATURE.n_read))% of the records with a difference in any detail. It also sorted $(sorting["check"]["records"]) randomly chosen records on which the two readers agreed, without seeing their labels, and made the same decision on inclusion for $(sorting["check"]["same_inclusion"]) of them. For $(sorting["from_full_text"]) papers with a missing, wrong, or unclear abstract in the databases, the labels follow from the full text.
 
@@ -1827,29 +1870,74 @@ let
 
     The studies come from $(human["reviews"]) published systematic reviews, and the readers did not know the source. For comparison, single human readers made a wrong decision for 10.8% of the abstracts in 25 systematic reviews ([doi:10.1371/journal.pone.0227742](https://doi.org/10.1371/journal.pone.0227742)).
 
-    ### What the Map Shows
+    **Influence of the reader.** The main percentages of the results above change by at most $(round(sorting["largest_change"]; digits = 1)) percentage points if the labels of only one reader are used.
 
-    The $(length(papers)) included papers are $(kind("method")) papers on **methods**, $(kind("evaluation")) **evaluations** of a scanner or a known method, $(kind("use")) papers that **use** the decomposition for a medical question, and $(kind("review")) **reviews**. The table sorts the papers on methods. A method that was tested in two ways counts twice.
+    ## 2.3 Limits of the Scoping Review
 
-    $(map_table)
-
-    **Methods.** $(pct(family["Learning-Based"].recent, all.recent))% of the methods published since 2021 are learning-based. In all years together, they are $(pct(family["Learning-Based"].papers, all.papers))%.
-
-    **Data and materials.** Two energies are the most common input, with $(all.dual) papers. Three or more energies follow with $(all.more) papers, and a single energy with $(all.single). The other papers do not state the number of energies in the abstract. The materials named most often are calcium or bone in $(material("calcium or bone")) papers, water or soft tissue in $(material("water or soft tissue")), and iodine in $(material("iodine")). Fat in $(material("fat")) papers and gadolinium in $(material("gadolinium")) follow.
-
-    **Tests.** $(pct(all.simulation, all.papers))% of the methods were tested in a simulation and $(pct(all.phantom, all.papers))% in a phantom, but only $(pct(all.patients, all.papers))% in patients. The share is $(pct(family["Image Domain"].patients, family["Image Domain"].papers))% for the image domain and $(pct(family["Projection Domain"].patients + family["One Step"].patients, family["Projection Domain"].papers + family["One Step"].papers))% for the projection domain and one step together. One likely reason is that the raw data of clinical scanners are rarely available to researchers. The main percentages change by at most $(round(sorting["largest_change"]; digits = 1)) percentage points if the labels of only one reader are used.
-
-    ### Limits of the Map
-
-    The labels describe what the title and abstract state, so a test that is only described in the full text is missing. To measure how much the search misses, we compared it with the reference lists of the key papers. Of $(recall["methods"]["relevant"]) papers on methods in these lists, the terms alone found $(recall["methods"]["found"]), or $(pct(recall["methods"]["found"], recall["methods"]["relevant"]))%. The others were added from the lists, but papers that neither the terms nor these lists contain are still missing. The search is not complete for clinical studies that only use the maps, because their abstracts often name the product, such as a virtual non-contrast image, and not the decomposition. Only $(human["wanted_in_map"]) of the $(human["wanted"]) clinical studies in the first test are in the map. The conclusions therefore concern only the methods. The map counts papers and does not judge their quality.
+    The labels describe what the title and abstract state, so a test that is only described in the full text is missing. To measure how much the search misses, we compared it with the reference lists of the key papers. Of $(recall["methods"]["relevant"]) papers on methods in these lists, the terms alone found $(recall["methods"]["found"]), or $(pct(recall["methods"]["found"], recall["methods"]["relevant"]))%. The others were added from the lists, but papers that neither the terms nor these lists contain are still missing. The search is not complete for clinical studies that only use the maps, because their abstracts often name the product, such as a virtual non-contrast image, and not the decomposition. Only $(human["wanted_in_map"]) of the $(human["wanted"]) clinical studies in the first test are among the included papers. The conclusions therefore concern only the methods. The scoping review counts papers and does not judge their quality.
 
     Every record with its labels is in `results/literature_corpus.csv`, the labels of each reader are in `results/literature_labels.csv`, and the exact queries are in `results/literature_search_meta.json`.
+    """
+end
 
-    ### Animation 2.1: Five Decades of Material Decomposition
+# ╔═╡ 1131e71c-91be-4736-ad12-e301ce68cbf0
+# The table of Section 2: for every family of methods, the number of papers with each input and each kind of test.
+FAMILY_COUNTS = let
+    methods = filter(x -> x.kind == "method", LITERATURE.papers)
+    families = (
+        "Projection Domain",
+        "Image Domain",
+        "One Step",
+        "Learning-Based",
+        "Several or Not Stated",
+    )
+    summary(name, rows) = (
+        name = name,
+        papers = length(rows),
+        recent = count(x -> x.year >= 2021, rows),
+        single = count(x -> "single energy" in x.input, rows),
+        dual = count(x -> "dual energy" in x.input, rows),
+        more = count(x -> "three or more energies" in x.input, rows),
+        simulation = count(x -> "simulation" in x.tested_on, rows),
+        phantom = count(x -> "phantom" in x.tested_on, rows),
+        specimen = count(x -> "animal or specimen" in x.tested_on, rows),
+        patients = count(x -> "patients" in x.tested_on, rows),
+    )
+    [
+        [summary(f, filter(x -> x.family == f, methods)) for f in families]
+        summary("All Methods", methods)
+    ]
+end
 
-    How fast has the field grown, how do the methods separate the materials, and on what were they tested?
+# ╔═╡ cae1797c-c1f7-46b9-a437-f63b1d544360
+let
+    papers, all = LITERATURE.papers, FAMILY_COUNTS[end]
+    pct(a, b) = round(Int, 100 * a / b)
+    material(m) = count(x -> x.kind == "method" && m in x.materials, papers)
+    family = Dict(f.name => f for f in FAMILY_COUNTS)
+    image, learned = family["Image Domain"], family["Learning-Based"]
+    raw = (family["Projection Domain"], family["One Step"])
+    columns = (:name, :papers, :recent, :simulation, :phantom, :specimen, :patients)
+    row(f) = "| " * join((getfield(f, k) for k in columns), " | ") * " |"
+    count_table = Markdown.parse(join(
+        [
+            "| Family | Papers | Since 2021 | Simulation | Phantom | Animal or Specimen | Patients |"
+            "| :--- | ---: | ---: | ---: | ---: | ---: | ---: |"
+            row.(FAMILY_COUNTS)
+        ],
+        "\n",
+    ))
 
-    **How to read the animation.** The plot on the left has one bar per year. The light bar is the number of all papers, and the dark bar is the number of papers on methods. The bars on the right count the papers on methods up to the year in the title: the upper group sorts them by family, and the lower group sorts them by the type of test. The year 2026 ends with the search date.
+    md"""
+    The table gives the numbers behind the bars on the right side of Animation 2.1. Each row is one family. A method counts as learning-based if the decomposition is trained, and otherwise belongs to the domain in which the materials are separated. A method that was tested in two ways counts in two columns.
+
+    $(count_table)
+
+    **Which methods?** Most papers are recent, as the plot on the left side of the animation shows. Only $(count(x -> x.year < 2006, papers)) of the $(length(papers)) papers were published before 2006, and $(pct(count(x -> x.year >= 2016, papers), length(papers)))% were published in 2016 or later. Learning-based methods have grown the fastest. They are $(pct(learned.papers, all.papers))% of all methods and $(pct(learned.recent, all.recent))% of the methods published since 2021.
+
+    **Which data and materials?** Two energies are the most common input, with $(all.dual) papers. Three or more energies follow with $(all.more) papers, and a single energy with $(all.single). The other papers do not state the number of energies in the abstract. The materials named most often are calcium or bone in $(material("calcium or bone")) papers, water or soft tissue in $(material("water or soft tissue")), and iodine in $(material("iodine")). Fat in $(material("fat")) papers and gadolinium in $(material("gadolinium")) follow.
+
+    **How were they tested?** Most methods were tested where the true materials are known. $(pct(all.simulation, all.papers))% of the methods were tested in a simulation and $(pct(all.phantom, all.papers))% in a phantom, but only $(pct(all.patients, all.papers))% in patients. The share is $(pct(image.patients, image.papers))% for the image domain and $(pct(sum(f.patients for f in raw), sum(f.papers for f in raw)))% for the projection domain and one step together. One likely reason is that the raw data of clinical scanners are rarely available to researchers.
     """
 end
 
@@ -3325,7 +3413,7 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             (
                 "Dual-source CT. Beam A crosses the rod. Beam B misses it.",
                 "Fast voltage switching. The step between the lines is drawn larger than it is.",
-                "Dual-layer CT at 120 kVp: one beam, two readings. Photon-counting CT works in the same way.",
+                "Dual-layer CT at 120 kVp: one beam, two readings. Photon-counting CT also uses one beam.",
             )[kind],
             kind,
             3,
@@ -11315,9 +11403,11 @@ let
         """
     **What the bars show.** In step 2, the dark and the white bar have the same height in all four bins, so the detector cannot tell that patient A has lipid. In step 4, the bars of bins 1 and 2 differ by more than the noise, so the detector can tell that patient A has contrast.
 
-    **Why?** Without a K-edge, the attenuation of every material is nearly a sum of the same two curves, one for the photoelectric effect and one for Compton scatter. The attenuation of lipid therefore changes with energy almost exactly like that of water with slightly less calcium, so the swap goes unnoticed. In numbers, solving one ray for lipid gives a standard deviation of `$(@sprintf("%.0f", t.with_fat[3])) cm`, although the ray contains only `1.5 cm` of lipid. For contrast, the error is `$(@sprintf("%.2f", t.with_contrast[3])) cm` for `0.90 cm`.
+    **How the swap was made.** In both patients, 3 million photons leave the tube. The lipid is `1.50 cm`, as in a rod of 3 cm that is half lipid. It takes the place of water, so `8.50 cm` of the `10 cm` of water are left. The contrast is `0.90 cm`, as in the iodine rod: 30% of 3 cm. In this case, `9.10 cm` of water are left. The water and calcium of patient B were chosen so that two of the four bins count the same photons. The other two bins are the test.
 
-    **The rule.** Without a jump in the attenuation, energy separates **two** materials. Each K-edge inside the detected spectrum adds one more. More bins lower the noise, but they do not add a third material: the error of the lipid is still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measures every photon energy exactly. Lipid therefore needs the constraint of Section 5.
+    **Why?** Without a K-edge, the attenuation of every material is nearly a sum of the same two curves, one for the photoelectric effect and one for Compton scatter ([Alvarez and Macovski, 1976](https://doi.org/10.1088/0031-9155/21/5/002)). The attenuation of lipid therefore changes with energy almost exactly like that of water with slightly less calcium, so the swap goes unnoticed. In numbers, solving one ray for lipid gives a standard deviation of `$(@sprintf("%.0f", t.with_fat[3])) cm`, although the ray contains only `1.5 cm` of lipid. For contrast, the error is `$(@sprintf("%.2f", t.with_contrast[3])) cm` for `0.90 cm`.
+
+    **The rule.** Without a jump in the attenuation, energy generally separates **two** materials. Each K-edge inside the detected spectrum adds one more, if there are enough readings. [Taguchi and Iwanczyk (2013)](https://doi.org/10.1118/1.4820371) gave a related rule: the number of physical effects plus the number of heavy elements in the patient. More bins lower the noise, but they do not add a third material: the error of the lipid is still `$(@sprintf("%.0f", t.perfect[3])) cm` if the detector measures every photon energy exactly. Lipid therefore needs the constraint of Section 5.
 
     **Which two?** Two basis materials describe all other materials only approximately. This test uses the 80 and 140 kVp readings again, without noise. A ray through each `3 cm` rod and a ray of the same length through water are solved for one pair. The two path lengths of each ray are multiplied by the attenuation of their materials and added. The difference between the two rays is divided by `3 cm` and by the attenuation of water. Multiplied by 1000, this is the CT number of the rod. The table shows it at 70 and at 140 keV. The fatty rod is the one of Section 5.3: 50% lipid, 46% water, and 4% contrast.
 
@@ -11328,7 +11418,7 @@ let
     $(row("Photoelectric and Compton effects", t.basis.effects))
     $(row("True", t.true_hu))
 
-    A pair is exact for its own materials and slightly wrong for the others. The choice of the basis set therefore decides which tissue is accurate, as in Section 3.1. Section 5.4 uses water and iodine, which explains why the calcium is too low there. The rows for water and calcium and for the two effects are nearly equal, because neither material has a jump in this range.
+    A pair is exact for its own materials and slightly wrong for the others. The choice of the basis set therefore determines which tissue is accurate, as in Section 3.1. Section 5.4 uses water and iodine, which explains why the calcium is too low there. The rows for water and calcium and for the two effects are nearly equal, because neither material has a jump in this range.
     """,
     )
 end
@@ -13134,7 +13224,7 @@ let
 end
 
 # ╔═╡ 45003344-0169-4506-98a4-94b359f0908c
-# The literature map in three charts, with the papers up to `last_year`: papers per year, and for the papers on methods the family
+# The literature in three charts, with the papers up to `last_year`: papers per year, and for the papers on methods the family
 # and the kind of test. The bars on the right have one scale.
 function literature_scene(lit, last_year::Int, layer::Symbol)
     H = 760
@@ -13285,18 +13375,22 @@ end
 # ╟─84da319f-d1b0-4983-930b-7adc0da87e5c
 # ╟─22ac1095-1b3c-4f68-8b6c-b10ba8bcbbf5
 # ╟─d71c5e10-33b9-4b23-951c-298061fc31ee
+# ╟─cae1797c-c1f7-46b9-a437-f63b1d544360
+# ╟─37cf59e8-3843-4df8-878f-6f1ab9e28239
 # ╟─b26e4797-6c1b-4a8d-9f89-31d0735ad23a
-# ╟─5ec39947-5012-4750-beb3-5fa7ecf283fc
 # ╟─d0c1e1d2-8d26-4540-98d2-9129a66d5d9d
 # ╟─4644771b-9347-4517-96f6-a5dbef64156d
 # ╟─fa9f42ab-fc51-4ee3-bc15-943380437e68
 # ╟─993c4369-7707-4cb1-85a8-4572954f3e77
+# ╟─956e5ed8-5093-4bd4-94dc-c2f589cf1b68
 # ╟─8ce719ad-89d2-4f4f-8061-d02b40e30a43
 # ╟─6de69738-ef22-4764-b78e-1d595827b598
 # ╟─41a9dd65-4fa7-4cbf-a6b9-4e34b466f9f7
 # ╟─521629c4-fbd6-436f-bccf-dc06f8c40f3a
 # ╟─c79431bf-64e2-4a10-95a6-14a813b04c40
+# ╟─5bd724c7-80f2-4f3f-9db6-f4abf38c812e
 # ╟─104f7520-2406-4a13-8dd7-c870dd917961
+# ╟─5ec39947-5012-4750-beb3-5fa7ecf283fc
 # ╟─c84255be-08c3-400e-9013-b49dab048a8d
 # ╟─b466045e-a107-4ccb-8538-61acb04d2127
 # ╟─d1de58c9-c26b-469b-a337-db460d31d697

@@ -114,7 +114,7 @@ function csv_rows(path)
 end
 
 # Test 1 with human decisions: studies that people selected for published systematic reviews. Did each reader include the studies about a
-# result of material decomposition, and exclude the studies on other topics? How many are in the map?
+# result of material decomposition, and exclude the studies on other topics? How many are among the included papers?
 function compare_with_human_studies(path)
     rows = csv_rows(path)
     wanted, others = (
@@ -139,7 +139,7 @@ function compare_with_human_studies(path)
 end
 
 # Test 2 with human decisions: the experts of a published review sorted methods into projection domain, image domain, and one step. How
-# often is the domain in the map the same? Methods with two expert families or without a stated domain in the map are left out.
+# often is the domain in this review the same? Methods with two expert families or without a stated domain in this review are left out.
 function compare_with_human_families(path, label)
     rows = csv_rows(path)
     found = filter(r -> haskey(label, r["id"]), rows)

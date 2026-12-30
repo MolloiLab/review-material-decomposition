@@ -29,7 +29,7 @@ app = App(;
     view_transitions = false,
     google_fonts = false,
     head_extra = """
-    <meta name="description" content="Basis material decomposition methods in computed tomography: an animated tutorial review and systematic map by MolloiLab, with first-year calculus.">
+    <meta name="description" content="Basis material decomposition methods in computed tomography: an animated tutorial and scoping review by MolloiLab, with first-year calculus.">
     <link rel="stylesheet" href="$(KATEX)/katex.min.css" crossorigin="anonymous">
     <script defer src="$(KATEX)/katex.min.js" crossorigin="anonymous"></script>
     <link rel="stylesheet" href="$(ENV["SITE_BASE"])/assets/shared.css">
