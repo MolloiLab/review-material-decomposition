@@ -19,9 +19,9 @@ Calcium and contrast agent can have the same CT number. Basis material decomposi
 | | |
 | :---: | :---: |
 | <img src="docs/assets/examples/patient.png" alt="A patient, the photon counts, and four material maps" width="440"><br>From a patient to material maps | <img src="docs/assets/examples/one_ray.png" alt="Photons of one ray from the tube to the detector" width="440"><br>One ray and its equation |
-| <img src="docs/assets/examples/every_ray.png" alt="Water and calcium on each ray, and the two maps" width="440"><br>Every ray, then the maps | <img src="docs/assets/examples/chest_maps.png" alt="Soft tissue, lipid, contrast agent, and calcium maps of a chest" width="440"><br>Four materials in a chest |
+| <img src="docs/assets/examples/every_ray.png" alt="Water and calcium on each ray, and the two maps" width="440"><br>Every ray, then one map per material | <img src="docs/assets/examples/chest_maps.png" alt="Soft tissue, lipid, contrast agent, and calcium maps of a chest" width="440"><br>Four material maps of a chest from two images |
 
-Every picture is one moment of an animation in the notebook.
+Every picture is one moment of an animation in the notebook. CT images are gray. Each material has its own color: blue for water or soft tissue, yellow for lipid, purple for contrast agent, and copper for calcium. In a map, black means none of the material, and a brighter color means more of it.
 
 ## What is inside
 
@@ -36,6 +36,7 @@ Every picture is one moment of an animation in the notebook.
 | [7. Learning](https://molloilab.github.io/review-material-decomposition/learning/) | What can a network learn from examples? |
 | [8. Single energy](https://molloilab.github.io/review-material-decomposition/single-energy/) | What must be assumed when there is only one reading? |
 | [9. Comparison](https://molloilab.github.io/review-material-decomposition/comparison/) | Which method fits which question? |
+| [10. Conclusion](https://molloilab.github.io/review-material-decomposition/conclusion/) | What does the whole path look like in three equations? |
 
 ## Run it yourself
 

@@ -71,20 +71,20 @@ These maps can help to detect disease, to characterize lesions, and to measure t
 
 ### Animation 1.1: Why One CT Image Is Not Enough
 
-**How to read the animation.** The large gray picture on the left is one CT slice through the chest of the **XCAT patient**, a detailed computer model of the human body, after a contrast injection. The small square marks the aorta, the large artery next to the spine. The small gray pictures on the right enlarge this square: first at 140 kVp (teal frame), then also at 80 kVp (orange frame). In each of them, one arrow points at the blood, which contains contrast agent, and one arrow points at a calcified plaque on the wall of the aorta. The CT numbers of both are listed below the slice. In step 3, two colored pictures appear on the lower right. They are the contrast map (purple) and the calcium map (brown) of the same square.
+**How to read the animation.** The large gray picture on the left is one CT slice through the chest of the **XCAT patient**, a detailed computer model of the human body, after a contrast injection. The small white square marks the aorta, the large artery next to the spine. The small gray pictures on the right enlarge this square: first at 140 kVp (teal title), then also at 80 kVp (orange title). In each of them, one line points at the blood, which contains contrast agent, and one line points at a calcified plaque on the wall of the aorta. The CT numbers of both are listed below the slice. In step 3, two colored pictures appear on the lower right. They are the contrast map (purple) and the calcium map (brown) of the same square. The color bar below each map gives its volume fractions.
 
-**What is a CT image, and what is a map in this review?** Clinical programs show both in many ways, for example a map in gray or an iodine map on top of a CT image. This review uses one fixed rule so that the two are never confused. Here, a CT image is always gray, and brighter means a higher CT number. A picture in material colors always shows materials, either the estimated map or the true content, and a paler color means less of the material. Frames, arrows, circles, and words are drawn on top and are not part of an image.
+**What is a CT image, and what is a map in this review?** Clinical programs show both in many ways, for example a map in gray or an iodine map on top of a CT image. This review uses one fixed rule so that the two are never confused. Here, a CT image is always gray, and brighter means a higher CT number. A picture in material colors always shows materials, either the estimated map or the true content. **In a map, black means none of the material, and a brighter color means more of it.** The color bar next to a map gives the numbers. White squares, lines, circles, and words are drawn on top and are not part of an image.
 
-**One color, one meaning in this review.** The patient is drawn in natural tissue colors. Materials are blue (water or soft tissue), yellow (lipid, the main part of fatty tissue), brown (calcium), and purple (iodine or contrast agent). Orange is an X-ray beam or the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray are models, estimates, and equipment.
+**One color, one meaning in this review.** The patient is drawn in natural tissue colors. Materials are blue (water or soft tissue), yellow (lipid, the main part of fatty tissue), brown (calcium), and purple (iodine or contrast agent). On the black background of a map, these colors are brighter, so the brown of calcium looks like copper. Orange is an X-ray beam or the low-energy reading, and teal is the high-energy reading. Green marks a solution or a true value, and red marks an error. Black and gray lines and shapes are models, estimates, and equipment.
 """
 
 # ╔═╡ 9efc28ac-a120-49f4-b6f7-1b0d0e266b5c
 md"""
 **What Animation 1.1 shows.** The question is where the blood ends and the plaque begins.
 
-- **Small gray picture at 140 kVp (teal frame).** The blood has 215 HU and the plaque has 189 HU. Both have nearly the same gray, so the border between them is hard to see.
-- **Small gray picture at 80 kVp (orange frame).** The blood has 559 HU and the plaque has 354 HU. The blood is now clearly brighter, and the border is visible. However, the gray value does not say what the darker part is. It could be a plaque, but it could also be blood with less contrast agent.
-- **Two colored maps below them (step 3).** The blood appears in the purple contrast map, and the plaque appears in the brown calcium map. The two materials are now separate. The curved brown band in the lower left corner of the calcium map is the edge of a vertebra, because bone also contains calcium.
+- **Small gray picture at 140 kVp (teal title).** The blood has 215 HU and the plaque has 189 HU. Both have nearly the same gray, so the border between them is hard to see.
+- **Small gray picture at 80 kVp (orange title).** The blood has 559 HU and the plaque has 354 HU. The blood is now clearly brighter, and the border is visible. However, the gray value does not say what the darker part is. It could be a plaque, but it could also be blood with less contrast agent.
+- **Two colored maps below them (step 3).** The blood appears in the purple contrast map, and the plaque appears in the brown calcium map. The two materials are now separate. The curved bright band in the lower left corner of the calcium map is the edge of a vertebra, because bone also contains calcium.
 
 This is the reason for material decomposition, and the rest of the review explains how such maps are made.
 
@@ -141,7 +141,7 @@ This review uses the same idea in a simple form. The scanner is an ideal one, wi
 md"""
 ### Animation 1.2: Where Each Family Solves for the Materials
 
-**How to read the animation.** Every step reads from left to right: the data at the start, one or two calculations (arrows), and the material maps at the end. The orange sheet is the 80 kVp reading, and the teal sheet behind it is the 140 kVp reading. Gray pictures are CT images, and colored pictures are path lengths or maps of one material.
+**How to read the animation.** Every step reads from left to right: the data at the start, one or two calculations (arrows), and the material maps at the end. The orange sheet is the 80 kVp reading, and the teal sheet behind it is the 140 kVp reading. Gray pictures are CT images, and colored pictures are path lengths or maps of one material. They are black where this material is absent.
 
 The XCAT patient is drawn in natural tissue colors, because real tissue is more than a few basis materials. The scanner measures photon counts, and every method in this review estimates material maps from them. **Reconstruction** turns the rays of all scanner angles into an image. The four families differ in where the materials are separated:
 
@@ -636,7 +636,7 @@ The section is one path with five stops. Each stop solves the simplified patient
 
 ### Animation 5.1: Every Voxel Is a Dot
 
-**How to read the animation.** The two gray pictures on the left are the CT images of the patient from before the contrast injection, at 80 kVp (orange frame, top) and at 140 kVp (teal frame, bottom). The small square marks the same voxel in both. In the plot on the right, this voxel is one dot. Its horizontal position is its CT number at 80 kVp, and its vertical position is its CT number at 140 kVp.
+**How to read the animation.** The two gray pictures on the left are the CT images of the patient from before the contrast injection, at 80 kVp (orange title, top) and at 140 kVp (teal title, bottom). The small white square marks the same voxel in both. In the plot on the right, this voxel is one dot. Its horizontal position is its CT number at 80 kVp, and its vertical position is its CT number at 140 kVp.
 """
 
 # ╔═╡ 8ccc779e-6b15-4920-a723-dde072adda85
@@ -665,7 +665,7 @@ Section 3 defined a mixture by the volume fractions ``f_m``. The attenuation of 
 
 Picture a voxel as a glass box. We want to know what is in the box, but we only have its two CT numbers. So we take an empty box and fill it until it has the same two CT numbers as the rod.
 
-**How to read the animation.** The glass box on the upper left is the voxel that we fill. The gray CT images below it show the measured rod, marked by a black square, with its two CT numbers. The plot on the right is that of Animation 5.1, with a gauge along each axis: the gauge at the bottom is the CT number at 80 kVp (orange), and the gauge on the left is the CT number at 140 kVp (teal). The black mark on each gauge is the measured value. The blue arrow adds water, and the brown arrow adds calcium.
+**How to read the animation.** The glass box on the upper left is the voxel that we fill. The gray CT images below it show the measured rod, marked by a white square, with its two CT numbers. The plot on the right is that of Animation 5.1, with a gauge along each axis: the gauge at the bottom is the CT number at 80 kVp (orange), and the gauge on the left is the CT number at 140 kVp (teal). The black mark on each gauge is the measured value. The blue arrow adds water, and the brown arrow adds calcium.
 
 | In the Animation | What It Is |
 | :--- | :--- |
@@ -831,14 +831,14 @@ Mendonça et al. use such maps for two clinical tasks. The first is to replace t
 
 All methods so far solved each voxel alone. [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) solve all voxels together. They use two facts: we know how noisy each CT image is, and neighboring voxels usually hold the same tissue. Their method is for two materials and works directly on two kVp images (75 and 125 kVp in the paper), without the keV step. We therefore return to the first patient, with water and calcium in the 80 and 140 kVp images.
 
-### Animation 5.7: From Noisy Dots to Tight Dots
+### Animation 5.7: Each Voxel Uses Its Neighbors
 
-**How to read the animation.** The picture on the left is the water map. The calcium rod is on the right side of it and paler, because it holds less water. In the plot on the right, every voxel is one dot: its horizontal position is its water fraction, and its vertical position is its calcium fraction. The brown dots at the top are the voxels of the calcium rod, and the blue dots at the bottom are voxels of water. Step 1 solves each voxel alone, and step 2 adds the neighbors.
+**How to read the animation.** The blue picture on the left is the water map, and the brown picture on the right is the calcium map of the same patient. The calcium rod is on the right side of both. It is darker in the water map, because it holds less water, and bright in the calcium map. The words in the lower right corner give the noise, which is the standard deviation over the voxels of the water. Step 1 solves each voxel alone, and step 2 adds the neighbors.
 """
 
 # ╔═╡ 2d69b886-7941-4025-99ba-9eeb60162c57
 md"""
-In step 1, both clouds of dots are tilted for the same reason as in Section 4.3: too much water in a voxel is balanced by too little calcium, because the sum still has to give the measured CT numbers. Niu et al. search for the maps with the smallest **cost**. The first part of the cost, called the **data term**, is small when the maps agree with the two CT images. The second part is small when neighbors agree. A part that prefers such maps is called **regularization**:
+In step 1, both maps are noisy, and their errors are linked for the same reason as in Section 4.3. If a voxel gets too much water, it gets too little calcium, because the sum still has to give the measured CT numbers. Niu et al. search for the maps with the smallest **cost**. The first part of the cost, called the **data term**, is small when the maps agree with the two CT images. The second part is small when neighbors agree. A part that prefers such maps is called **regularization**:
 
 ```math
 \min_{f} \; \underbrace{\sum_{j} \sum_{k=1}^{2} \frac{\left(\mu_{k,j} - \sum_m f_{m,j}\, \mu_{m,k}\right)^2}{\sigma_k^2}}_{\text{agree with the two CT images}} \; + \; \beta\, \underbrace{\sum_{j,\,n} \sum_m w_{jn} \left(f_{m,j} - f_{m,n}\right)^2}_{\text{agree with the neighbors}} \qquad \text{(Eq. 16)}
@@ -860,7 +860,7 @@ In step 1, both clouds of dots are tilted for the same reason as in Section 4.3:
 
 In the simplified patient, the noise of the water fraction falls by 79%, from 0.0115 to 0.0024, and the averages do not change. In a physical phantom, Niu et al. report that the noise fell by 98% in one map and by 93% in the other, compared with the direct solution. The size of the gain depends on ``\beta``, the object, and the noise of the scan.
 
-The paper starts from the noise of the two maps, including the tilt of the cloud, and simplifies this form to the data term of Eq. (16). For two materials and two images with separate noise, both forms are the same equation.
+The paper starts from the noise of the two maps, including the link between their errors, and simplifies this form to the data term of Eq. (16). For two materials and two images with separate noise, both forms are the same equation.
 """
 
 # ╔═╡ 7a4e1c52-93b6-4d0f-8e27-5c1b60d9f3a8
@@ -881,7 +881,7 @@ Here ``d_k`` is the **residual** of image ``k``, the measured value minus the va
 
 ### Animation 5.8: The Whole Section in One Picture
 
-**How to read the animation.** Each column is the map of one material, and its name is written above it. The first row shows the true materials, and each new row is the result of one stop of this section. In every map, the fatty rod is at the top, the iodine rod is on the left, and the calcium rod is on the right. A white map means that the method found nothing. Compare each row with the first one.
+**How to read the animation.** Each row is the map of one material, with its name and its color bar on the left. The first column shows the true materials, and each new column is the result of one stop of this section. In every map, the fatty rod is at the top, the iodine rod is on the left, and the calcium rod is on the right. The number in the corner of a map is the average in the rod that is named at the left of the row, with the standard deviation. A black map means that the method found nothing. Compare each column with the first one.
 """
 
 # ╔═╡ 4ba10ebb-eec8-4047-a311-fe78b2f942c9
@@ -895,7 +895,7 @@ md"""
 | **Calcium in the calcium rod** | 0.054 | 0.040 | 0.040 | 0.05 |
 | **False contrast in the calcium rod** | -0.02 | 0.05 | 0.05 | 0 |
 
-In the last row of Animation 5.8, the maps have less noise than in the row above, but the averages in the rods do not change. Calcium is still too low and lipid is slightly too low, because the keV images were made from maps of water and contrast only (Section 4.5). Their error is only about 11 HU for the calcium rod, but the thin triangle turns it into a calcium error of 20%. The last method is a short version of the idea of Xue et al., on keV images, and not their full algorithm. For Animations 5.7 and 5.8, we chose ``\beta`` by comparing the maps with the true patient, which is not possible in a real scan. The noise values are therefore favorable.
+In the last column of Animation 5.8, the maps have less noise than in the column before, but the averages in the rods do not change. Calcium is still too low and lipid is slightly too low, because the keV images were made from maps of water and contrast only (Section 4.5). Their error is only about 11 HU for the calcium rod, but the thin triangle turns it into a calcium error of 20%. The last method is a short version of the idea of Xue et al., on keV images, and not their full algorithm. For Animations 5.7 and 5.8, we chose ``\beta`` by comparing the maps with the true patient, which is not possible in a real scan. The noise values are therefore favorable.
 
 ## 5.7 The Same Steps in a Chest
 
@@ -905,7 +905,7 @@ The basis set changes in two places. Most of a chest is soft tissue, which is sl
 
 ### Animation 5.9: From Two Images of a Chest to Four Maps
 
-**How to read the animation.** Step 1 shows the two gray input images, 70 keV at the top and 140 keV at the bottom. In steps 2 and 3, four colored maps appear next to them: soft tissue (blue), lipid (yellow), contrast (purple), and calcium (brown). The black square in step 3 marks the aorta and its plaque. Step 4 enlarges this square. The upper row is the list alone, the lower row is the list with neighbors, and the bars on the right compare both with the true values (green).
+**How to read the animation.** Step 1 shows the two gray input images, 70 keV at the top and 140 keV at the bottom. In steps 2 and 3, four colored maps appear next to them: soft tissue (blue), lipid (yellow), contrast (purple), and calcium (brown). The white square in step 3 marks the aorta and its plaque. Step 4 enlarges this square. The upper row is the list alone, the lower row is the list with neighbors, and the bars on the right compare both with the true values (green).
 """
 
 # ╔═╡ 9bfe7fed-f630-4538-b959-28164ef8e45f
@@ -971,7 +971,7 @@ Equation (3) goes from a patient to photon counts. It is easy to compute in this
 
 # ╔═╡ 3db3fe57-8f5c-4a84-8785-95b6262fe4bf
 md"""
-The mismatch, also called the residual, is the counted minus the predicted number of photons, divided by the predicted number. The plot of the photons ends at 400,000, so the rays that miss the patient are not shown. In the picture of the patient, light blue is water. Every other voxel shows the material that is strongest relative to its full color: lipid (0.60), contrast (0.35), or calcium (0.06). A rod with only 5% calcium is therefore dark brown. The fatty rod is still too pale after 40 iterations, because this run starts from plain water (Section 6.4).
+The mismatch, also called the residual, is the counted minus the predicted number of photons, divided by the predicted number. The plot of the photons ends at 400,000, so the rays that miss the patient are not shown. In the picture of the patient, dark blue is water. Every other voxel shows the material that is strongest relative to its full color: lipid (0.60), contrast (0.35), or calcium (0.06). A rod with only 5% calcium therefore has almost the full color. The fatty rod is still too dark after 40 iterations, because this run starts from plain water (Section 6.4).
 
 The animation shows one angle at 80 kVp. The computer uses all 180 angles of both scans in the same way. **It does not matter that the two scans use different rays**, because each ray is compared only with its own prediction. The two scans meet in the voxels, not on the rays.
 
@@ -1044,7 +1044,7 @@ We do the same with one difference. Their initial estimate comes from keV images
 
 ### Animation 6.3: Two Starts for the Same Scan
 
-**How to read the animation.** The columns are the maps of lipid (yellow), contrast (purple), and calcium (brown). The first row starts from the list, the second row starts from plain water, and the third row shows the true materials. The numbers on the left are the averages in the rods. Step 2 runs the iterations. The black frame in step 3 marks the lipid maps, where the two starts end with different results.
+**How to read the animation.** The rows are the maps of lipid (yellow), contrast (purple), and calcium (brown). The first column starts from the list, the second column starts from plain water, and the third column shows the true materials. The number in the corner of a map is the average in the rod that is named at the left of the row. Step 2 runs the iterations. The white circles in step 3 mark the fatty rod in the two lipid maps, where the two starts end with different results.
 """
 
 # ╔═╡ 6750caf2-dde9-46d1-8a9d-ea2b46384710
@@ -1175,7 +1175,7 @@ A network for images has an advantage that a single ray does not have: it sees t
 
 **How to read the animation.**
 
-- **Step 1:** three of the training patients. Each color is a material, and a paler color means less of it.
+- **Step 1:** three of the training patients. Each color is a material, and a darker color means less of it.
 - **Step 2:** the way through the network, from left to right. A small square of voxels is taken from both gray CT images, and the network answers with the content of the middle voxel.
 - **Steps 3 and 4:** the maps of lipid (yellow), contrast (purple), and calcium (brown). The upper row is the answer of the network during and after the training, and the lower row shows the true materials.
 """
@@ -1217,7 +1217,7 @@ The learned maps ``f^{\text{learned}}`` then replace the neighbors in the cost o
 
 ### Animation 7.4: A Network Without Training Patients
 
-**How to read the animation.** The columns are the maps of lipid (yellow), contrast (purple), and calcium (brown). Rows 1 and 2 are the maps from the two halves of the scan. Row 3 is what the network learned from both halves, and row 4 is the one-step result that uses the learned maps. The true values are written at the upper left.
+**How to read the animation.** The rows are the maps of lipid (yellow), contrast (purple), and calcium (brown). Columns 1 and 2 are the maps from the two halves of the scan. Column 3 is what the network learned from both halves, and column 4 is the one-step result that uses the learned maps. The true value of each rod is written at the left of its row.
 """
 
 # ╔═╡ 47d19a14-1d3f-418b-9bbf-d6d0db6c8f62
@@ -1236,7 +1236,7 @@ Training patients with known maps are hard to find. We follow the idea of Gong e
 
 ### Animation 7.5: Trained With Drawings, Used in a Chest
 
-**How to read the animation.** Step 1 shows three of the training drawings. In step 2, the upper row is the one-step result of Section 6 and the lower row is the network, with the maps of lipid (yellow), contrast (purple), and calcium (brown). The black square marks the aorta. Step 3 enlarges this square, and the bars on the right compare both methods with the true values (green).
+**How to read the animation.** Step 1 shows three of the training drawings. In step 2, the upper row is the one-step result of Section 6 and the lower row is the network, with the maps of lipid (yellow), contrast (purple), and calcium (brown). The white square marks the aorta. Step 3 enlarges this square, and the bars on the right compare both methods with the true values (green).
 """
 
 # ╔═╡ 0a53e25c-8243-4295-b7bf-5915c892d101
@@ -1389,7 +1389,7 @@ The closest pair of Sections 8.1 and 8.2 is now applied to the 80 kVp image of t
 
 ### Animation 8.5: The Plaque at One Energy
 
-**How to read the animation.** The gray picture on the left is the enlarged aorta at 80 kVp, with arrows at the blood and at the plaque. On the right, the first column is the contrast map (purple), and the second column is the calcium map (brown). The first row uses all materials in the list, the second row leaves out contrast, and the third row is the one-step result from two energies.
+**How to read the animation.** The gray picture on the left is the enlarged aorta at 80 kVp, with lines to the blood and to the plaque. On the right, the first column is the contrast map (purple), and the second column is the calcium map (brown). The first row uses all materials in the list, the second row leaves out contrast, and the third row is the one-step result from two energies.
 """
 
 # ╔═╡ ab0bb65e-e644-48a3-97a3-1333d2944df0
@@ -1474,7 +1474,7 @@ The simplified patient has no anatomy. The chest of the XCAT patient (Section 6.
 
 ### Animation 9.2: The Same Plaque, Compared With the Truth
 
-**How to read the animation.** Every small picture shows the same enlarged part of the aorta. The upper row is the contrast map (purple), and the lower row is the calcium map (brown). The first column shows the truth, with arrows at the blood and at the plaque. Each further column is one method. A correct result has the blood only in the upper row and the plaque only in the lower row.
+**How to read the animation.** Every small picture shows the same enlarged part of the aorta. The upper row is the contrast map (purple), and the lower row is the calcium map (brown). The first column shows the truth, with lines to the blood and to the plaque. Each further column is one method. A correct result has the blood only in the upper row and the plaque only in the lower row.
 """
 
 # ╔═╡ 48a2d101-0f34-48d6-b714-75782c472992
@@ -2210,28 +2210,38 @@ function put_patient!(
 end
 
 # ╔═╡ 24c48661-4b13-4772-bee8-814ba041cd17
-# A mark on an image: a line in its color on a wider white line, so that it is visible on black, on white, and on every map.
-function put_mark!(ax::Axis, pts, col::String = "#000000")
-    lines!(ax, first.(pts), last.(pts); color = "#ffffff", linewidth = 9)
+# A mark on an image: a white line with a black edge. A mark in another color has a white edge.
+function put_mark!(ax::Axis, pts, col::String = "#ffffff")
+    edge = col == "#ffffff" ? "#000000" : "#ffffff"
+    lines!(ax, first.(pts), last.(pts); color = edge, linewidth = 8)
     lines!(ax, first.(pts), last.(pts); color = col, linewidth = 4)
     return nothing
 end
 
 # ╔═╡ 5c0e7a52-6f0b-4d0e-9a35-2b1c8e4f7d10
-# A black arrow with a white edge that points at a place in an image.
+# A thin white line with a dot at the place in an image that it names.
 function put_pointer!(ax::Axis, x0::Float64, y0::Float64, x1::Float64, y1::Float64)
-    n = hypot(x1 - x0, y1 - y0)
-    ux, uy = (x1 - x0) / n, (y1 - y0) / n
-    head(l, w, tip) = [
-        (x1 + tip * ux, y1 + tip * uy),
-        (x1 - l * ux - w * uy, y1 - l * uy + w * ux),
-        (x1 - l * ux + w * uy, y1 - l * uy - w * ux),
-    ]
-    poly!(ax, head(19.0, 13.0, 6.0); color = "#ffffff", strokewidth = 0)
-    put_mark!(ax, [(x0, y0), (x1 - 14.0 * ux, y1 - 14.0 * uy)])
-    poly!(ax, head(16.0, 8.0, 0.0); color = "#000000", strokewidth = 0)
+    lines!(ax, [x0, x1], [y0, y1]; color = "#000000", linewidth = 6)
+    poly!(ax, circle_pts(x1, y1, 6.5); color = "#000000", strokewidth = 0)
+    lines!(ax, [x0, x1], [y0, y1]; color = "#ffffff", linewidth = 2.5)
+    poly!(ax, circle_pts(x1, y1, 4.5); color = "#ffffff", strokewidth = 0)
     return nothing
 end
+
+# ╔═╡ 42f01af2-8589-4951-ba51-c0ce2e460cc6
+# The colors of a CT image: air is black.
+const GRAY = ["#000000", "#ffffff"]
+
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d01
+# The colors of a map: black is zero, and a brighter color is more. The key is the color of the material, or of the beam for photon counts.
+const MAP_COLORS = Dict(
+    FIG_STYLE.water => ["#000000", "#143f94", "#2f6fe0", "#a8caff"],
+    FIG_STYLE.fat => ["#000000", "#7a5600", "#f2b705", "#fff0b4"],
+    FIG_STYLE.iodine => ["#000000", "#55199a", "#a24ef0", "#ecd4ff"],
+    FIG_STYLE.calcium => ["#000000", "#6e3416", "#cc7440", "#ffdfc6"],
+    FIG_STYLE.ray => ["#000000", "#7d3006", "#f26a1b", "#ffd9bd"],
+    FIG_STYLE.high => ["#000000", "#064f52", "#14a1a7", "#c2f3f4"],
+)
 
 # ╔═╡ 97a46395-1b10-4b95-83c0-8951a4efd918
 # A small network: columns of nodes, and a line from every node to every node of the next column.
@@ -2477,6 +2487,77 @@ function put_text!(
     return nothing
 end
 
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d02
+# A color bar from `l` to `r` with its lowest and highest number at the ends.
+function put_scale!(
+    ax::Axis,
+    l::Float64,
+    r::Float64,
+    y::Float64,
+    colors,
+    low::String,
+    high::String;
+    fs::Int = 21,
+)
+    wide(s) = 0.56 * fs * length(s) + 8.0
+    a, b = l + wide(low), r - wide(high)
+    heatmap!(
+        ax,
+        collect(range(a, b; length = 33)),
+        [y - 6.0, y + 6.0],
+        Float64[k for k in 1:32, _ in 1:1];
+        colormap = colors,
+        colorrange = (1.0, 32.0),
+        interpolate = true,
+    )
+    lines!(
+        ax,
+        [a, b, b, a, a],
+        [y - 6.0, y - 6.0, y + 6.0, y + 6.0, y - 6.0];
+        color = FIG_STYLE.gray_dark,
+        linewidth = 1.5,
+    )
+    put_text!(ax, l, y, low, FIG_STYLE.text, fs; left = true, bold = false)
+    text!(
+        ax,
+        r,
+        y;
+        text = high,
+        align = (:right, :center),
+        fontsize = fs,
+        color = FIG_STYLE.text,
+    )
+    return nothing
+end
+
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d03
+# The line above a map: its name on the left, and its color bar on the right. `x` is the left edge of the map, and `w` its width.
+function put_map_name!(
+    ax::Axis,
+    x::Real,
+    y::Real,
+    w::Real,
+    name::String,
+    col::String,
+    low::String,
+    high::String;
+    fs::Int = 26,
+)
+    put_text!(ax, Float64(x), Float64(y), name, col, fs; left = true)
+    l = max(x + 0.57 * fs * length(name) + 8.0, x + 0.42 * w)
+    put_scale!(
+        ax,
+        Float64(l),
+        Float64(x + w),
+        Float64(y),
+        MAP_COLORS[col],
+        low,
+        high;
+        fs = min(fs - 3, 22),
+    )
+    return nothing
+end
+
 # ╔═╡ 351a2475-f485-4985-950b-57f95550b683
 # Headline, one sentence, and progress dots at the top of a scene that is 1200 pixels wide and h pixels high.
 function put_headline!(
@@ -2506,6 +2587,29 @@ end
 # ╔═╡ 5a1e2ede-bfb3-45c2-9160-bd9b7eff3d7b
 box_pts(l::Float64, r::Float64, b::Float64, t::Float64) = [(l, b), (r, b), (r, t), (l, t)]
 
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d04
+# White words on black in the lower right corner (`r`, `b`) of an image.
+function put_tag!(ax::Axis, r::Real, b::Real, s::String; fs::Int = 23)
+    w = 0.56 * fs * length(s) + 12.0
+    poly!(
+        ax,
+        box_pts(Float64(r - w), Float64(r), Float64(b), Float64(b + fs + 8));
+        color = "#000000",
+        strokewidth = 0,
+    )
+    text!(
+        ax,
+        Float64(r - 7),
+        Float64(b + 0.5 * fs + 5);
+        text = s,
+        align = (:right, :center),
+        fontsize = fs,
+        font = :bold,
+        color = "#ffffff",
+    )
+    return nothing
+end
+
 # ╔═╡ 29cd86f4-5e43-44b5-9fbd-60cbd8223317
 # A picture as a card with a little depth, on its own axes, so that cards can lie on top of each other.
 function put_card!(
@@ -2527,7 +2631,15 @@ function put_card!(
     poly!(back, pts; color = "#ffffff", strokewidth = 0)
     nx, ny = Base.size(M)
     im_ax = stage_axis(fig, x, x + size, y, y + tall, (0.5, nx + 0.5), (0.5, ny + 0.5))
-    heatmap!(im_ax, Float64.(1:nx), Float64.(1:ny), M; colormap = map_, colorrange = range)
+    heatmap!(
+        im_ax,
+        Float64.(1:nx),
+        Float64.(1:ny),
+        M;
+        colormap = map_,
+        colorrange = range,
+        interpolate = true,
+    )
     front = stage_axis(fig, 0, W, 0, H, (0.0, Float64(W)), (0.0, Float64(H)))
     lines!(
         front,
@@ -4211,33 +4323,18 @@ function turn_scene(v::Int, layer::Symbol; at::Int = v)
             poly!(
                 bx,
                 box_pts(510.0, 830.0, y - 125.0, y + 125.0);
-                color = "#ffffff",
-                strokecolor = col,
-                strokewidth = 4,
+                color = "#000000",
+                strokewidth = 0,
             )
             poly!(
                 bx,
                 box_pts(935.0, 1185.0, y - 125.0, y + 125.0);
-                color = "#ffffff",
-                strokecolor = col,
-                strokewidth = 4,
+                color = "#000000",
+                strokewidth = 0,
             )
-            put_text!(
-                bx,
-                670.0,
-                y + 146.0,
-                name * (m == 1 ? " (0 to 10.15 cm)" : " (0 to 0.15 cm)"),
-                col,
-                27,
-            )
-            put_text!(
-                bx,
-                1060.0,
-                y + 146.0,
-                name * (m == 1 ? " (0 to 1)" : " (0 to 0.06)"),
-                col,
-                27,
-            )
+            high = m == 1 ? ("10.15 cm", "1") : ("0.15 cm", "0.06")
+            put_map_name!(bx, 510, y + 146.0, 320, name, col, "0", high[1])
+            put_map_name!(bx, 935, y + 146.0, 250, name, col, "0", high[2])
             put_arrow!(bx, 845.0, y, 922.0, y, col)
             put_text!(bx, 882.0, y + 34.0, "Reconstruct", col, 16)
             text!(
@@ -4270,7 +4367,7 @@ function turn_scene(v::Int, layer::Symbol; at::Int = v)
         fx,
         670.0,
         27.0,
-        "Scanner Angle, 0° to 360°" * (at < n_v ? " (Gray Line: Now)" : ""),
+        "Scanner Angle, 0° to 360°" * (at < n_v ? " (Orange Line: Now)" : ""),
         FIG_STYLE.subtitle,
         21;
         bold = false,
@@ -4313,7 +4410,7 @@ function turn_scene(v::Int, layer::Symbol; at::Int = v)
         P = m == 1 ? Aw : Aca
         y = m == 1 ? 485 : 175
         col = m == 1 ? FIG_STYLE.water : FIG_STYLE.calcium
-        cm = ["#ffffff", col]
+        cm = MAP_COLORS[col]
         x_v = 510.0 + 320.0 * (at - 0.5) / n_v
         mx = stage_axis(fig, 510, 830, y - 125, y + 125, (510.0, 830.0), (0.5, n_c + 0.5))
         part = zeros(Float64, v, n_c)
@@ -4331,13 +4428,7 @@ function turn_scene(v::Int, layer::Symbol; at::Int = v)
             )
         end
         at < n_v &&
-            lines!(
-                mx,
-                [x_v, x_v],
-                [0.5, n_c + 0.5];
-                color = FIG_STYLE.gray_dark,
-                linewidth = 3,
-            )
+            lines!(mx, [x_v, x_v], [0.5, n_c + 0.5]; color = FIG_STYLE.ray, linewidth = 3)
         at < n_v &&
             scatter!(
                 stage_axis(fig, 0, W, 0, H, (0.0, 1200.0), (0.0, 790.0)),
@@ -5378,41 +5469,31 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
             gs,
             gs,
             fw;
-            colormap = ["#ffffff", FIG_STYLE.water],
+            colormap = MAP_COLORS[FIG_STYLE.water],
             colorrange = (0.0, 1.0),
+            interpolate = true,
         )
         heatmap!(
             tile(310, 540, 150, 380),
             gs,
             gs,
             ca;
-            colormap = ["#ffffff", FIG_STYLE.calcium],
+            colormap = MAP_COLORS[FIG_STYLE.calcium],
             colorrange = (0.0, 0.05),
+            interpolate = true,
         )
         heatmap!(
             tile(600, 830, 150, 380),
             gs,
             gs,
             io;
-            colormap = ["#ffffff", FIG_STYLE.iodine],
+            colormap = MAP_COLORS[FIG_STYLE.iodine],
             colorrange = (0.0, 0.3),
+            interpolate = true,
         )
-        for (x, col) in (
-                (135.0, FIG_STYLE.water),
-                (425.0, FIG_STYLE.calcium),
-                (715.0, FIG_STYLE.iodine),
-            )
-            lines!(
-                bx,
-                [x - 115.0, x + 115.0, x + 115.0, x - 115.0, x - 115.0],
-                [150.0, 150.0, 380.0, 380.0, 150.0];
-                color = col,
-                linewidth = 3,
-            )
-        end
-        put_text!(bx, 135.0, 403.0, "Water (0 to 1)", FIG_STYLE.water, 29)
-        put_text!(bx, 425.0, 403.0, "Calcium (0 to 0.05)", FIG_STYLE.calcium, 29)
-        put_text!(bx, 715.0, 403.0, "Contrast (0 to 0.3)", FIG_STYLE.iodine, 29)
+        put_map_name!(bx, 20, 403, 230, "Water", FIG_STYLE.water, "0", "1"; fs = 24)
+        put_map_name!(bx, 310, 403, 230, "Calcium", FIG_STYLE.calcium, "0", "0.05"; fs = 24)
+        put_map_name!(bx, 600, 403, 230, "Contrast", FIG_STYLE.iodine, "0", "0.3"; fs = 24)
         put_text!(bx, 280.0, 270.0, "+", FIG_STYLE.text, 60)
         put_text!(bx, 570.0, 270.0, "+", FIG_STYLE.text, 60)
         put_text!(bx, 887.0, 270.0, "=", FIG_STYLE.text, 60)
@@ -5457,8 +5538,9 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
         gs,
         gs,
         hu;
-        colormap = :grays,
+        colormap = GRAY,
         colorrange = (-150.0, 700.0),
+        interpolate = true,
     )
     put_text!(
         fx,
@@ -5525,8 +5607,8 @@ function mix_scene(d, energy::Int, step_no::Int, layer::Symbol)
     put_text!(fx, 715.0, 48.0, @sprintf("%.3f per cm", m_i), FIG_STYLE.iodine, 28)
     if !iodine
         # the map is zero, and the attenuation of the contrast is unchanged
-        put_text!(fx, 715.0, 285.0, "0", FIG_STYLE.iodine, 40)
-        put_text!(fx, 715.0, 240.0, "Replaced by Water", FIG_STYLE.iodine, 23)
+        put_text!(fx, 715.0, 285.0, "0", "#ffffff", 40)
+        put_text!(fx, 715.0, 240.0, "Replaced by Water", "#ffffff", 23)
     end
     return fig
 end
@@ -6314,28 +6396,12 @@ function put_bars!(
 end
 
 # ╔═╡ b2fa6fa0-377d-43a6-a424-9d6baefebc46
-# An image of the patient at a fixed place, with a frame.
-function put_image!(
-    fig::Figure,
-    ax::Axis,
-    l::Int,
-    b::Int,
-    size::Int,
-    M,
-    map_,
-    range,
-    col::String,
-)
-    im_ax = stage_axis(fig, l, l + size, b, b + size, (0.5, N_G + 0.5), (0.5, N_G + 0.5))
-    g = Float64[i for i in 1:N_G]
-    heatmap!(im_ax, g, g, M; colormap = map_, colorrange = range)
-    lines!(
-        ax,
-        Float64[l, l + size, l + size, l, l],
-        Float64[b, b, b + size, b + size, b];
-        color = col,
-        linewidth = 3,
-    )
+# An image of the patient at a fixed place.
+function put_image!(fig::Figure, l::Int, b::Int, size::Int, M, map_, range)
+    n = Base.size(M, 1)
+    im_ax = stage_axis(fig, l, l + size, b, b + size, (0.5, n + 0.5), (0.5, n + 0.5))
+    g = Float64.(1:n)
+    heatmap!(im_ax, g, g, M; colormap = map_, colorrange = range, interpolate = true)
     return im_ax
 end
 
@@ -6539,8 +6605,8 @@ end
 
 # ╔═╡ a1d0c7e2-51b4-4f0e-9a63-2c7be0f4d107
 # A CT image with a small square around the voxel (or rod) that is solved. `at` is the position in voxels.
-function put_found!(fig::Figure, ax::Axis, l::Int, b::Int, size::Int, M, at, col::String)
-    im_ax = put_image!(fig, ax, l, b, size, M, :grays, (-300.0, 450.0), col)
+function put_found!(fig::Figure, l::Int, b::Int, size::Int, M, at)
+    im_ax = put_image!(fig, l, b, size, M, GRAY, (-300.0, 450.0))
     x, y = Float64.(at)
     r = 8.0 * N_G / size
     put_mark!(
@@ -6668,17 +6734,7 @@ function dots_scene(s, step_no::Int, v::Float64, layer::Symbol)
     cols = (FIG_STYLE.ray, FIG_STYLE.high)
     if layer === :base
         for k in 1:2
-            put_image!(
-                fig,
-                ax,
-                places[k][1],
-                places[k][2],
-                290,
-                im[k],
-                :grays,
-                (-300.0, 450.0),
-                cols[k],
-            )
+            put_image!(fig, places[k][1], places[k][2], 290, im[k], GRAY, (-300.0, 450.0))
             put_text!(ax, 205.0, places[k][2] + 312.0, names[k], cols[k], 27)
         end
         return fig
@@ -6892,28 +6948,21 @@ function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
         )
         if step_no == 4
             for k in 1:2
-                put_image!(
-                    fig,
+                put_image!(fig, (20, 265)[k], 430, 220, s.im[1][k], GRAY, (-300.0, 450.0))
+                put_text!(ax, (130.0, 375.0)[k], 675.0, names[k], cols[k], 27)
+                put_map_name!(
                     ax,
                     (20, 265)[k],
-                    430,
+                    346,
                     220,
-                    s.im[1][k],
-                    :grays,
-                    (-300.0, 450.0),
-                    cols[k],
-                )
-                put_text!(ax, (130.0, 375.0)[k], 675.0, names[k], cols[k], 27)
-                put_text!(
-                    ax,
-                    (130.0, 375.0)[k],
-                    346.0,
-                    ("Water (0 to 1)", "Calcium (0 to 0.055)")[k],
+                    ("Water", "Calcium")[k],
                     (FIG_STYLE.water, FIG_STYLE.calcium)[k],
-                    22,
+                    "0",
+                    ("1", "0.055")[k];
+                    fs = 23,
                 )
             end
-            put_pointer!(ax, 252.0, 420.0, 252.0, 370.0)
+            put_arrow!(ax, 252.0, 424.0, 252.0, 366.0, FIG_STYLE.gray_dark)
             put_text!(
                 ax,
                 130.0,
@@ -6943,7 +6992,7 @@ function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
             )
             for k in 1:2
                 l = (30, 265)[k]
-                put_found!(fig, ax, l, 110, 190, s.im[n][k], rod_at(rod), cols[k])
+                put_found!(fig, l, 110, 190, s.im[n][k], rod_at(rod))
                 put_text!(ax, l + 95.0, 327.0, names[k], cols[k], 27)
                 put_text!(
                     ax,
@@ -6988,8 +7037,8 @@ function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
         lines!(ax, [x0, x1], [y0, y1]; color = (FIG_STYLE.calcium, 0.35), linewidth = 4)
         put_text!(ax, 1080.0, y1 + 22.0, "Adding Calcium", FIG_STYLE.calcium, 25)
     end
-    marks >= 1 && put_mark!(ax, [(x, box[3] - 74.0), (x, box[3] - 2.0)])
-    marks >= 2 && put_mark!(ax, [(box[1] - 74.0, y), (box[1] - 2.0, y)])
+    marks >= 1 && put_mark!(ax, [(x, box[3] - 74.0), (x, box[3] - 2.0)], "#000000")
+    marks >= 2 && put_mark!(ax, [(box[1] - 74.0, y), (box[1] - 2.0, y)], "#000000")
     for (k, u, w) in ((1, x, 100.0), (2, 556.0, y))
         marks >= k || continue
         put_text!(ax, u, w, string(round(Int, target[k])), cols[k], 28)
@@ -7054,7 +7103,7 @@ function walk_scene(s, step_no::Int, v::Float64, layer::Symbol)
                 (2, 265, FIG_STYLE.calcium, 0.055),
             )
             M = [q > N_G - m ? s.direct[1][p, q, k] : 0.0 for p in 1:N_G, q in 1:N_G]
-            put_image!(fig, ax, l, 105, 220, M, ["#ffffff", col], (0.0, top), col)
+            put_image!(fig, l, 105, 220, M, MAP_COLORS[col], (0.0, top))
         end
         return fig
     end
@@ -7150,16 +7199,7 @@ function area_scene(s, step_no::Int, v::Float64, layer::Symbol)
         if step_no >= 5
             for k in 1:2
                 l = (40, 310)[k]
-                put_found!(
-                    fig,
-                    ax,
-                    l,
-                    100,
-                    220,
-                    s.im[scan][k],
-                    rod_at(rod),
-                    (FIG_STYLE.ray, FIG_STYLE.high)[k],
-                )
+                put_found!(fig, l, 100, 220, s.im[scan][k], rod_at(rod))
                 put_text!(
                     ax,
                     l + 110.0,
@@ -7623,15 +7663,28 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
         iodine = FIG_STYLE.iodine
         tile, y_top, y_low = 270, 400, 60
         if layer === :still
-            put_text!(
+            put_map_name!(
                 ax,
-                165.0,
-                y_top + tile + 28.0,
-                "Water (0.7 to 1)",
-                FIG_STYLE.water,
                 30,
+                y_top + tile + 28,
+                tile,
+                "Water",
+                FIG_STYLE.water,
+                "0.7",
+                "1";
+                fs = 28,
             )
-            put_text!(ax, 165.0, y_low + tile + 28.0, "Contrast (0 to 0.3)", iodine, 30)
+            put_map_name!(
+                ax,
+                30,
+                y_low + tile + 28,
+                tile,
+                "Contrast",
+                iodine,
+                "0",
+                "0.3";
+                fs = 28,
+            )
             if step_no == 2
                 put_text!(
                     ax,
@@ -7753,13 +7806,13 @@ function bridge_scene(s, d, step_no::Int, v::Float64, layer::Symbol)
                 (2, y_low, (0.0, 0.3), iodine),
             )
             M = [p <= n ? s.maps[m][p, q] : 0.0 for p in 1:N_G, q in 1:N_G]
-            put_image!(fig, ax, 30, y, tile, M, ["#ffffff", col], range_, col)
+            put_image!(fig, 30, y, tile, M, MAP_COLORS[col], range_)
         end
         if step_no == 3
             n = max(round(Int, N_G * v), 1)
             for (k, y, col) in ((1, y_top, FIG_STYLE.ray), (2, y_low, FIG_STYLE.high))
                 M = [p <= n ? s.kev[k][p, q] : -300.0 for p in 1:N_G, q in 1:N_G]
-                put_image!(fig, ax, 900, y, tile, M, :grays, (-300.0, 450.0), col)
+                put_image!(fig, 900, y, tile, M, GRAY, (-300.0, 450.0))
             end
         end
         return fig
@@ -7881,57 +7934,120 @@ let
     )
 end
 
-# ╔═╡ d4755d51-3f70-4f8f-8fdc-e092c1023bbc
-# Niu et al. (Eq. 16) on the first patient. Left: the water map after `n` iterations. Right: one dot per voxel.
-function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
-    H = 850
-    fig, ax = beam_figure(H, layer)
-    l, r, b, t = 690.0, 1160.0, 110.0, 640.0
-    fx(v) = l + (r - l) * (v - 0.9) / 0.15
-    fy(v) = b + (t - b) * (v + 0.01) / 0.07
-    if layer === :base
-        put_text!(ax, 265.0, 685.0, "Water Map (0.92 to 1.03)", FIG_STYLE.water, 30)
-        put_text!(ax, 925.0, 685.0, "One Dot per Voxel", FIG_STYLE.text, 30)
-        poly!(
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d06
+# Place of the map in column `c` of `n` and row `r`, in a grid of square maps (`tile` pixels) below the height `top`.
+grid_spot(c::Int, r::Int, n::Int, tile::Int, top::Int) = (
+    1190 - (n - c + 1) * (tile + 8) + 8,
+    top - r * (tile + 8) + 8,
+)
+
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d07
+# The names of a grid of maps. Every row is one material, with one color bar. Every column is one method with a name in two lines.
+# `rows` holds (number of the material, highest value, its color bar, rod, words below the name).
+function put_grid_names!(ax::Axis, titles, rows, tile::Int, top::Int)
+    n = length(titles)
+    for (c, (a, b)) in enumerate(titles)
+        x = grid_spot(c, 1, n, tile, top)[1] + 0.5 * tile
+        put_text!(ax, x, top + 52.0, a, FIG_STYLE.text, 25)
+        put_text!(ax, x, top + 21.0, b, FIG_STYLE.subtitle, 22; bold = false)
+    end
+    for (r, (m, _, high, _, words)) in enumerate(rows)
+        x, y = grid_spot(1, r, n, tile, top)
+        mid = y + 0.5 * tile + 15.0 * length(words)
+        put_text!(ax, 15.0, mid + 22.0, MIX.names[m], MIX.colors[m], 29; left = true)
+        for (k, line) in enumerate(words)
+            put_text!(
+                ax,
+                15.0,
+                mid + 17.0 - 30.0 * k,
+                line,
+                FIG_STYLE.subtitle,
+                22;
+                left = true,
+                bold = false,
+            )
+        end
+        put_scale!(
             ax,
-            box_pts(l, r, b, t);
-            color = "#ffffff",
-            strokecolor = FIG_STYLE.gray_light,
-            strokewidth = 2,
+            15.0,
+            min(x - 22.0, 235.0),
+            mid - 18.0 - 30.0 * length(words),
+            MAP_COLORS[MIX.colors[m]],
+            "0",
+            high;
+            fs = 20,
         )
-        for v in (0.9, 0.95, 1.0, 1.05)
+    end
+    return nothing
+end
+
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d09
+# "average ± standard deviation" of a map over some voxels, without the second number if the map has no noise there.
+function average_text(M, voxels, digits::Int)
+    show_number(v) = digits == 2 ? @sprintf("%.2f", v) : @sprintf("%.3f", v)
+    a, sd = spread(M, voxels)
+    return show_number(a) * (sd < 1.0e-6 ? "" : " ± " * show_number(sd))
+end
+
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d08
+# One column of the grid: the maps `F` of one method, with the average ± standard deviation in the rod of each material.
+function put_grid_column!(fig::Figure, s, F, c::Int, n::Int, rows, tile::Int, top::Int, stage::Tuple{
+    Int,
+    Int,
+};
+    missing_map::Int = 0, # a material that this method does not use
+    digits = (2, 2, 2, 2, 3),
+)
+    for (r, (m, high, _, rod, _)) in enumerate(rows)
+        put_image!(
+            fig,
+            grid_spot(c, r, n, tile, top)...,
+            tile,
+            F[:, :, m],
+            MAP_COLORS[MIX.colors[m]],
+            (0.0, high),
+        )
+    end
+    W, H = stage
+    ax = stage_axis(fig, 0, W, 0, H, (0.0, Float64(W)), (0.0, Float64(H)))
+    for (r, (m, _, _, rod, _)) in enumerate(rows)
+        x, y = grid_spot(c, r, n, tile, top)
+        if m == missing_map
             put_text!(
                 ax,
-                fx(v),
-                b - 22.0,
-                @sprintf("%.2f", v),
-                FIG_STYLE.text,
-                23;
+                x + 0.5 * tile,
+                y + 0.5 * tile,
+                "Not Included",
+                "#c8d0d9",
+                24;
                 bold = false,
             )
+            continue
         end
-        for v in (0.0, 0.02, 0.04, 0.06)
-            put_text!(
-                ax,
-                l - 38.0,
-                fy(v),
-                @sprintf("%.2f", v),
-                FIG_STYLE.text,
-                23;
-                bold = false,
-            )
-        end
-        put_text!(ax, 925.0, 50.0, "Water Fraction", FIG_STYLE.water, 27)
-        text!(
+        rod == 0 && continue
+        put_tag!(ax, x + tile, y, average_text(F[:, :, m], s.rods[rod], digits[m]))
+    end
+    return nothing
+end
+
+# ╔═╡ d4755d51-3f70-4f8f-8fdc-e092c1023bbc
+# Niu et al. (Eq. 16) on the first patient: the water map and the calcium map after `n` iterations.
+function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
+    H = 790
+    fig, ax = beam_figure(H, layer)
+    tile, y = 580, 48
+    if layer === :base
+        put_map_name!(ax, 10, 654, tile, "Water", FIG_STYLE.water, "0.92", "1.03"; fs = 30)
+        put_map_name!(
             ax,
-            l - 92.0,
-            0.5 * (b + t);
-            text = "Calcium Fraction",
-            align = (:center, :center),
-            rotation = 0.5 * pi,
-            fontsize = 27,
-            font = :bold,
-            color = FIG_STYLE.calcium,
+            610,
+            654,
+            tile,
+            "Calcium",
+            FIG_STYLE.calcium,
+            "0",
+            "0.06";
+            fs = 30,
         )
         return fig
     end
@@ -7941,10 +8057,10 @@ function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
             Float64(H),
             (
                 "1. Solved Alone, Every Voxel Is Noisy",
-                "2. Now Every Voxel Listens to Its Neighbors",
+                "2. Now Every Voxel Uses Its Neighbors",
             )[step_no],
             (
-                "All rod voxels hold the same mixture, but noise spreads them into a tilted cloud.",
+                "All voxels of the water hold the same material, but noise gives each one a different value.",
                 "Each iteration moves a voxel toward its neighbors, but never far from its own two CT numbers.",
             )[step_no],
             step_no,
@@ -7953,48 +8069,38 @@ function niu_scene(s, step_no::Int, n::Int, layer::Symbol)
         return fig
     end
     M = s.niu[n + 1]
-    put_image!(
-        fig,
-        ax,
-        30,
-        180,
-        470,
-        M[:, :, 1],
-        ["#ffffff", FIG_STYLE.water],
-        (0.92, 1.03),
-        FIG_STYLE.water,
-    )
-    for (vox, col, name, dy) in (
-            (s.in_water, FIG_STYLE.water, "Water", 60.0),
-            (s.rods[1], FIG_STYLE.calcium, "Calcium Rod", 60.0),
+    for (m, x, col, range_) in (
+            (1, 10, FIG_STYLE.water, (0.92, 1.03)),
+            (2, 610, FIG_STYLE.calcium, (0.0, 0.06)),
         )
-        scatter!(
-            ax,
-            [fx(M[I, 1]) for I in vox],
-            [fy(M[I, 2]) for I in vox];
-            color = (col, 0.45),
-            markersize = 13,
+        put_image!(fig, x, y, tile, M[:, :, m], MAP_COLORS[col], range_)
+    end
+    top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+    for (m, x, digits) in ((1, 10, 2), (2, 610, 3))
+        sd = spread(M[:, :, m], s.in_water)[2]
+        put_tag!(top, x + tile, y, @sprintf("Noise in the Water: %.4f", sd); fs = 27)
+        put_text!(
+            top,
+            x + 14.0,
+            y + tile - 26.0,
+            n == 0 ? "Direct Solution" : @sprintf("Iteration %d", n),
+            "#ffffff",
+            27;
+            left = true,
         )
-        a, c = spread(M[:, :, 1], vox)[1], spread(M[:, :, 2], vox)[1]
-        put_text!(ax, fx(a), fy(c) + dy, name, col, 27)
     end
     put_text!(
         ax,
-        30.0,
-        135.0,
-        n == 0 ? "Direct Solution" : @sprintf("Iteration %d", n),
+        600.0,
+        22.0,
+        @sprintf(
+            "The average in the calcium rod (right) stays at %.2f water and %.3f calcium.",
+            spread(M[:, :, 1], s.rods[1])[1],
+            spread(M[:, :, 2], s.rods[1])[1],
+        ),
         FIG_STYLE.text,
-        30;
-        left = true,
-    )
-    put_text!(
-        ax,
-        30.0,
-        85.0,
-        @sprintf("Noise in the Water: %.3f", spread(M[:, :, 1], s.in_water)[2]),
-        FIG_STYLE.text,
-        28;
-        left = true,
+        25;
+        bold = false,
     )
     return fig
 end
@@ -8013,100 +8119,94 @@ let
     LoopingFigure(niu_scene(s, 1, 0, :base), frames, 10.0, ticks)
 end
 
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d0a
+# The layout of Animation 5.8.
+const FINAL_GRID = (
+    H = 1130,
+    tile = 225,
+    top = 942,
+    rows = (
+        (3, 1.0, "1", 0, ()),
+        (2, 0.6, "0.60", 3, ("Top Rod",)),
+        (4, 0.35, "0.35", 2, ("Left Rod",)),
+        (5, 0.06, "0.06", 1, ("Right Rod",)),
+    ),
+)
+
 # ╔═╡ 7ffe2554-6ea9-4c09-b984-756ee6668d03
-# All methods on the third patient, one row each. Row 1 is the truth.
-function final_scene(s, row::Int, layer::Symbol)
-    H = 1010
-    fig, ax = beam_figure(H, layer)
-    maps = (s.truth, s.three, s.list, s.smooth)
-    shown = (3, 2, 4, 5)
-    tile = 190
-    x_of(c) = 340 + 215 * (c - 1)
-    y_of(r) = 850 - 210 * r + 5
+# All methods on the third patient, one column each. Column 1 is the truth.
+function final_scene(s, col::Int, layer::Symbol)
+    fig, ax = beam_figure(FINAL_GRID.H, layer)
     if layer === :base
-        for c in 1:4
-            for (y, words) in (
-                    (890.0, MIX.names[shown[c]]),
-                    (859.0, ("(0 to 1)", "(0 to 0.6)", "(0 to 0.35)", "(0 to 0.06)")[c]),
-                )
-                put_text!(ax, x_of(c) + 0.5 * tile, y, words, MIX.colors[shown[c]], 25)
-            end
-        end
-        # the names of all rows, and an empty frame for each map that comes later
-        for r in 1:4
-            for (dy, words) in (
-                    (125.0, ("True", "Three", "The List", "List With")),
-                    (90.0, ("Materials", "Materials (kVp)", "(keV)", "Neighbors (keV)")),
-                )
-                put_text!(ax, 20.0, y_of(r) + dy, words[r], FIG_STYLE.text, 28; left = true)
-            end
-            for c in 1:4
-                put_frame!(ax, x_of(c), y_of(r), tile, tile)
-            end
+        put_grid_names!(
+            ax,
+            (
+                ("True Materials", "Simplified Patient"),
+                ("Three Materials", "kVp Images"),
+                ("The List", "keV Images"),
+                ("List + Neighbors", "keV Images"),
+            ),
+            FINAL_GRID.rows,
+            FINAL_GRID.tile,
+            FINAL_GRID.top,
+        )
+        for r in 1:4, c in 1:4
+            put_frame!(
+                ax,
+                grid_spot(c, r, 4, FINAL_GRID.tile, FINAL_GRID.top)...,
+                FINAL_GRID.tile,
+                FINAL_GRID.tile,
+            )
         end
         return fig
     end
     put_headline!(
         ax,
-        Float64(H),
+        Float64(FINAL_GRID.H),
         (
             "1. The True Materials",
             "2. Three Materials: The Lipid Is Missing",
             "3. The List: The Lipid Appears, With Noise",
             "4. List With Neighbors: Less Noise",
-        )[row],
+        )[col],
         (
             "Three rods in water: fatty tissue with 4% contrast (top), iodine (left), and calcium (right).",
-            "Lipid was not allowed, so its map is empty. Even the air around the body is called contrast.",
+            "Lipid was not included. Even the air around the body is called contrast.",
             "From the keV images, each voxel uses its own triplet. Noise puts some false lipid into the water.",
             "Each voxel also has to agree with its neighbors. A little false contrast stays in the calcium rod.",
-        )[row],
-        row,
+        )[col],
+        col,
         4,
     )
-    for r in 1:row
-        a, sd = spread(maps[r][:, :, 2], s.rods[3])
-        put_text!(
-            ax,
-            20.0,
-            y_of(r) + 45.0,
-            r == 2 ?
-                "Lipid: Not Allowed" :
-                r == 1 ?
-                    "Lipid in Rod: 0.50" :
-                    @sprintf("Lipid in Rod: %.2f ± %.2f", a, sd),
-            MIX.colors[2],
-            24;
-            left = true,
-        )
-    end
     return fig
 end
 
 # ╔═╡ be6a1031-cf3f-4190-84c5-ba5b7b2d07e0
-# The maps of one row, stored once and shown with every later row.
-function final_row(s, r::Int)
-    fig, ax = beam_figure(1010, :still)
-    for (c, m) in enumerate((3, 2, 4, 5))
-        put_image!(
-            fig,
-            ax,
-            340 + 215 * (c - 1),
-            855 - 210 * r,
-            190,
-            (s.truth, s.three, s.list, s.smooth)[r][:, :, m],
-            ["#ffffff", MIX.colors[m]],
-            (0.0, (1.0, 0.6, 0.35, 0.06)[c]),
-            MIX.colors[m],
-        )
-    end
+# The maps of one method, stored once and shown with every later step.
+function final_column(s, c::Int)
+    fig, _ = beam_figure(FINAL_GRID.H, :still)
+    put_grid_column!(
+        fig,
+        s,
+        (s.truth, s.three, s.list, s.smooth)[c],
+        c,
+        4,
+        FINAL_GRID.rows,
+        FINAL_GRID.tile,
+        FINAL_GRID.top,
+        (1200, FINAL_GRID.H);
+        missing_map = c == 2 ? 2 : 0,
+    )
     return fig
 end
 
 # ╔═╡ 6c2feee1-9935-4b35-a384-c994a5cb2b28
 let
     s = SEC5
-    frames = vcat([final_row(s, r) for r in 1:4], [final_scene(s, r, :still) for r in 1:4])
+    frames = vcat(
+        [final_column(s, r) for r in 1:4],
+        [final_scene(s, r, :still) for r in 1:4],
+    )
     ticks = [vcat(1:r, 4 + r) for r in 1:4 for _ in 1:(r == 4 ? 70 : 40)]
     LoopingFigure(final_scene(s, 1, :base), frames, 10.0, ticks)
 end
@@ -8219,7 +8319,7 @@ function list_scene(s, case::Int, k::Int, z::Float64, layer::Symbol)
     name, p, at, average = list_cases(s)[max(case, 1)]
     if layer === :still
         put_zoom!(ax, box, 1.0, s.U)
-        put_found!(fig, ax, 700, 325, 150, s.kev[1], at, FIG_STYLE.ray)
+        put_found!(fig, 700, 325, 150, s.kev[1], at)
         put_text!(ax, 870.0, 455.0, name, FIG_STYLE.text, 27; left = true)
         put_text!(
             ax,
@@ -8827,11 +8927,15 @@ function bowl_walk(d; n_step::Int = 6)
     return (; photons, counted, cost, slope, bend, guess)
 end
 
+# ╔═╡ 6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d05
+# The colors of the materials (numbers of `MIX`) in a picture of the whole patient. They are brighter than in `MIX`, because the background is black.
+const MIX_COLORS = ("#000000", "#ffc81f", "#1c3f86", "#c07cff", "#e58a55")
+
 # ╔═╡ 6791469b-2f43-400f-8f2c-190376ae79c0
-# One color per voxel for a picture of the whole patient: 8 shades from outside (transparent) to the color of the strongest rod material.
+# One color per voxel for a picture of the whole patient: 8 shades of each material, from black outside to the color of the strongest rod material.
 const MIX_SHADES = vcat(
-    [FIG_STYLE.body * string(round(Int, 255 * k / 7); base = 16, pad = 2) for k in 0:7],
-    [blend("#ffffff", MIX.colors[m], 0.3 + 0.1 * k) for m in (2, 4, 5) for k in 0:7],
+    [blend("#000000", MIX_COLORS[3], k / 7) for k in 0:7],
+    [blend("#000000", MIX_COLORS[m], 0.3 + 0.1 * k) for m in (2, 4, 5) for k in 0:7],
 )
 
 # ╔═╡ e2109a5a-8d30-487e-8951-78aa9aa95649
@@ -8878,13 +8982,10 @@ function put_map_key!(
             )[m]
         w = line == "" ? 36.0 : 45.0
         for k in 1:5
-            col = m == 1 ?
-                "#ffffff" :
-                m == 3 ? FIG_STYLE.body : blend("#ffffff", MIX.colors[m], 0.2 + 0.16 * k)
             poly!(
                 ax,
-                box_pts(x + w * (k - 1) / 5, x + w * k / 5, y - 13.0, y + 13.0);
-                color = col,
+                box_pts(x + w * (k - 1) / 5, x + w, y - 13.0, y + 13.0);
+                color = blend("#000000", MIX_COLORS[m], m == 3 ? 1.0 : 0.2 + 0.16 * k),
                 strokewidth = 0,
             )
         end
@@ -8999,17 +9100,7 @@ function loop_scene(s, step_no::Int, r::Int, u::Float64, layer::Symbol)
     predicted = run.photons[r][1]
     miss = [100.0 * (s.measured[1][c] - predicted[c]) / predicted[c] for c in cells]
     if layer === :still
-        put_image!(
-            fig,
-            ax,
-            229,
-            199,
-            312,
-            mix_picture(run.maps[r]),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.gray_light,
-        )
+        put_image!(fig, 229, 199, 312, mix_picture(run.maps[r]), MIX_SHADES, (1.0, 32.0))
         put_solid!(
             ax,
             box_pts(tube[1] - 54.0, tube[1] + 6.0, tube[2] - 37.0, tube[2] + 19.0),
@@ -9323,69 +9414,39 @@ let
 end
 
 # ╔═╡ 59e3760f-27df-4b17-80b3-bff9f2fc61f7
-# The same photons, two starts. The maps after round `s.rounds[r]`, and the true maps in the last row.
+# The same photons, two starts. The maps after round `s.rounds[r]`, and the true maps in the last column.
 function starts_scene(s, sec5, step_no::Int, r::Int, layer::Symbol)
-    H = 1010
+    H, tile, top = 1085, 290, 896
     fig, ax = beam_figure(H, layer)
-    tile = 250
-    x_of(c) = 360 + 283 * (c - 1)
-    y_of(row) = 875 - 285 * row
-    shown = ((2, 0.6, 3), (4, 0.35, 2), (5, 0.06, 1))
+    rows = (
+        (2, 0.6, "0.60", 3, ("Top Rod",)),
+        (4, 0.35, "0.35", 2, ("Left Rod",)),
+        (5, 0.06, "0.06", 1, ("Right Rod",)),
+    )
     if layer === :base
-        put_text!(
+        put_grid_names!(
             ax,
-            20.0,
-            868.0,
-            "Rod Averages ± Noise",
-            FIG_STYLE.subtitle,
-            21;
-            left = true,
-            bold = false,
+            (
+                ("Start: List", "List of Section 5, kVp Images"),
+                ("Start: Plain Water", "No Rods at All"),
+                ("True Materials", "Simplified Patient"),
+            ),
+            rows,
+            tile,
+            top,
         )
-        for (c, (m, top, _)) in enumerate(shown)
-            put_text!(
-                ax,
-                x_of(c) + 125.0,
-                868.0,
-                MIX.names[m] * @sprintf(" (0 to %.2f)", top),
-                MIX.colors[m],
-                26,
-            )
-            put_image!(
-                fig,
-                ax,
-                x_of(c),
-                y_of(3),
-                tile,
-                sec5.truth[:, :, m],
-                ["#ffffff", MIX.colors[m]],
-                (0.0, top),
-                MIX.colors[m],
-            )
-        end
-        for (row, (a, c)) in enumerate((
-                ("Start: List", "on kVp Images"),
-                ("Start:", "Plain Water"),
-                ("True", "Materials"),
-            ))
-            put_text!(ax, 20.0, y_of(row) + 215.0, a, FIG_STYLE.text, 30; left = true)
-            put_text!(ax, 20.0, y_of(row) + 177.0, c, FIG_STYLE.text, 30; left = true)
-        end
-        for (k, (m, v)) in enumerate((
-                (2, "Lipid: 0.50"),
-                (4, "Contrast: 0.300"),
-                (5, "Calcium: 0.050"),
-            ))
-            put_text!(
-                ax,
-                20.0,
-                y_of(3) + 130.0 - 36.0 * (k - 1),
-                v,
-                MIX.colors[m],
-                26;
-                left = true,
-            )
-        end
+        put_grid_column!(
+            fig,
+            sec5,
+            sec5.truth,
+            3,
+            3,
+            rows,
+            tile,
+            top,
+            (1200, H);
+            digits = (2, 2, 2, 3, 3),
+        )
         return fig
     end
     put_headline!(
@@ -9404,43 +9465,29 @@ function starts_scene(s, sec5, step_no::Int, r::Int, layer::Symbol)
         step_no,
         3,
     )
-    for (row, run) in enumerate((s.list, s.water))
-        for (c, (m, top, rod)) in enumerate(shown)
-            put_image!(
-                fig,
-                ax,
-                x_of(c),
-                y_of(row),
-                tile,
-                run.maps[r][:, :, m],
-                ["#ffffff", MIX.colors[m]],
-                (0.0, top),
-                MIX.colors[m],
-            )
-            a, sd = spread(run.maps[r][:, :, m], sec5.rods[rod])
-            put_text!(
-                ax,
-                20.0,
-                y_of(row) + 130.0 - 36.0 * (c - 1),
-                MIX.names[m] *
-                    (
-                        m > 2 ?
-                            @sprintf(": %.3f ± %.3f", a, sd) :
-                            @sprintf(": %.2f ± %.2f", a, sd)
-                    ),
-                MIX.colors[m],
-                26;
-                left = true,
-            )
-        end
+    for (c, run) in enumerate((s.list, s.water))
+        put_grid_column!(
+            fig,
+            sec5,
+            run.maps[r],
+            c,
+            3,
+            rows,
+            tile,
+            top,
+            (1200, H);
+            digits = (2, 2, 2, 3, 3),
+        )
     end
     if step_no == 3
-        # the two lipid maps that do not agree
-        l, r, b, t = x_of(1) - 9.0,
-            x_of(1) + tile + 9.0,
-            y_of(2) - 9.0,
-            y_of(1) + tile + 9.0
-        put_mark!(ax, [(l, b), (r, b), (r, t), (l, t), (l, b)])
+        # the fatty rod in the two lipid maps, which do not agree
+        px = tile / 12.0
+        over = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        for c in 1:2
+            x, y = grid_spot(c, 1, 3, tile, top)
+            x, y = x + px * (RODS[3].x + 6.0), y + px * (RODS[3].y + 6.0)
+            put_mark!(over, circle_pts(x, y, 1.9 * px))
+        end
     end
     return fig
 end
@@ -9735,77 +9782,53 @@ let
 end
 
 # ╔═╡ de0d41c7-f97a-404e-a1f3-882e43e08eaa
-# Lipid, contrast, and calcium maps of the disk in one row, with the average values in the rods on the left. `rows` holds
-# (name, second line of the name, maps), and `tile` is the size of one map.
-function put_map_rows!(fig::Figure, ax::Axis, s, rows, tile::Int, top::Int;
-    shown::Int = length(rows), # the rows after this one have a name and empty frames
-)
-    x_of(c) = 1180 - tile - (tile + 28) * (3 - c)
-    for (c, m) in enumerate((2, 4, 5))
-        put_text!(
+# Lipid, contrast, and calcium maps of the disk for two methods, one row each. `rows` holds (name, second line of the name, maps).
+function put_map_rows!(fig::Figure, ax::Axis, s, rows, tile::Int, top::Int, H::Int)
+    at(c, r) = grid_spot(c, r, 3, tile, top)
+    for (c, (m, high)) in enumerate(((2, "0.60"), (4, "0.35"), (5, "0.06")))
+        put_map_name!(
             ax,
-            x_of(c) + 0.5 * tile,
-            top + tile + 26.0,
-            MIX.names[m] * ("", " (0 to 0.60)", "", " (0 to 0.35)", " (0 to 0.06)")[m],
+            at(c, 1)[1],
+            top + 24,
+            tile - 16,
+            MIX.names[m],
             MIX.colors[m],
-            tile > 230 ? 26 : 22,
+            "0",
+            high,
         )
     end
-    put_text!(
-        ax,
-        20.0,
-        top - (tile + 26) * (length(rows) - 1) + 8.0,
-        "Averages in Each Rod. 0 Is White.",
-        FIG_STYLE.subtitle,
-        21;
-        left = true,
-        bold = false,
-    )
-    for (row, (a, b, F)) in enumerate(rows)
-        y = top - (tile + 26) * (row - 1)
-        put_text!(ax, 20.0, y + tile - 24.0, a, FIG_STYLE.text, 28; left = true)
+    for (r, (a, b, F)) in enumerate(rows)
+        mid = at(1, r)[2] + 0.5 * tile
+        put_text!(ax, 15.0, mid + 18.0, a, FIG_STYLE.text, 27; left = true)
         put_text!(
             ax,
-            20.0,
-            y + tile - 58.0,
+            15.0,
+            mid - 18.0,
             b,
-            FIG_STYLE.text,
-            24;
+            FIG_STYLE.subtitle,
+            22;
             left = true,
             bold = false,
         )
-        for (c, (m, high, rod)) in enumerate(((2, 0.6, 3), (4, 0.35, 2), (5, 0.06, 1)))
-            if row > shown
-                put_frame!(ax, x_of(c), y, tile, tile)
-                continue
-            end
+        for (c, (m, high)) in enumerate(((2, 0.6), (4, 0.35), (5, 0.06)))
             put_image!(
                 fig,
-                ax,
-                x_of(c),
-                y,
+                at(c, r)...,
                 tile,
                 F[:, :, m],
-                ["#ffffff", MIX.colors[m]],
+                MAP_COLORS[MIX.colors[m]],
                 (0.0, high),
-                MIX.colors[m],
             )
-            v, sd = spread(F[:, :, m], s.rods[rod])
-            put_text!(
-                ax,
-                20.0,
-                y + tile - 98.0 - 34.0 * (c - 1),
-                MIX.names[m] *
-                    (
-                        sd < 1.0e-6 && startswith(a, "True") ?
-                            (m == 5 ? @sprintf(": %.3f", v) : @sprintf(": %.2f", v)) :
-                            m > 2 ?
-                                @sprintf(": %.3f ± %.3f", v, sd) :
-                                @sprintf(": %.2f ± %.2f", v, sd)
-                    ),
-                MIX.colors[m],
-                25;
-                left = true,
+        end
+        tags = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        for (c, (m, rod)) in enumerate(((2, 3), (4, 2), (5, 1)))
+            x, y = at(c, r)
+            put_tag!(
+                tags,
+                x + tile,
+                y,
+                average_text(F[:, :, m], s.rods[rod], m == 2 ? 2 : 3);
+                fs = 25,
             )
         end
     end
@@ -9822,17 +9845,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
     if step_no == 1
         for (n, F) in enumerate(o.samples)
             x = 20 + 397 * (n - 1)
-            put_image!(
-                fig,
-                ax,
-                x,
-                260,
-                366,
-                mix_picture(F),
-                MIX_SHADES,
-                (1.0, 32.0),
-                FIG_STYLE.gray_dark,
-            )
+            put_image!(fig, x, 260, 366, mix_picture(F), MIX_SHADES, (1.0, 32.0))
             put_text!(ax, x + 183.0, 225.0, "Simulated Patient $n", FIG_STYLE.text, 28)
         end
         put_map_key!(ax, 20.0, H - 118.0)
@@ -9857,17 +9870,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
         for (n, name) in enumerate(("80 kVp", "140 kVp"))
             y = (400, 60)[n]
             M = s.im[3][n]
-            im_ax = put_image!(
-                fig,
-                ax,
-                20,
-                y,
-                290,
-                M,
-                :grays,
-                (-300.0, 700.0),
-                FIG_STYLE.gray_dark,
-            )
+            im_ax = put_image!(fig, 20, y, 290, M, GRAY, (-300.0, 700.0))
             put_text!(
                 ax,
                 165.0,
@@ -9893,7 +9896,7 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                 g,
                 g,
                 M[(I0[1] - 2):(I0[1] + 2), (I0[2] - 2):(I0[2] + 2)];
-                colormap = :grays,
+                colormap = GRAY,
                 colorrange = (-300.0, 700.0),
             )
             for q in 0:5
@@ -9948,9 +9951,9 @@ function learn_scene(s, o, step_no::Int, k::Int, layer::Symbol)
                     "after training",
                 step_no == 3 ? o.rounds[k] : o.both,
             ),
-            ("True Materials", "", s.truth),
+            ("True", "materials", s.truth),
         )
-        put_map_rows!(fig, ax, s, rows, 250, 425)
+        put_map_rows!(fig, ax, s, rows, 322, 694, H)
     end
     put_headline!(
         ax,
@@ -10115,17 +10118,7 @@ function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
     )
     for (n, (name, F)) in enumerate(items)
         x = 30 + 400 * (n - 1)
-        put_image!(
-            fig,
-            ax,
-            x,
-            y,
-            size,
-            mix_picture(F),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_image!(fig, x, y, size, mix_picture(F), MIX_SHADES, (1.0, 32.0))
         put_text!(ax, x + 165.0, y + 358.0, name, FIG_STYLE.text, 28)
         for (q, title, cx) in (
                 (2, "Left Rod", x + 54.0),
@@ -10162,9 +10155,9 @@ function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
     put_text!(
         top,
         830.0 + k * (cx - 0.5),
-        y + k * (cy - 0.5) + 80.0,
+        y + k * (cy - 0.5) - 82.0,
         "Wrong",
-        FIG_STYLE.danger,
+        "#ffffff",
         26,
     )
     if step_no == 2
@@ -10240,19 +10233,44 @@ end
 # Learning from the scan itself. Step 1: maps from the odd and from the even angles. Step 2: the maps that the network learned.
 # Step 3: one step with the learned maps in the cost (Eq. 23).
 function self_scene(s, o, step_no::Int, layer::Symbol)
-    H = 1170
+    H, tile, top = 935, 240, 746
     fig, ax = beam_figure(H, layer)
-    layer === :base && return fig
     rows = (
-        ("Odd Angles", "list on their kVp images", o.odd),
-        ("Even Angles", "list on their kVp images", o.even),
-        ("Learned", "from both halves", o.learned),
-        ("One Step", "with the learned maps", o.step),
+        (2, 0.6, "0.60", 3, ("Top Rod", "True: 0.50")),
+        (4, 0.35, "0.35", 2, ("Left Rod", "True: 0.300")),
+        (5, 0.06, "0.06", 1, ("Right Rod", "True: 0.050")),
     )
-    put_map_rows!(fig, ax, s, rows, 236, 794; shown = step_no + 1)
-    put_text!(ax, 20.0, 1050.0, "True:", FIG_STYLE.text, 24; left = true)
-    for (x, v, m) in ((92.0, "0.50", 2), (160.0, "0.300", 4), (242.0, "0.050", 5))
-        put_text!(ax, x, 1050.0, v, MIX.colors[m], 24; left = true)
+    if layer === :base
+        put_grid_names!(
+            ax,
+            (
+                ("Odd Angles", "List, kVp Images"),
+                ("Even Angles", "List, kVp Images"),
+                ("Learned", "From Both Halves"),
+                ("One Step", "With the Learned Maps"),
+            ),
+            rows,
+            tile,
+            top,
+        )
+        for c in 3:4, r in 1:3
+            put_frame!(ax, grid_spot(c, r, 4, tile, top)..., tile, tile)
+        end
+        return fig
+    end
+    for (c, F) in enumerate((o.odd, o.even, o.learned, o.step)[1:(step_no + 1)])
+        put_grid_column!(
+            fig,
+            s,
+            F,
+            c,
+            4,
+            rows,
+            tile,
+            top,
+            (1200, H);
+            digits = (2, 2, 2, 3, 3),
+        )
     end
     put_headline!(
         ax,
@@ -10441,17 +10459,7 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
         return fig
     end
     if layer === :still
-        im_ax = put_image!(
-            fig,
-            ax,
-            20,
-            190,
-            380,
-            M,
-            :grays,
-            (-300.0, 700.0),
-            FIG_STYLE.gray_dark,
-        )
+        im_ax = put_image!(fig, 20, 190, 380, M, GRAY, (-300.0, 700.0))
         px = N_G / 12.0
         c = circle_pts(
             0.5 + px * (RODS[rod].x + 6.0),
@@ -10640,17 +10648,7 @@ end
 function put_disks!(fig::Figure, ax::Axis, s, items, y::Int, shown)
     for (n, (title, F)) in enumerate(items)
         x = 30 + 400 * (n - 1) + 200 * (3 - length(items)) * (length(shown) == 1)
-        put_image!(
-            fig,
-            ax,
-            x,
-            y,
-            340,
-            mix_picture(F),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_image!(fig, x, y, 340, mix_picture(F), MIX_SHADES, (1.0, 32.0))
         put_text!(ax, x + 170.0, y + 366.0, title, FIG_STYLE.text, 27)
         for (i, q) in enumerate(shown)
             v = [spread(F[:, :, m], s.rods[q])[1] for m in (4, 5)]
@@ -10837,17 +10835,7 @@ function two_answers_scene(o, step_no::Int, layer::Symbol)
                 4,
             ),
         )
-        put_image!(
-            fig,
-            ax,
-            30,
-            y,
-            size,
-            mix_picture(F),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_image!(fig, 30, y, size, mix_picture(F), MIX_SHADES, (1.0, 32.0))
         put_text!(ax, 30.0, y + size + 24.0, name, FIG_STYLE.text, 28; left = true)
         put_text!(ax, 165.0, y - 26.0, line, MIX.colors[m], 27)
     end
@@ -10947,13 +10935,13 @@ function population_scene(s, o, step_no::Int, layer::Symbol)
         poly!(
             ax,
             box_pts(x, x + 340.0 * share, 612.0, 642.0);
-            color = MIX.colors[5],
+            color = MIX_COLORS[5],
             strokewidth = 0,
         )
         poly!(
             ax,
             box_pts(x + 340.0 * share, x + 340.0, 612.0, 642.0);
-            color = MIX.colors[4],
+            color = MIX_COLORS[4],
             strokewidth = 0,
         )
         lines!(
@@ -11087,17 +11075,7 @@ function six_scans_scene(o, step_no::Int, layer::Symbol)
     true_values = step_no == 5 ? (0.75, 0.2) : (0.3, 0.05)
     for (n, (F, r)) in enumerate(zip(o.maps[scan], o.table[scan]))
         l = 20 + 235 * (n - 1)
-        put_image!(
-            fig,
-            ax,
-            l,
-            183,
-            220,
-            mix_picture(F),
-            MIX_SHADES,
-            (1.0, 32.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_image!(fig, l, 183, 220, mix_picture(F), MIX_SHADES, (1.0, 32.0))
         x = l + 110.0
         put_text!(
             ax,
@@ -11892,7 +11870,7 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
                 y,
                 w,
                 M,
-                ["#ffffff", col],
+                MAP_COLORS[col],
                 range;
                 stage,
                 tall,
@@ -11909,7 +11887,7 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
             )
         end
     end
-    lows, highs = ["#ffffff", FIG_STYLE.ray], ["#ffffff", FIG_STYLE.high]
+    lows, highs = MAP_COLORS[FIG_STYLE.ray], MAP_COLORS[FIG_STYLE.high]
     names = Dict(
         :patient => ("Patient", "Real Tissue"),
         :counts => ("Photon Counts", "Two Readings"),
@@ -11935,12 +11913,12 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
                 200,
                 200,
                 (
-                    (p.lengths[1], ["#ffffff", FIG_STYLE.water], (0.0, 36.0)),
-                    (p.lengths[2], ["#ffffff", FIG_STYLE.iodine], (0.0, 0.025)),
+                    (p.lengths[1], MAP_COLORS[FIG_STYLE.water], (0.0, 36.0)),
+                    (p.lengths[2], MAP_COLORS[FIG_STYLE.iodine], (0.0, 0.025)),
                 ),
             )
         elseif kind in (:images, :image)
-            both = map(M -> (M, :grays, (-400.0, 600.0)), p.images)
+            both = map(M -> (M, GRAY, (-200.0, 600.0)), p.images)
             cards(mid, 220, 146, both[1:(kind === :images ? 2 : 1)])
         elseif kind === :two_maps
             small_maps(
@@ -11968,7 +11946,7 @@ function routes_scene(p, c, step_no::Int, u::Float64, layer::Symbol; columns = 1
             if step_no == 6
                 # one reading gave all bright voxels to the contrast agent
                 top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-                put_text!(top, mid + 79.0, mid_y - 90.5, "None Found", FIG_STYLE.danger, 22)
+                put_text!(top, mid + 79.0, mid_y - 90.5, "None Found", "#ffffff", 22)
             end
         elseif kind === :network
             put_network!(ax, mid - 105.0, mid + 105.0, mid_y - 105.0, mid_y + 105.0)
@@ -12031,15 +12009,14 @@ md"""
 """
 
 # ╔═╡ c22efec4-87c7-4b83-b788-542b7879ed01
-# The chest slice, or a part of it (columns rx, rows ry), at a fixed place with a frame.
-function put_slice!(fig::Figure, ax::Axis, l, b, w, M, rx, ry, map_, range, col::String)
-    h = w * length(ry) / length(rx)
+# The chest slice, or a part of it (columns rx, rows ry), at a fixed place.
+function put_slice!(fig::Figure, l, b, w, M, rx, ry, map_, range)
     im_ax = stage_axis(
         fig,
         l,
         l + w,
         b,
-        round(Int, b + h),
+        round(Int, b + w * length(ry) / length(rx)),
         (first(rx) - 0.5, last(rx) + 0.5),
         (first(ry) - 0.5, last(ry) + 0.5),
     )
@@ -12050,13 +12027,7 @@ function put_slice!(fig::Figure, ax::Axis, l, b, w, M, rx, ry, map_, range, col:
         M[rx, ry];
         colormap = map_,
         colorrange = range,
-    )
-    lines!(
-        ax,
-        Float64[l, l + w, l + w, l, l],
-        Float64[b, b, b + h, b + h, b];
-        color = col,
-        linewidth = 3,
+        interpolate = true,
     )
     return nothing
 end
@@ -12076,26 +12047,17 @@ function put_chest_rows!(fig::Figure, ax::Axis, c, runs)
             (5, 0.12),
         ))
         x, y = 15 + 397 * (q - 1), (405, 65)[row]
-        put_slice!(
-            fig,
+        put_slice!(fig, x, y, w, F[:, :, m], rx, ry, MAP_COLORS[MIX.colors[m]], (0.0, top))
+        put_map_name!(
             ax,
             x,
-            y,
+            y + 270,
             w,
-            F[:, :, m],
-            rx,
-            ry,
-            ["#ffffff", MIX.colors[m]],
-            (0.0, top),
+            "$name: $(MIX.names[m])",
             MIX.colors[m],
-        )
-        put_text!(
-            ax,
-            x + 0.5 * w,
-            y + 270.0,
-            "$name: $(MIX.names[m]) (0 to $(top == 1.0 ? 1 : top))",
-            MIX.colors[m],
-            23,
+            "0",
+            top == 1.0 ? "1" : string(top);
+            fs = 24,
         )
         l, r, b, t = x + z * (i0 - 21),
             x + z * (i0 + 22),
@@ -12103,28 +12065,21 @@ function put_chest_rows!(fig::Figure, ax::Axis, c, runs)
             y + z * (j0 + 22)
         m == 2 && continue # only the contrast and calcium maps are enlarged
         top = stage_axis(fig, 0, 1200, 0, 800, (0.0, 1200.0), (0.0, 800.0))
-        for (col, wide) in (("#ffffff", 6), ("#000000", 3))
-            lines!(top, [l, r, r, l, l], [b, b, t, t, b]; color = col, linewidth = wide)
-        end
+        put_mark!(top, [(l, b), (r, b), (r, t), (l, t), (l, b)])
     end
-    put_text!(ax, 600.0, 28.0, "0 is white.", FIG_STYLE.subtitle, 22; bold = false)
     return nothing
 end
 
-# ╔═╡ 42f01af2-8589-4951-ba51-c0ce2e460cc6
-const GRAY = ["#000000", "#ffffff"]
-
 # ╔═╡ e6b2d9c4-1a7f-43f8-8c56-0d9e5b3a2f71
-# The words "Blood" and "Plaque" in an enlarged image of the aorta, each with an arrow to its place. The words stand on the lung, which is
-# black in a CT image and white in a map. `spot` is the lower left corner of the image.
+# The words "Blood" and "Plaque" in an enlarged image of the aorta, each with a thin line to its place. The words stand on the lung, which is
+# black in a CT image and in a map. `spot` is the lower left corner of the image.
 function put_vessel_names!(
     ax::Axis,
     c,
     spot,
     tile,
     rx,
-    ry,
-    is_ct::Bool;
+    ry;
     only = ("Blood", "Plaque"),
     fontsize::Int = 23,
 )
@@ -12138,7 +12093,7 @@ function put_vessel_names!(
         y = spot[2] + z * (sum(I[2] for I in v) / length(v) - first(ry) + 0.5)
         a, b = spot[1] + tx * tile, spot[2] + ty * tile
         put_pointer!(ax, a + sx * tile, b + sy * tile, x, y)
-        put_text!(ax, a, b, name, is_ct ? "#ffffff" : FIG_STYLE.text, fontsize)
+        put_text!(ax, a, b, name, "#ffffff", fontsize)
     end
     return nothing
 end
@@ -12153,49 +12108,26 @@ function put_aorta!(fig::Figure, ax::Axis, c, runs)
             (4, 0.3),
             (5, 0.06),
         ))
-        x, y = 30 + 310 * (q - 1), (366, 40)[row]
-        put_slice!(
-            fig,
-            ax,
-            x,
-            y,
-            250,
-            F[:, :, m],
-            (i0 - half):(i0 + half),
-            (j0 - half):(j0 + half),
-            ["#ffffff", MIX.colors[m]],
-            (0.0, top),
-            MIX.colors[m],
-        )
-        put_text!(ax, x + 125.0, y + 294.0, name, FIG_STYLE.text, 22)
-        put_text!(
-            ax,
-            x + 125.0,
-            y + 266.0,
-            "$(MIX.names[m]) (0 to $top)",
-            MIX.colors[m],
-            22,
-        )
-        put_vessel_names!(
-            stage_axis(fig, 0, 1200, 0, 800, (0.0, 1200.0), (0.0, 800.0)),
-            c,
-            (x, y),
-            250,
-            (i0 - half):(i0 + half),
-            (j0 - half):(j0 + half),
-            false,
-        )
-        m == 5 &&
-            put_text!(
-                stage_axis(fig, 0, 1200, 0, 800, (0.0, 1200.0), (0.0, 800.0)),
-                x + 34.0,
-                y + 20.0,
-                "Bone",
-                FIG_STYLE.text,
-                21,
+        x, y = 15 + 318 * (q - 1), (353, 35)[row]
+        cols, rows = (i0 - half):(i0 + half), (j0 - half):(j0 + half)
+        colors = MAP_COLORS[MIX.colors[m]]
+        put_slice!(fig, x, y, 310, F[:, :, m], cols, rows, colors, (0.0, top))
+        row == 1 &&
+            put_map_name!(
+                ax,
+                x,
+                y + 332,
+                296,
+                MIX.names[m],
+                MIX.colors[m],
+                "0",
+                string(top),
             )
+        over = stage_axis(fig, 0, 1200, 0, 800, (0.0, 1200.0), (0.0, 800.0))
+        put_text!(over, x + 12.0, y + 288.0, name, "#ffffff", 25; left = true)
+        put_vessel_names!(over, c, (x, y), 310, cols, rows)
+        m == 5 && put_text!(over, x + 40.0, y + 24.0, "Bone", "#000000", 22)
     end
-    put_text!(ax, 310.0, 17.0, "0 is white.", FIG_STYLE.subtitle, 22; bold = false)
     for (g, (title, m, voxels, truth, top)) in enumerate((
             ("Contrast in the Blood", 4, c.aorta, 0.3, 0.35),
             ("Calcium in the Plaque", 5, c.plaque, 0.05, 0.06),
@@ -12289,23 +12221,7 @@ function learn_chest_scene(c, one, o, step_no::Int, layer::Symbol)
     if step_no == 1
         for (n, F) in enumerate(o.samples)
             x = 20 + 397 * (n - 1)
-            im_ax = stage_axis(fig, x, x + 366, 200, 566, (0.5, 96.5), (0.5, 96.5))
-            g = Float64.(1:96)
-            heatmap!(
-                im_ax,
-                g,
-                g,
-                mix_picture(F);
-                colormap = MIX_SHADES,
-                colorrange = (1.0, 32.0),
-            )
-            lines!(
-                ax,
-                Float64[x, x + 366, x + 366, x, x],
-                [200.0, 200.0, 566.0, 566.0, 200.0];
-                color = FIG_STYLE.gray_dark,
-                linewidth = 3,
-            )
+            put_image!(fig, x, 200, 366, mix_picture(F), MIX_SHADES, (1.0, 32.0))
             put_text!(ax, x + 183.0, 165.0, "Drawing $n", FIG_STYLE.text, 28)
         end
         put_map_key!(ax, 20.0, H - 118.0; line = "", water = "Soft Tissue", lung = true)
@@ -12313,7 +12229,7 @@ function learn_chest_scene(c, one, o, step_no::Int, layer::Symbol)
             ax,
             600.0,
             105.0,
-            "A paler color means less of the material. No drawing looks like a patient.",
+            "A darker color means less of the material. No drawing looks like a patient.",
             FIG_STYLE.text,
             26;
             bold = false,
@@ -12368,21 +12284,9 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
     rx, ry = (i0 - half):(i0 + half), (j0 - half):(j0 + half)
     if layer === :base
         put_text!(ax, 215.0, 836.0, "CT Image at 80 kVp", FIG_STYLE.text, 28)
-        put_slice!(
-            fig,
-            ax,
-            20,
-            425,
-            390,
-            c.kvp[1],
-            rx,
-            ry,
-            :grays,
-            (-200.0, 700.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_slice!(fig, 20, 425, 390, c.kvp[1], rx, ry, GRAY, (-200.0, 650.0))
         top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-        put_vessel_names!(top, c, (20, 425), 390, rx, ry, true)
+        put_vessel_names!(top, c, (20, 425), 390, rx, ry)
         put_text!(top, 84.0, 453.0, "Vertebra", "#ffffff", 23)
         for (n, (name, v, col)) in enumerate((
                 ("Blood", c.aorta, FIG_STYLE.text),
@@ -12401,9 +12305,8 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
         end
         return fig
     end
-    put_text!(ax, 795.0, 836.0, "Contrast (0 to 0.35)", MIX.colors[4], 26)
-    put_text!(ax, 1065.0, 836.0, "Calcium (0 to 0.10)", MIX.colors[5], 26)
-    put_text!(ax, 930.0, 869.0, "0 is white", FIG_STYLE.subtitle, 22; bold = false)
+    put_map_name!(ax, 670, 836, 250, "Contrast", MIX.colors[4], "0", "0.35"; fs = 25)
+    put_map_name!(ax, 940, 836, 250, "Calcium", MIX.colors[5], "0", "0.10"; fs = 25)
     for n in step_no:3, x in (670.0, 940.0)
         y = 560.0 - 270.0 * (n - 1)
         put_frame!(ax, x, y, 250.0, 250.0)
@@ -12441,16 +12344,14 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
         for (q, (m, top)) in enumerate(((4, 0.35), (5, 0.1)))
             put_slice!(
                 fig,
-                ax,
                 670 + 270 * (q - 1),
                 y,
                 250,
                 F[:, :, m],
                 rx,
                 ry,
-                ["#ffffff", MIX.colors[m]],
+                MAP_COLORS[MIX.colors[m]],
                 (0.0, top),
-                MIX.colors[m],
             )
         end
         n == 2 &&
@@ -12459,7 +12360,7 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
                 795.0,
                 y + 125.0,
                 "Not in the List",
-                FIG_STYLE.subtitle,
+                "#c8d0d9",
                 24;
                 bold = false,
             )
@@ -12509,28 +12410,10 @@ function five_plaques_scene(c, runs, step_no::Int, layer::Symbol)
     j0 = argmin(abs.(c.y_cm.(axes(c.label, 2)) .- c.place[2]))
     rx, ry = (i0 - half):(i0 + half), (j0 - half):(j0 + half)
     if layer === :base
-        for (y, m, range) in ((510.0, 4, "0 to 0.35"), (220.0, 5, "0 to 0.10"))
-            put_text!(ax, 20.0, y, MIX.names[m], MIX.colors[m], 28; left = true)
-            put_text!(
-                ax,
-                20.0,
-                y - 36.0,
-                range,
-                FIG_STYLE.text,
-                24;
-                left = true,
-                bold = false,
-            )
-            put_text!(
-                ax,
-                20.0,
-                y - 68.0,
-                "0 is white",
-                FIG_STYLE.subtitle,
-                22;
-                left = true,
-                bold = false,
-            )
+        for (y, m, high) in ((500.0, 4, "0.35"), (210.0, 5, "0.06"))
+            put_text!(ax, 15.0, y, MIX.names[m], MIX.colors[m], 28; left = true)
+            colors = MAP_COLORS[MIX.colors[m]]
+            put_scale!(ax, 15.0, 152.0, y - 38.0, colors, "0", high; fs = 20)
         end
         for (n, (name, from, _)) in enumerate(runs)
             l = 165.0 + 208.0 * (n - 1)
@@ -12544,19 +12427,17 @@ function five_plaques_scene(c, runs, step_no::Int, layer::Symbol)
     end
     for (n, (_, _, F)) in enumerate(runs[1:(step_no + 1)])
         l = 165 + 208 * (n - 1)
-        for (m, b, top, voxels) in ((4, 382, 0.35, c.aorta), (5, 92, 0.1, c.plaque))
+        for (m, b, top, voxels) in ((4, 382, 0.35, c.aorta), (5, 92, 0.06, c.plaque))
             put_slice!(
                 fig,
-                ax,
                 l,
                 b,
                 196,
                 F[:, :, m],
                 rx,
                 ry,
-                ["#ffffff", MIX.colors[m]],
+                MAP_COLORS[MIX.colors[m]],
                 (0.0, top),
-                MIX.colors[m],
             )
             v = spread(F[:, :, m], voxels)[1]
             put_text!(
@@ -12580,29 +12461,9 @@ function five_plaques_scene(c, runs, step_no::Int, layer::Symbol)
     end
     # the names of the parts in the true maps
     top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-    put_vessel_names!(
-        top,
-        c,
-        (165, 382),
-        196,
-        rx,
-        ry,
-        false;
-        only = ("Blood",),
-        fontsize = 20,
-    )
-    put_vessel_names!(
-        top,
-        c,
-        (165, 92),
-        196,
-        rx,
-        ry,
-        false;
-        only = ("Plaque",),
-        fontsize = 20,
-    )
-    put_text!(top, 196.0, 108.0, "Bone", FIG_STYLE.text, 20)
+    put_vessel_names!(top, c, (165, 382), 196, rx, ry; only = ("Blood",), fontsize = 20)
+    put_vessel_names!(top, c, (165, 92), 196, rx, ry; only = ("Plaque",), fontsize = 20)
+    put_text!(top, 196.0, 108.0, "Bone", "#000000", 20)
     put_headline!(
         ax,
         Float64(H),
@@ -12647,49 +12508,41 @@ end
 # Why one CT image is not enough. Step 1: in the 140 kVp image, plaque and contrast have nearly the same CT number.
 # Step 2: the 80 kVp image differs. Step 3: the two maps separate them.
 function why_scene(c, step_no::Int, layer::Symbol; zoom::Bool = true)
-    H = 745
+    H = 775
     fig, ax = beam_figure(H, layer)
     rx, ry = axes(c.label, 1), axes(c.label, 2)
-    l, b, w = 15, 185, 600
+    l, w = 15, 600
     px = w / length(rx)
+    b = 630 - round(Int, px * length(ry))
     i0 = round(Int, c.place[1] / c.h + 0.5 + length(rx) / 2)
     j0 = round(Int, c.place[2] / c.h + 0.5 + length(ry) / 2)
     n_z = 21 # the enlarged region is 3 cm wide, as in all later sections
     zx, zy = (i0 - n_z):(i0 + n_z), (j0 - n_z):(j0 + n_z)
-    tile = 240
-    spots = (
-        (935, 372),
-        (655, 372),
-        (655, 62),
-        (935, 62),
-    ) # 80 kVp, 140 kVp, and the two maps
+    tile = 266
+    # 80 kVp, 140 kVp, contrast map, and calcium map
+    spots = ((919, 364), (640, 364), (640, 52), (919, 52))
     if layer === :base
-        put_slice!(
-            fig,
-            ax,
-            l,
-            b,
-            w,
-            c.kvp[2],
-            rx,
-            ry,
-            GRAY,
-            (-400.0, 800.0),
-            FIG_STYLE.gray_dark,
-        )
+        put_slice!(fig, l, b, w, c.kvp[2], rx, ry, GRAY, (-200.0, 650.0))
         put_text!(
             ax,
-            l + 0.5 * w,
-            b + 422.0,
+            Float64(l),
+            651.0,
             "Chest CT After Contrast Injection, 140 kVp",
             FIG_STYLE.text,
-            27,
+            27;
+            left = true,
         )
         x0, y0 = l + px * (first(zx) - 1), b + px * (first(zy) - 1)
         top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
         s = length(zx) * px
-        for (y, y1) in (zoom ? ((y0 + s, 612.0), (y0, 372.0)) : ())
-            put_mark!(top, [(x0 + s, y), (655.0, y1)], FIG_STYLE.gray_dark)
+        for (y, y1) in (zoom ? ((y0 + s, 630.0), (y0, 364.0)) : ())
+            lines!(
+                top,
+                [x0 + s, Float64(spots[2][1])],
+                [y, y1];
+                color = "#9aa5b1",
+                linewidth = 3,
+            )
         end
         put_mark!(top, [(x0, y0), (x0 + s, y0), (x0 + s, y0 + s), (x0, y0 + s), (x0, y0)])
         return fig
@@ -12697,64 +12550,61 @@ function why_scene(c, step_no::Int, layer::Symbol; zoom::Bool = true)
     shown = step_no == 1 ? (2,) : step_no == 2 ? (1, 2) : (1, 2, 3, 4)
     for q in shown
         x, y = spots[q]
-        M, map_, range, name, col = (
-            (c.kvp[1], GRAY, (-400.0, 800.0), "CT at 80 kVp", FIG_STYLE.ray),
-            (c.kvp[2], GRAY, (-400.0, 800.0), "CT at 140 kVp", FIG_STYLE.high),
+        M, colors, range, name, col, high = (
+            (c.kvp[1], GRAY, (-200.0, 650.0), "Aorta, 80 kVp", FIG_STYLE.ray, ""),
+            (c.kvp[2], GRAY, (-200.0, 650.0), "Aorta, 140 kVp", FIG_STYLE.high, ""),
             (
                 c.smooth[:, :, 4],
-                ["#ffffff", MIX.colors[4]],
+                MAP_COLORS[MIX.colors[4]],
                 (0.0, 0.3),
-                "Contrast (0 to 0.3)",
+                "Contrast Map",
                 MIX.colors[4],
+                "0.30",
             ),
             (
                 c.smooth[:, :, 5],
-                ["#ffffff", MIX.colors[5]],
+                MAP_COLORS[MIX.colors[5]],
                 (0.0, 0.06),
-                "Calcium (0 to 0.06)",
+                "Calcium Map",
                 MIX.colors[5],
+                "0.06",
             ),
         )[q]
-        put_slice!(fig, ax, x, y, tile, M, zx, zy, map_, range, col)
-        put_text!(ax, x + 0.5 * tile, y + tile + 22.0, name, col, 27)
+        put_slice!(fig, x, y, tile, M, zx, zy, colors, range)
+        put_text!(ax, Float64(x), y + tile + 21.0, name, col, 27; left = true)
+        q > 2 && put_scale!(ax, Float64(x), Float64(x + tile), y - 20.0, colors, "0", high)
+    end
+    # the names of the two places inside the vessel
+    top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+    for q in shown
+        only = q == 3 ? ("Blood",) : q == 4 ? ("Plaque",) : ("Blood", "Plaque")
+        put_vessel_names!(top, c, spots[q], tile, zx, zy; only)
+    end
+    hu(n, v) = @sprintf("%d HU", round(Int, spread(c.kvp[n], v)[1]))
+    put_text!(ax, 15.0, 180.0, "Average CT Number", FIG_STYLE.text, 26; left = true)
+    put_text!(ax, 400.0, 180.0, "140 kVp", FIG_STYLE.high, 26)
+    step_no > 1 && put_text!(ax, 555.0, 180.0, "80 kVp", FIG_STYLE.ray, 26)
+    lines!(ax, [15.0, 615.0], [156.0, 156.0]; color = FIG_STYLE.spine, linewidth = 2)
+    for (v, name, col, y) in (
+            (c.aorta, "Blood With Contrast", MIX.colors[4], 128.0),
+            (c.plaque, "Calcified Plaque", MIX.colors[5], 86.0),
+        )
+        put_text!(ax, 15.0, y, name, col, 26; left = true)
+        put_text!(ax, 400.0, y, hu(2, v), FIG_STYLE.text, 27)
+        step_no > 1 && put_text!(ax, 555.0, y, hu(1, v), FIG_STYLE.text, 27)
     end
     put_text!(
         ax,
-        20.0,
-        20.0,
-        "HU: 0 is water and −1000 is air.",
+        15.0,
+        32.0,
+        step_no == 3 ?
+            "A map shows the volume fraction of one material." :
+            "HU: 0 is water and −1000 is air.",
         FIG_STYLE.subtitle,
         23;
         left = true,
         bold = false,
     )
-    step_no == 3 &&
-        put_text!(
-            ax,
-            655.0,
-            20.0,
-            "Maps: volume fractions. White is 0.",
-            FIG_STYLE.subtitle,
-            23;
-            left = true,
-            bold = false,
-        )
-    # the names of the two places inside the vessel
-    top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
-    for q in shown
-        put_vessel_names!(top, c, spots[q], tile, zx, zy, q < 3)
-    end
-    hu(n, v) = @sprintf("%d HU", round(Int, spread(c.kvp[n], v)[1]))
-    put_text!(ax, 385.0, 150.0, "140 kVp", FIG_STYLE.high, 26)
-    step_no > 1 && put_text!(ax, 530.0, 150.0, "80 kVp", FIG_STYLE.ray, 26)
-    for (n, v, name, col, y) in (
-            (1, c.aorta, "Blood With Contrast", MIX.colors[4], 105.0),
-            (2, c.plaque, "Calcified Plaque", MIX.colors[5], 60.0),
-        )
-        put_text!(ax, 20.0, y, name, col, 26; left = true)
-        put_text!(ax, 385.0, y, hu(2, v), FIG_STYLE.text, 27)
-        step_no > 1 && put_text!(ax, 530.0, y, hu(1, v), FIG_STYLE.text, 27)
-    end
     put_headline!(
         ax,
         Float64(H),
@@ -12765,7 +12615,7 @@ function why_scene(c, step_no::Int, layer::Symbol; zoom::Bool = true)
         )[step_no],
         (
             "Inside the aorta, blood with contrast and calcified plaque have nearly the same gray.",
-            "At 80 kVp the two materials change by different amounts.",
+            "At 80 kVp, the two materials change by different amounts.",
             "The contrast map shows the blood. The calcium map shows the plaque and the bone.",
         )[step_no],
         step_no,
@@ -13096,21 +12946,18 @@ function chest_scene(c, step_no::Int, layer::Symbol)
     rx, ry = axes(c.label, 1), axes(c.label, 2)
     w = 376
     at(q) = (15 + 397 * ((q - 1) % 3), q <= 3 ? 405 : 55)
-    name(q, s, col) = put_text!(ax, at(q)[1] + 0.5 * w, at(q)[2] + 272.0, s, col, 28)
+    name(q, s, col) = put_text!(
+        ax,
+        Float64(at(q)[1]),
+        at(q)[2] + 272.0,
+        s,
+        col,
+        28;
+        left = true,
+    )
     if layer === :base
         for (q, k) in ((1, 1), (4, 2))
-            put_slice!(
-                fig,
-                ax,
-                at(q)...,
-                w,
-                c.kev[k],
-                rx,
-                ry,
-                GRAY,
-                (-400.0, 600.0),
-                (FIG_STYLE.ray, FIG_STYLE.high)[k],
-            )
+            put_slice!(fig, at(q)..., w, c.kev[k], rx, ry, GRAY, (-200.0, 500.0))
             name(
                 q,
                 ("Input: 70 keV Image", "Input: 140 keV Image")[k],
@@ -13128,21 +12975,24 @@ function chest_scene(c, step_no::Int, layer::Symbol)
         for (q, m, top) in ((2, 3, 1.0), (3, 2, 1.0), (5, 4, 0.3), (6, 5, 0.12))
             put_slice!(
                 fig,
-                ax,
                 at(q)...,
                 w,
                 F[:, :, m],
                 rx,
                 ry,
-                ["#ffffff", MIX.colors[m]],
+                MAP_COLORS[MIX.colors[m]],
                 (0.0, top),
-                MIX.colors[m],
             )
-            name(
-                q,
-                (m == 3 ? "Soft Tissue" : MIX.names[m]) *
-                    ("", " (0 to 1)", " (0 to 1)", " (0 to 0.3)", " (0 to 0.12)")[m],
+            put_map_name!(
+                ax,
+                at(q)[1],
+                at(q)[2] + 272,
+                w,
+                m == 3 ? "Soft Tissue" : MIX.names[m],
                 MIX.colors[m],
+                "0",
+                ("", "1", "1", "0.3", "0.12")[m];
+                fs = 28,
             )
         end
         a, p = spread(F[:, :, 4], c.aorta), spread(F[:, :, 5], c.plaque)
@@ -13168,10 +13018,10 @@ function chest_scene(c, step_no::Int, layer::Symbol)
             z = w / length(rx)
             i0 = argmin(abs.(c.x_cm.(rx) .- c.place[1])) - 0.5
             j0 = argmin(abs.(c.y_cm.(ry) .- c.place[2])) - 0.5
-            for q in (5, 6), (col, wide) in (("#ffffff", 6), ("#000000", 3))
+            for q in (5, 6)
                 l, r = at(q)[1] + z * (i0 - 21), at(q)[1] + z * (i0 + 22)
                 b, t = at(q)[2] + z * (j0 - 21), at(q)[2] + z * (j0 + 22)
-                lines!(top, [l, r, r, l, l], [b, b, t, t, b]; color = col, linewidth = wide)
+                put_mark!(top, [(l, b), (r, b), (r, t), (l, t), (l, b)])
             end
         end
         for (q, vox, dx, dy) in ((5, c.aorta, -80.0, -34.0), (6, c.plaque, 58.0, 62.0))
@@ -13191,7 +13041,7 @@ function chest_scene(c, step_no::Int, layer::Symbol)
                 x + dx - 6.0,
                 y + dy + (q == 5 ? -14.0 : 16.0),
                 q == 5 ? "Aorta" : "Plaque",
-                MIX.colors[q - 1],
+                "#ffffff",
                 22,
             )
         end
@@ -13237,7 +13087,7 @@ function chest_scene(c, step_no::Int, layer::Symbol)
         end
         for (i, line) in enumerate((
                 "Soft tissue replaces water, also in the diluted contrast.",
-                "Both images share one gray scale (−400 to 600 HU).",
+                "Both images share one gray scale (−200 to 500 HU).",
             ))
             put_text!(
                 ax,
@@ -13573,6 +13423,11 @@ end
 # ╠═cb6f9ce4-5e4c-4427-b1a0-ae1d68663158
 # ╠═24c48661-4b13-4772-bee8-814ba041cd17
 # ╠═5c0e7a52-6f0b-4d0e-9a35-2b1c8e4f7d10
+# ╠═42f01af2-8589-4951-ba51-c0ce2e460cc6
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d01
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d02
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d03
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d04
 # ╠═97a46395-1b10-4b95-83c0-8951a4efd918
 # ╠═29cd86f4-5e43-44b5-9fbd-60cbd8223317
 # ╠═3b73c678-b3da-47c2-afb4-d09c000cc3d7
@@ -13662,7 +13517,12 @@ end
 # ╠═c2cf2a82-bfe7-4f56-8131-287c1d0eb832
 # ╠═8a1efb6d-7785-48a8-815b-e274f99f45b8
 # ╠═abf99667-e59b-4864-b210-f41509c3e646
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d06
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d07
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d08
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d09
 # ╠═d4755d51-3f70-4f8f-8fdc-e092c1023bbc
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d0a
 # ╠═7ffe2554-6ea9-4c09-b984-756ee6668d03
 # ╠═be6a1031-cf3f-4190-84c5-ba5b7b2d07e0
 # ╠═8707f327-2166-438e-bdc1-b5076454034f
@@ -13676,6 +13536,7 @@ end
 # ╠═d530fa6d-f62b-4802-a4ac-53f2a65da749
 # ╠═d4e170de-ac3e-4321-ae0b-dccbe0fd0f5c
 # ╠═375d7b50-706c-446d-a8d6-f52a8f8f5bf9
+# ╠═6f2d8b14-95c7-4e0a-b3d1-7a4c2e9f5d05
 # ╠═6791469b-2f43-400f-8f2c-190376ae79c0
 # ╠═e2109a5a-8d30-487e-8951-78aa9aa95649
 # ╠═8d3f6b1e-27c4-4e59-b8a0-61f0c9d2e735
@@ -13730,7 +13591,6 @@ end
 # ╠═ffc05890-129f-4194-a1dd-533730d89cce
 # ╟─58321a68-3f73-4688-8f87-128b60164728
 # ╠═c22efec4-87c7-4b83-b788-542b7879ed01
-# ╠═42f01af2-8589-4951-ba51-c0ce2e460cc6
 # ╠═e6b2d9c4-1a7f-43f8-8c56-0d9e5b3a2f71
 # ╠═24a12cd0-ad0f-4b08-9f74-9675f28a671b
 # ╠═fe5a7757-5ee0-40c6-862c-61f417962cd6
