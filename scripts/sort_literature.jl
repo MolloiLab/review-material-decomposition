@@ -138,7 +138,7 @@ function compare_with_human_studies(path)
     )
 end
 
-# Test 2 with human decisions: the experts of a published review sorted methods into projection domain, image domain, and one step. How
+# Test 2 with human decisions: the experts of a published review describe methods in sections for the projection domain, the image domain, and one step. How
 # often is the domain in this review the same? Methods with two expert families or without a stated domain in this review are left out.
 function compare_with_human_families(path, label)
     rows = csv_rows(path)

@@ -91,6 +91,8 @@ Examples:
     r0004|E|-|?|0|D|P|i
     r0005|R|-|-|-|-|-|-
 
+In `literature_labels.csv`, reader A is Claude Sonnet 5.6, reader B is Claude Haiku 5.5, and the final label was decided by Claude Opus 5.6 where A and B differ.
+
 ## Additions for the third reader, who decided the records on which the two readers differ
 
 - **`R` or `X|md`:** a review is `R` if the abstract names material decomposition, or one of its products (such as iodine maps or virtual non-contrast images), as a topic or as a capability that the review describes. It is `X|md` if the abstract has only words such as "spectral CT" or "dual-energy CT" without materials or decomposition.
@@ -114,4 +116,4 @@ Human experts have already sorted a part of this literature for published review
 | A result of material decomposition (iodine quantification, virtual non-contrast, virtual non-calcium, hemorrhage or contrast agent) | PMC7602017, PMC9705483, PMC12957155, PMC13164143, PMC10621111 |
 | Another topic (contrast-enhanced mammography, deep-learning reconstruction) | PMC13858765, PMC13369599, PMC11043676, PMC11781595, PMC9038933 |
 
-**Families of methods** (`literature_human_families.csv`). The review of Bousse et al. (doi:10.1109/trpms.2023.3314131) describes methods in the sections image-based, projection-based, and one-step material decomposition. The table lists every paper that is cited in these sections.
+**Families of methods** (`literature_human_families.csv`). The review of Bousse et al. (doi:10.1109/trpms.2023.3314131) describes methods in the sections image-based, projection-based, and one-step material decomposition. The table lists every method that is cited in these sections with the family for which it is cited. A method that is cited for two families has both. Two methods in the one-step section (Xu 2014 and Liu 2015) are cited there as examples of the reconstruction of decomposed projections, so their family is projection. The test uses methods with one family that the readers included and whose abstract states the domain.

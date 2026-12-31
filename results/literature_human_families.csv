@@ -26,8 +26,8 @@ id,title,families
 "10.1002/mp.12283","Regularization of nonlinear decomposition of spectral x-ray projection images",projection
 "10.1088/2057-1976/aa6045","A post-processing algorithm for spectral CT material selective images using learned dictionaries",projection
 "10.1109/tmi.2018.2840841","Spectral angiography material decomposition using an empirical forward model and a dictionary-based regularization",projection
-"10.1109/access.2021.3056150","Material decomposition in spectral CT using deep learning: A Sim2Real transfer approach",one step; projection
-"","System development and preclinical applications of photon counting micro-CT",projection
+"10.1109/access.2021.3056150","Material decomposition in spectral CT using deep learning: A Sim2Real transfer approach",image; projection
+"","System development and preclinical applications of photon counting micro-CT",image; projection
 "","Multi-material decomposition with triple layer flat-panel detector cbct using model-based and deep learning approaches",projection
 "10.3233/xst-17349","Projection decomposition algorithm for dual-energy computed tomography via deep neural network",projection
 "10.1002/mp.13317","A learning-based material decomposition pipeline for multi-energy x-ray imaging",projection
@@ -36,14 +36,13 @@ id,title,families
 "10.1109/trpms.2018.2805328","Material decomposition using ensemble learning for spectral X-ray imaging",projection
 "10.48550/arxiv.2208.03360","Deep learning for material decomposition in photon-counting CT",one step; projection
 "10.1117/12.2549852","A cascaded deep-learning reconstruction method for sparse-view kv-switching dual-energy CT",projection
-"10.1088/0031-9155/59/10/n65","Sparsityregularized image reconstruction of decomposed K-edge data in spectral CT",one step
-"10.1117/12.2082000","Impact of covariance modeling in dual-energy spectral CT image reconstruction",one step
+"10.1088/0031-9155/59/10/n65","Sparsityregularized image reconstruction of decomposed K-edge data in spectral CT",projection
+"10.1117/12.2082000","Impact of covariance modeling in dual-energy spectral CT image reconstruction",projection
 "10.1118/1.4820478","A full-spectral bayesian reconstruction approach based on the material decomposition model applied in dual-energy computed tomography",one step
 "10.1109/tmi.2014.2320284","Multi-material decomposition using statistical image reconstruction for spectral CT",one step
 "10.1109/tmi.2017.2726687","Joint statistical iterative material image reconstruction for spectral computed tomography using a semi-empirical forward model",one step
 "10.1088/0031-9155/61/10/3784","An algorithm for constrained one-step inversion of spectral CT data",one step
 "10.1109/trpms.2020.3036028","ProMeSCT: A proximal metric algorithm for spectral CT",one step
-"","Physics-/model-based and data-driven methods for low-dose computed tomography: A survey",one step
 "10.1117/12.2612426","A deep learning one-step solution to material image reconstruction in photon counting spectral CT",one step
 "10.1109/tci.2022.3183405","Photon-counting CT reconstruction with a learned forward operator",one step
 "10.1002/mp.15413","DIRECT-Net: A unified mutualdomain material decomposition network for quantitative dual-energy CT imaging",one step
@@ -51,3 +50,8 @@ id,title,families
 "10.1088/1361-6420/ac932e","ADJUST: A dictionary-based joint reconstruction and unmixing method for spectral tomography",one step
 "10.1088/1361-6560/ac0afd","Iterative material decomposition for spectral CT using self-supervised Noise2Noise prior",one step
 "10.1002/mp.16363","Report on the AAPM deep-learning spectral CT Grand Challenge",one step
+"10.1109/trpms.2020.2997880","Image-domain Material Decomposition for Spectral CT using a Generalized Dictionary Learning",image
+"10.1109/tim.2022.3221120","Spectral CT Image-Domain Material Decomposition via Sparsity Residual Prior and Dictionary Learning",image
+"10.1109/isbi.2018.8363521","Image-domain material decomposition using data-driven sparsity models for dual-energy CT",image
+"10.1109/isbi45749.2020.9098590","Image-Domain Material Decomposition Using an Iterative Neural Network for Dual-Energy CT",image
+"10.1155/2016/5871604","Polychromatic Iterative Statistical Material Image Reconstruction for Photon-Counting Computed Tomography",one step
