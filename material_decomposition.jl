@@ -1449,12 +1449,7 @@ md"""
 
 In Sections 4 to 6, the calculation from counts to maps was based on the physics of the scan, and rules such as the regularization were chosen by hand. In **learning-based** methods, a part of this calculation or all of it is a function with adjustable **parameters**, usually a **neural network**. The parameters are determined from data. This process is called **training**.
 
-This section uses two types of training:
-
-| Type of Training | Data | Where |
-| :--- | :--- | :---: |
-| **Supervised** | Examples of an input together with its known output, such as CT images together with the true material maps | 7.1 to 7.4, 7.6 |
-| **Self-supervised** | Only the scan itself, without known maps | 7.5 |
+This section uses two types of training. **Supervised** training needs examples of an input together with its known output, such as CT images together with the true material maps (Sections 7.1 to 7.4 and 7.6). **Self-supervised** training needs only the scan itself, without known maps (Section 7.5).
 
 A network can replace a step in each of the other three families (projection domain, image domain, and one step) or the complete calculation from counts to maps. This section has one focus paper for each of the three families:
 
@@ -1580,14 +1575,9 @@ The same idea can be applied after the reconstruction. The input is now a part o
 
 # ╔═╡ 6430fd29-b430-4948-9db5-6ef82b4c955f
 md"""
-**The focus paper.** [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) used a much larger network for the same task. Its input is the two kVp images, and its output is a tissue map and a bone map. The structure of the network follows from the two-material solution of Section 5.2:
+**The focus paper.** [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) trained a network for the same task as Eq. (12): two CT images are the input, and two material maps are the output. Equation (12) is a fixed formula that solves each voxel alone, so the noise of the images is amplified in the maps. The network replaces this formula by a function that is learned from training data. For each voxel, it also uses the surrounding voxels, so it can reduce the noise.
 
-1. **Each map needs both images.** In Eq. (12), the formula for each material contains both measured values, ``\mu_1`` from the 80 kVp image and ``\mu_2`` from the 140 kVp image. One image alone is therefore not enough to calculate a map.
-2. **The network has two paths.** One path starts with the 80 kVp image, and the other path starts with the 140 kVp image. Each path ends with one of the two maps.
-3. **The paths are connected.** Without connections, each map would depend on only one image. The network therefore passes information from each path to the other, so each map depends on both images, as in Eq. (12). The authors call it the **Butterfly network**, because of the shape of the two crossing paths.
-4. **The network also uses neighbors.** Equation (12) solves each voxel alone and with fixed numbers for the pure materials. The Butterfly network is a **convolutional neural network (CNN)**. Each of its layers combines every voxel with its neighbors and uses the same weights for all voxels. After many layers, the result for one voxel depends on a large region around it, which helps to reduce noise.
-
-The network has 304,384 parameters, about 60 times as many as our network.
+The network is a **convolutional neural network (CNN)**, a common type of network for images. In each layer, the new value of a voxel is calculated from a small square of voxels around it. After many layers, the result for a voxel depends on a large region of the image. The authors call it the Butterfly network. It has 304,384 parameters, whereas our network has 4,996.
 
 The training data were 130 pairs of bone and tissue maps of heads from a clinical program, corrected by radiologists. The CT images for the training were simulated from these maps. In the tissue maps of three pairs of clinical head images, the noise in soft tissue was 91% to 94% lower than after solving each voxel alone (Eq. 12) and 80% to 87% lower than with the iterative method of Niu et al. (Section 5.6).
 
@@ -1654,13 +1644,7 @@ In this simple patient, the regularization of Section 6 is at least as accurate,
 
 **Their results.** The comparison method was total variation, a regularization that favors uniform regions. In the simulation, the learned prior had a smaller average error. In the measured scans, the true values were unknown, and the learned prior stayed closer to the average of a direct solution. Total variation had lower noise for iodine and, in the photon-counting scan, slightly lower noise for soft tissue. The authors also limited the size of the network, because a large network starts to reproduce the noise of its training data. This is called **overfitting**. Training with two independent halves reduces this problem.
 
-**Training all iterations together.** The iterations of a one-step method can also be written as the layers of one network and trained as a whole. This is called **unrolling**. [Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700) used supervised training for 8 such iterations, each with a network inside. In simulated breast scans at 50 and 80 kVp, they took 0.8 seconds per image, and 100 iterations with total variation took 9 seconds. The calculation begins with a first network that estimates the maps directly from the scan. The table compares these maps with two ways to improve them. The accuracy was similar:
-
-| Method | Average Error |
-| :--- | :---: |
-| Maps of the first network | 0.0216 |
-| Maps of the first network, then 100 iterations with total variation | 0.0213 |
-| First network and 8 iterations, trained together | 0.0209 |
+**Training all iterations together.** The iterations of a one-step method can also be written as the layers of one network and trained as a whole. This is called **unrolling**. [Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700) used supervised training for 8 such iterations, each with a network inside. The calculation begins with a first network that estimates the maps directly from the scan. In simulated breast scans at 50 and 80 kVp, the average error of this first network alone was 0.0216. It decreased to 0.0213 after 100 further iterations with total variation and to 0.0209 with the 8 trained iterations. The accuracy was therefore similar, but the 8 trained iterations took 0.8 seconds per image, and the 100 iterations took 9 seconds.
 
 [Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb) trained four iterations with clinical scans at 90 and 140 kVp. In one patient who was not part of the training, the average error of the 60 keV image was 1.9% compared with the complete iterative calculation, and the computing time was about 100 times shorter. Both methods need known maps or complete iterative results for the training.
 
@@ -1704,7 +1688,7 @@ md"""
 | Paper | What It Adds, in Our Symbols |
 | :--- | :--- |
 | **[Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946)**, focus paper for rays | Four counts ``Y_{ik}`` to three path lengths ``A_{im}``. Shows how simulated or pooled measurements reduce the number of plates that each detector cell needs |
-| **[Zhang et al. (2019)](https://doi.org/10.1002/mp.13489)**, focus paper for images | Two kVp images to bone and tissue maps, trained with clinical heads. The two image paths are connected, so each map depends on both images |
+| **[Zhang et al. (2019)](https://doi.org/10.1002/mp.13489)**, focus paper for images | Two kVp images to bone and tissue maps, trained with clinical heads. Uses both images and a large region around each voxel for each map |
 | **[Gong et al. (2020)](https://doi.org/10.1002/mp.14523)** | Photon-counting images to several maps, trained with phantoms and random shapes with real noise. Tested in a larger phantom and in one pig |
 | **[Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd)**, focus paper for one step | Self-supervised training of the prior with two halves of one scan (Noise2Noise), inside the iterations of Section 6. Needs no training patients |
 | **[Su et al. (2022)](https://doi.org/10.1002/mp.15413)** | One network from the raw data to the maps: a part for rays, a fixed reconstruction, and a part for images. Trained with simulated scans of photographs for water and bone, and of rods for water and iodine. In measured solutions, the iodine errors were below 4%, and 8 to 18% with a similar network for images alone. An image-domain method without a network was similarly accurate at higher concentrations, but it had first measured the attenuation of iodine in the same phantom |
