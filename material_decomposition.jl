@@ -1611,7 +1611,11 @@ The check needs no known maps, so it can also be used for a real patient if the 
 
 One-step methods usually need a regularization, because the photon counts alone give noisy maps. The regularization of Eq. (18) expects that neighboring voxels are similar. Such an expectation about the maps is called a **prior**. [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) replace this prior by one that a network learns **from the scan itself**, so no training patients are needed.
 
-**Noise2Noise training.** The angles of the scan are divided into two halves, and maps are made from each half. The patient is the same in both halves, but the noise is different. The network is trained to predict one half from the other. Its input contains no information about the noise of the other half, so this noise cannot be predicted. The smallest loss is therefore reached when the output is close to the part that both halves share, which is the patient. This principle is called **Noise2Noise**. It is **self-supervised**, because the scan provides both the input and the output of each training example.
+**Noise2Noise training.** The angles of the scan are divided into two halves, and an image is made from each half. Both images show the same patient, but each has its own random noise.
+
+The first image is the input of the network. The training compares the output with the second image, which takes the place of the known output in Eq. (22). The noise of the two images is unrelated, so the network cannot learn how to turn the noise of the first image into the noise of the second. It can only learn what the two images have in common, which is the patient. The output is therefore an image of the patient with less noise.
+
+This principle is called **Noise2Noise**. It is **self-supervised**, because both images come from the scan itself and no known maps are needed.
 
 **Our example** uses these steps:
 
@@ -11074,7 +11078,7 @@ function self_scene(s, o, step_no::Int, layer::Symbol)
         )[step_no],
         (
             "The noise of the halves differs. The low contrast is in both, because it comes from beam hardening.",
-            "A network predicts the kVp images of one half from the other. The same list then makes the maps.",
+            "The network learns what the kVp images of both halves have in common. The same list makes the maps.",
             "The data term compares the maps with the photon counts. The contrast rises, and the noise stays low.",
         )[step_no],
         step_no,
