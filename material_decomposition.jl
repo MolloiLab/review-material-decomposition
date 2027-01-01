@@ -1,5 +1,5 @@
 ### A Pluto.jl notebook ###
-# v1.1.0
+# v1.1.2
 
 using Markdown
 using InteractiveUtils
@@ -784,7 +784,7 @@ The section is one path with five stops. Each stop solves the simplified patient
 md"""
 The plot on the right of Animation 5.1 is not a picture of the patient. It shows **what** is in a voxel and not **where** the voxel is. The rest of this section works in this plot.
 
-**What the five groups are (step 3).** Three groups are compact, because all of their voxels have the same content: pure air, pure water, and the inside of the rod with 95% water and 5% calcium. Noise spreads the dots of a group a little. The other two groups are long, because their voxels lie on an edge. A voxel at the edge of the body is part air and part water, so its dot lies between air and water. A voxel at the edge of the rod is part water and part rod, so its dot lies between water and rod. The position on the way shows how much of each side is in the voxel.
+**What the five groups are (step 3).** Three groups are compact, because all of their voxels have the same content: pure air, pure water, and the inside of the rod with 95% water and 5% calcium. Noise spreads the dots of a group a little. The other two groups are long, because their voxels lie on an edge and contain two materials. This is the **partial volume effect**, which every CT image has, because its voxels have a finite size. A voxel at the edge of the body is part air and part water, so its dot lies between air and water. A voxel at the edge of the rod is part water and part rod, so its dot lies between water and rod. The position on the way shows how much of each side is in the voxel.
 
 **From HU to attenuation.** A scanner shows its images in HU, but the equations of this review add attenuation. Each CT number is therefore converted once, with the attenuation of water ``\mu_{\mathrm{w},k}`` in image ``k``:
 
@@ -1238,21 +1238,44 @@ The two are also partners: Mendonça's list solves voxels, but its keV images co
 md"""
 # 6. Joint (One-Step) Material Decomposition
 
-**Focus paper.** [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) find all material maps directly from the photon counts of all rays. The input is the raw data of two scans at 80 and 140 kVp. The calculation itself uses only the counts. Reconstructed images give the initial estimate (70 and 140 keV images in the paper, 80 and 140 kVp images here) and, in our version, the places of the edges.
+A scan has to go through two tasks before it becomes material maps. **Decomposition** separates the materials, and **reconstruction** turns rays into an image. Sections 4 and 5 did these tasks one after the other, in opposite order. One-step methods do both at the same time, which is why they are also called **joint** methods:
 
-Sections 4 and 5 each solved one half of the problem and lost something at the step between the two halves:
+| | First | Then |
+| :--- | :--- | :--- |
+| **Section 4: projection domain** | Decompose each ray | Reconstruct one map per material |
+| **Section 5: image domain** | Reconstruct one CT image per reading | Decompose each voxel |
+| **Section 6: one step** | Reconstruct the material maps directly from the counts of all rays | No second step |
+
+**Focus paper.** [Long and Fessler (2014)](https://doi.org/10.1109/tmi.2014.2320284) find all material maps directly from the photon counts of all rays. The input is the raw data of two scans at 80 and 140 kVp. The calculation itself uses only the counts. Separately reconstructed CT images only help: they give the initial estimate (70 and 140 keV images in the paper, 80 and 140 kVp images here) and, in our version, the places of the edges.
+
+When the two tasks are done one after the other, something is lost between them:
 
 | | What It Keeps | What It Loses |
 | :--- | :--- | :--- |
 | **Section 4: projection domain** | Every energy (Eq. 3) and the noise of the counts (Eq. 4) | It needs two readings of the same ray, as measured or after interpolation, and it cannot use constraints on voxels |
 | **Section 5: image domain** | The constraints on a voxel: few materials, fractions that add up to 1, and similar neighbors | It uses one attenuation value per material and image, so an error from beam hardening remains |
-| **Section 6: one step** | All of the above | Time, because the whole scan is solved at once |
+| **Section 6: one step** | Every energy, the noise of the counts, and the constraints on a voxel, without shared rays | Time, because the whole scan is solved at once. It also needs the raw data, and the result can depend on the first estimate |
 
 **Example.** The simplified patient again, with all three rods. The scan is the difficult one of Section 4.6: two tubes, and the angles of the second scan lie halfway between those of the first, so **no ray is measured twice**. For this small offset, solving each ray would still give the same averages, but the errors at the edges would be larger. With larger offsets or movement, the problem grows. Each ray and reading uses 1.5 million photons, as before.
 
 ## 6.1 The Idea: Estimate, Predict, Compare, Update
 
-Equation (3) goes from a patient to photon counts. It is easy to compute in this direction and hard to turn around. One-step methods never turn it around. They estimate the patient, predict the scan, and improve the estimate until the prediction agrees with the scan.
+**If the maps were known,** Eq. (3) would give the photon count of every ray. The computer would add up the centimeters of each material along the ray and calculate how many photons pass through at each energy.
+
+**In a real scan, it is the other way around.** The counts are known, and the maps are the question. Equation (3) does not give the maps directly, because each count depends on all voxels along its ray and on all energies of the beam. Section 4 solved one ray at a time, but this needs two readings of the same ray. Here, no ray is measured twice, so the rays have to be used together.
+
+One-step methods therefore begin with an estimate and correct it step by step:
+
+1. **Estimate** the maps.
+2. **Predict** the count of every ray for these maps with Eq. (3).
+3. **Compare** the predicted counts with the measured counts.
+4. **Update** the maps, so that the difference becomes smaller. Then go back to step 2.
+
+**One ray as an example.** In Section 4, 107,826 photons were counted on the central ray at 80 kVp. If the estimate contains only the 10 cm of water on this ray, Eq. (3) predicts 142,671 photons. The prediction is too high, so something that attenuates is missing in the estimate. The update adds a little calcium, and the next prediction is closer.
+
+**Where is the reconstruction?** It is the loop itself. The estimate is a set of images, one map per material, and step 4 changes the voxels of these images with the information from the rays. This is called **iterative reconstruction**. An ordinary iterative reconstruction improves one CT image in this way. Here, the loop improves all material maps together, so the materials are separated while the images are formed.
+
+The calculation stops after a chosen number of iterations or when the maps hardly change. The prediction is then close to the scan, but a small difference remains. A close prediction also does not prove that the maps are correct, because different maps can give nearly the same counts. The constraints of Section 5 and a good first estimate help to choose between them (Section 6.4).
 
 ### Animation 6.1: The Loop
 
@@ -1265,7 +1288,9 @@ The mismatch, also called the residual, is the counted minus the predicted numbe
 
 The animation shows one angle at 80 kVp. The computer uses all 180 angles of both scans in the same way. **It does not matter that the two scans use different rays**, because each ray is compared only with its own prediction. The two scans meet in the voxels, not on the rays.
 
-A small mismatch always remains, because photon counts are random (Eq. 4). Behind both rods together, about 70,000 photons arrive, so their noise alone is about 0.4%. The thin yellow rings around the disk and the iodine rod are false lipid at round edges, which square voxels cannot follow exactly.
+A small mismatch always remains, because photon counts are random (Eq. 4). Behind both rods together, about 70,000 photons arrive, so their noise alone is about 0.4%.
+
+**Why are there thin yellow rings?** Yellow is lipid, but there is no lipid around the disk or around the iodine rod. The rings come from the **partial volume effect**, a known limit of every CT image (Section 5.2). A voxel at the edge of the disk contains both water and air, but the map stores only one mixture for the whole voxel, not where the edge runs through it. The predicted photons of the rays through the edge are therefore slightly wrong, even with the best possible maps. The method compensates for this small difference mainly with a little lipid, because lipid changes the photon counts less than contrast or calcium. Smaller voxels reduce the effect but do not remove it (Section 6.4). In a real scanner, each detector cell also averages over its own width, so the effect is already present in the measured counts.
 
 ## 6.2 The Equation (Eq. 18)
 
@@ -1383,13 +1408,19 @@ md"""
 
 The time per iteration also differs, from 0.5 to 5 seconds, so the iterations alone do not give the total time. The first and the third method use nearly the same parabolas in this comparison. The fast one adds only ordered subsets and momentum, the same two changes as in Section 6.3. The table is about speed. Mory et al. could not say which method gives the best maps, and they note that a later version of the last method is about ten times faster.
 
-**Why every energy belongs in the model.** [Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783) already solved both halves together, but for two beams with a single energy each (60 and 100 keV). For one energy, the logarithm of the counts is linear in ``f``, as in Eq. (11). A real tube sends many energies. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) tried the linear method on simulated scans at 70 and 150 kVp, and the fractions of a bone-like material and of aluminum were more than 30% wrong. With every energy in the model, the reported separation errors were below 3%. This is the beam hardening of Section 5 again.
+**Modeling every energy.** [Sukovic and Clinthorne (2000)](https://doi.org/10.1109/42.896783) already solved both halves together, but for two beams with a single energy each (60 and 100 keV). For one energy, the logarithm of the counts is linear in ``f``, as in Eq. (11). A real tube sends many energies. [Cai et al. (2013)](https://doi.org/10.1118/1.4820478) tried the linear method on simulated scans at 70 and 150 kVp, and the fractions of a bone-like material and of aluminum were more than 30% wrong. With every energy in the model, the reported separation errors were below 3%. This is the beam hardening of Section 5 again.
 
-**The spectrum must be right, too.** In measured scans, the errors of Cai et al. stayed below 5% for materials between water and bone and were about 10% for the others, mostly because the assumed spectrum was not exact. [Mechlem et al. (2018)](https://doi.org/10.1109/tmi.2017.2726687) avoid this problem. They scan plastic blocks of known thickness and fit a few energies for each detector cell, so that Eq. (3) gives the measured counts. Scatter still has to be small or removed, and ``\beta`` has to be chosen as well.
+**The accuracy of the spectrum.** In measured scans, the errors of Cai et al. stayed below 5% for materials between water and bone and were about 10% for the others, mostly because the assumed spectrum was not exact. [Mechlem et al. (2018)](https://doi.org/10.1109/tmi.2017.2726687) reduce this problem. They scan plastic blocks of known thickness and fit a few energies for each detector cell, so that the predicted counts are close to the measured ones. Scatter still has to be small or removed, and ``\beta`` has to be chosen as well.
 
-**What one step can win at low dose.** When a ray has few photons, solving this ray alone gives a path length with a bias, an error of the average, and not only noise. Averaging voxels does not remove this error. In a simulated low-dose scan of Mechlem et al., bone with a density of 800 mg/mL came out 59 mg/mL too high when the rays were solved first, and less than 1 mg/mL wrong in one step.
+**Rays with few photons.** When a ray has few photons, solving this ray alone can give a path length with a bias, an error of the average, and not only noise. Averaging voxels does not remove a bias. In a simulated low-dose scan of Mechlem et al., bone with a density of 800 mg/mL came out 59 mg/mL too high when the rays were solved first, and less than 1 mg/mL wrong in one step.
 
-**When is it worth it?** One step is most useful when the simpler ways reach their limits: the readings do not share rays, the dose is low, or a small structure needs accurate values. When both readings share every ray and the noise is low, Section 4 already includes every energy and is much faster.
+**When can one step help?** The studies above and our example point to three situations in which a one-step method can be an advantage:
+
+- **The readings do not share rays.** One step uses each ray at its true position. Interpolation to shared rays (Section 4.6) is another option. The offset in our example is small: when the rays are simply treated as shared, the averages in the rods stay the same, and the contrast error near the edge of the iodine rod increases from 0.009 to 0.023.
+- **The dose is low.** One step can reduce the bias of rays with few photons, as in the simulation of Mechlem et al.
+- **Small structures matter.** Errors at edges affect a large part of a small structure, so a better model of the rays can help there.
+
+The size of the advantage depends on the scanner, the dose, and how well the spectrum is known, and much of the evidence comes from simulations and phantoms. When both readings share every ray and the noise is low, the projection domain (Section 4) also models every energy and usually needs less computing time. The three families are therefore different compromises, and none of them is the best choice for every scan.
 
 ### The Papers of This Section
 
@@ -1404,7 +1435,8 @@ The time per iteration also differs, from 0.5 to 5 seconds, so the iterations al
 | **[Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2)** | Compares the speed and the memory of five one-step methods on one small simulated slice |
 
 !!! tip "Section 6 Checkpoint"
-    - **Estimate, predict, compare, update.** Equation (3) is only used in its easy direction.
+    - **Reconstruction and decomposition happen together.** The loop is an iterative reconstruction, and its images are the material maps.
+    - **Estimate, predict, compare, update.** Equation (3) predicts the counts for the current maps, and the difference from the measured counts corrects the maps.
     - **One equation joins the earlier sections.** The counts come from Section 4, and the constraints (sum-to-one, the triplets, and the neighbors) come from Section 5.
     - **The two scans meet in the voxels.** They do not have to share rays, so dual-source and split-filter scanners can use every energy without interpolation.
     - **The answer depends on the model, the start, and ``\beta``.** Lower noise alone does not show that a map is correct.
@@ -1525,7 +1557,7 @@ We trained the same network once more, with one change: **no training patient ha
 md"""
 In the right picture, the second network gives the iodine rod a calcium fraction of 0.055 with almost no noise. Nothing in the map warns the reader. The network can only answer with materials that it knows.
 
-**The physics can warn us.** Any map can be put into Eq. (3) to predict the photon counts, as in step 2 of Animation 6.1. Each point of the two plots in step 2 is one detector cell, for one angle with the tube on the right side of the patient. The left end of the plot therefore belongs to the rays through the top of the patient, and the rays in the middle cross both the calcium rod and the iodine rod. The thin gray band covers twice the noise of a ray in each direction. The small spikes in the left plot, which belongs to the first network, come mostly from square voxels, which cannot follow the round edges exactly. Even the true maps have them. The right plot belongs to the second network. Its wrong map predicts too many photons behind the iodine rod, so the curve has a deep dip in the middle, which is far larger than the noise. The smaller dip to the left of it lies behind the fatty rod at the top of the patient. This rod contains 4% contrast, which the second network does not know, so the lipid fraction falls to 0.19 (true 0.50). This check needs no known answer, so it also works for a real patient. It finds only errors that change the counts by more than the errors of the scanner model. Section 8 shows a case where the change is too small.
+**The physics can warn us.** Any map can be put into Eq. (3) to predict the photon counts, as in step 2 of Animation 6.1. Each point of the two plots in step 2 is one detector cell, for one angle with the tube on the right side of the patient. The left end of the plot therefore belongs to the rays through the top of the patient, and the rays in the middle cross both the calcium rod and the iodine rod. The thin gray band covers twice the noise of a ray in each direction. The small spikes in the left plot, which belongs to the first network, come mostly from the partial volume effect at the edges of the rods (Section 6.1). Even the true maps have these spikes. The right plot belongs to the second network. Its wrong map predicts too many photons behind the iodine rod, so the curve has a deep dip in the middle, which is far larger than the noise. The smaller dip to the left of it lies behind the fatty rod at the top of the patient. This rod contains 4% contrast, which the second network does not know, so the lipid fraction falls to 0.19 (true 0.50). This check needs no known answer, so it also works for a real patient. It finds only errors that change the counts by more than the errors of the scanner model. Section 8 shows a case where the change is too small.
 
 The papers report the same limit in their own way. Zhang et al. applied their network, trained with heads, to an abdomen. The noise was low and radiologists preferred the images, but the borders of air became too bright. Gong et al. warn that a concentration outside the training range can be estimated wrongly. Zimmerman et al., Zhang et al., and Gong et al. all state that a new scanner setting needs new training.
 
@@ -2808,7 +2840,7 @@ md"""
 
 As in Section 5, we chose ``\beta`` with the help of the true maps.
 
-Long and Fessler tested their method on a simulated chest with fat, blood, contrast agent, bone, and air. Compared with the filtered maps of Mendonça's method, the errors of fat, blood, contrast agent, and bone were about 60% lower. For the same comparison, we take the root-mean-square error over the simplified patient, without its outer 3 mm. The error of the contrast map was 47% lower and that of the calcium map 20% lower than at the start. The errors of the lipid and water maps were 9% and 2% higher, because of small errors at the edges of the rods. With the outer edge of the disk, contrast was still 47% lower, but calcium did not improve, and lipid and water were 40% and 14% higher. Square voxels cannot follow this round edge exactly.
+Long and Fessler tested their method on a simulated chest with fat, blood, contrast agent, bone, and air. Compared with the filtered maps of Mendonça's method, the errors of fat, blood, contrast agent, and bone were about 60% lower. For the same comparison, we take the root-mean-square error over the simplified patient, without its outer 3 mm. The error of the contrast map was 47% lower and that of the calcium map 20% lower than at the start. The errors of the lipid and water maps were 9% and 2% higher, because of small errors at the edges of the rods. With the outer edge of the disk, contrast was still 47% lower, but calcium did not improve, and lipid and water were 40% and 14% higher. The reason is again the partial volume effect, which is strongest at this edge between water and air.
 
 ## 6.5 The Same Step in a Chest
 
@@ -9370,7 +9402,11 @@ let
 
     Numbers are the average ± standard deviation over the voxels of each region. The calcium is now correct to three digits, the contrast is within $(@sprintf("%.0f", 100 * (1 - spread(s.list.maps[end][:, :, 4], q.rods[2])[1] / 0.3)))% of its true value, and the false materials nearly disappear.
 
-    **What is still wrong.** The lipid map in the first row of Animation 6.3 has less noise than at the start, but its average is now a little too low. The reason is the shape of the voxels. When we repeat the calculation for a patient that is made of square voxels, the lipid is $(@sprintf("%.2f", s.checks.square_patient)), compared with a true value of 0.50. The simplified patient is round, and square voxels cannot follow its edges exactly. The maps above were therefore computed with voxels of 0.6 mm, three times smaller than the 1.7 mm voxels that are shown. With the larger voxels, the lipid was only $(@sprintf("%.2f", s.checks.large_voxels)). A one-step method depends on its model of the scan, and small errors of the model appear first in the material that changes the photons least.
+    **What is still wrong.** The lipid map in the first row of Animation 6.3 has less noise than at the start, but its average is now a little too low. The main reason is the **partial volume effect** (Section 6.1): voxels at an edge contain two materials, so the predicted counts of the rays through them are slightly wrong. To test this, we repeated the calculation for a patient without partial volume, in which every voxel contains only one mixture. The lipid is then $(@sprintf("%.2f", s.checks.square_patient)), compared with a true value of 0.50.
+
+    The effect is known from other one-step studies. [Mory et al. (2018)](https://doi.org/10.1088/1361-6560/aaeaf2) found concentrations that were too low in the voxels at the border of a region, and left these voxels out of their measurements.
+
+    Smaller voxels reduce the partial volume effect. The maps above were therefore calculated with voxels of 0.6 mm and then averaged to the 1.7 mm voxels that are shown. With voxels of 1.7 mm in the calculation, the lipid was only $(@sprintf("%.2f", s.checks.large_voxels)). The price of smaller voxels is more unknowns, here about nine times as many, and a longer calculation. Lipid is affected the most, because the same volume of lipid changes the photon counts less than contrast or calcium.
 
     **The start matters.** From plain water (second column), the lipid was $(@sprintf("%.2f", spread(s.water.maps[end][:, :, 2], q.rods[3])[1])) after $(s.rounds[end]) iterations, although contrast and calcium were nearly the same as in the other run. The cost of these maps is higher, so Eq. (18) shows that they are the worse answer, but the iterations did not leave them. Long and Fessler also report that a good start is important.
     """,
@@ -10863,7 +10899,7 @@ function unseen_scene(s, d, o, step_no::Int, layer::Symbol)
                     ax,
                     l + 242.0,
                     130.0,
-                    "Narrow Peaks: Square Voxels at Round Edges",
+                    "Narrow Peaks: Partial Volume at the Edges",
                     FIG_STYLE.subtitle,
                     21,
                 )

@@ -24,7 +24,10 @@ const NAMES = Dict(
         "Image Domain",
         "Reconstruct the images first, then solve for the materials in each voxel.",
     ),
-    "one-step" => ("One Step", "Go from all photon counts directly to all maps."),
+    "one-step" => (
+        "One Step",
+        "Reconstruct and separate at the same time, directly from all photon counts.",
+    ),
     "learning" => (
         "Learning",
         "A small network learns a step of the other three families from examples.",
