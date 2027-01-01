@@ -1594,32 +1594,8 @@ To test this, we trained the same network a second time with one change: **no tr
 **How to read the animation.** The three pictures show the same patient: the true materials (left), the map of the first network (middle), and the map of the second network, which was trained without contrast agent (right). The red circle marks the error. In step 2, a plot appears below each network. It shows the mismatch, the counted minus the predicted photons, for each detector cell. A mismatch near zero means that the map agrees with the scan.
 """
 
-# ╔═╡ afb01f62-d80c-4fe4-a86d-4111e909d382
+# ╔═╡ 5f355aa3-bc3a-487c-898b-e68b0c48393c
 md"""
-In the right picture, the second network assigns the iodine rod to calcium, with a fraction of 0.055 and almost no noise. The low noise does not show that the material is incorrect. The training data of this network contained no contrast agent, so the network assigns the higher attenuation to a material from its training data. This error is not specific to networks. A material list without contrast agent leads to the same error (Section 8.2).
-
-**A check with the photon counts.** The maps can be used in Eq. (3) to predict the photon counts, as in step 2 of Animation 6.1. The plots in step 2 show the mismatch for one angle, with the tube on the right side of the patient. Each point is one detector cell. The left end belongs to the rays through the top of the patient, and the rays in the middle cross both the calcium rod and the iodine rod. The gray band covers two standard deviations of the noise in each direction.
-
-- **Left plot (first network):** the mismatch is small. The narrow peaks come mostly from the partial volume effect at the edges of the rods (Section 6.1), and even the true maps have them.
-- **Right plot (second network):** the mismatch is far larger than the noise in the middle, because the map predicts too many photons behind the iodine rod. The smaller dip to the left lies behind the fatty rod at the top of the patient. This rod contains 4% contrast, which is also missing from the training data, so the lipid fraction decreases to 0.19 (true 0.50).
-
-The check needs no known maps, so it can also be used for a real patient if the raw data and the spectrum are available. It finds only errors that change the counts by more than the errors of the scanner model. Section 8 shows a case in which the change is too small.
-
-**The published studies report similar limits.** Zhang et al. applied their network, trained with heads, to an abdomen. Radiologists gave higher scores for noise suppression to its maps than to those of the other methods, but the borders of air cavities were too bright. Gong et al. noted that concentrations outside the training range can be estimated incorrectly. Zimmerman et al., Zhang et al., and Gong et al. all stated that their networks require new training for different scanner settings. Zimmerman et al. also proposed to study whether one network can be trained for many settings.
-
-## 7.5 One Step With a Learned Prior (Eq. 23)
-
-One-step methods usually need a regularization, because the photon counts alone give noisy maps. The regularization of Eq. (18) expects that neighboring voxels are similar. Such an expectation about the maps is called a **prior**. [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) replace this prior by one that a network learns **from the scan itself**, so no training patients are needed.
-
-**Noise2Noise: learning from two noisy images.** A network can learn to reduce noise without a noise-free image. It needs two images that show the same anatomy but have different random noise. One image is the input. The output is compared with the other image, which takes the place of the known output in Eq. (22). The anatomy is the same in both images, so the network can learn it. The noise of the second image is random and unrelated to the input, so the network cannot learn it. The output is therefore an image with less noise. This principle is called **Noise2Noise**. It is **self-supervised**, because both images come from the scan itself.
-
-**Where do the two images come from?** There are several ways to obtain them:
-
-- **Neighboring slices.** Two slices that lie close together show nearly the same anatomy, but their noise is different. [Niu et al. (2023)](https://doi.org/10.1109/TMI.2022.3231428) train with such pairs and leave out the regions in which the two slices differ.
-- **One slice, reconstructed twice.** The scanner measures each slice from many angles. Fang et al. reconstruct one image from the odd angles (1st, 3rd, 5th, and so on) and a second image from the even angles (2nd, 4th, 6th, and so on). Both images show the same slice, but they come from different photons, so their noise is different.
-
-Our example uses the second way, because the simplified patient has only one slice.
-
 **Our example** uses these steps:
 
 1. For each tube voltage, two CT images of the slice are reconstructed, one from the odd angles and one from the even angles.
@@ -1633,7 +1609,7 @@ Our example uses the second way, because the simplified patient has only one sli
 
 The data term is unchanged, so the expected count ``\lambda_{ik}(f)`` still contains the whole spectrum.
 
-### Animation 7.4: Self-Supervised Training With One Scan
+### Animation 7.5: Self-Supervised Training With One Scan
 
 **How to read the animation.** The rows are the maps of lipid (yellow), contrast (purple), and calcium (brown). Columns 1 and 2 are the maps of the same slice from the odd angles and from the even angles. Column 3 shows the learned maps, and column 4 is the one-step result with Eq. (23). The true value of each rod is written at the left of its row.
 """
@@ -1663,7 +1639,7 @@ Patients with known material maps are rarely available for training. An alternat
 
 [Su et al. (2022)](https://doi.org/10.1002/mp.15413) used a related approach. They turned photographs of animals, fruits, and buildings into maps of water and bone and scanned these maps in a simulation. In their tests, a network trained with photographs could also be applied to rod phantoms, whereas a network trained with rod phantoms was less accurate for anatomy. Training data with varied shapes therefore appear to improve the generalization.
 
-### Animation 7.5: Synthetic Training Data, Applied to a Chest
+### Animation 7.6: Synthetic Training Data, Applied to a Chest
 
 **How to read the animation.** Step 1 shows three of the synthetic training images. In step 2, the upper row is the one-step result of Section 6, and the lower row is the output of the network, with the maps of lipid (yellow), contrast (purple), and calcium (brown). The white square marks the aorta. Step 3 enlarges this square, and the bars on the right compare both methods with the true values (green).
 """
@@ -11029,6 +11005,262 @@ let
     )
 end
 
+# ╔═╡ 7c8cb23d-c809-4a77-9b4d-a3373e3202e5
+# The CT image (HU) from the odd (`first` = 1) or the even (`first` = 2) angles among the first `v` angles. Before the scan is
+# complete, the image is scaled to the number of angles that it contains.
+function half_image(rays, first::Int, v::Int)
+    used = length(first:2:v)
+    used == 0 && return fill(-1000.0, N_G, N_G)
+    P = rays[first:2:end, :]
+    im = fan_image(P, used, FAN.R, FAN.half, N_G, 6.0, 0.5 * (first - 1))
+    return 1000.0 .* (im .* (size(P, 1) / used) .- 1.0)
+end
+
+# ╔═╡ 19f5a055-952e-4e15-a352-61c07d1a8d6b
+# Animation 7.4 (scripts/generate_two_images.jl). `rays` holds the readings at 80 kVp in cm of water (angles in rows), `odd` and
+# `even` the CT images from every second angle, `output` the network applied to the odd image, and `learned` the average of its
+# outputs for both images. `streaks` and `photons` are the standard deviations (HU) in the water of the odd image that come from the
+# missing angles and from the photon noise.
+TWO_IMAGES = let
+    o = include(joinpath(@__DIR__, "data", "two_images.jl"))
+    open_matrix(s, low, high, n) = begin
+        b = codeunits(s)
+        v = [64 * b64_val(b[2 * q - 1]) + b64_val(b[2 * q]) for q in 1:(length(b) ÷ 2)]
+        reshape(low .+ (high - low) .* v ./ 4095.0, n, :)
+    end
+    rays = open_matrix(o.readings, -1.0, 15.0, FAN.n_v)
+    (;
+        rays,
+        odd = half_image(rays, 1, FAN.n_v),
+        even = half_image(rays, 2, FAN.n_v),
+        output = open_matrix(o.output, -1500.0, 2500.0, N_G),
+        learned = open_matrix(o.learned, -1500.0, 2500.0, N_G),
+        o.streaks,
+        o.photons,
+    )
+end;
+
+# ╔═╡ afb01f62-d80c-4fe4-a86d-4111e909d382
+md"""
+In the right picture, the second network assigns the iodine rod to calcium, with a fraction of 0.055 and almost no noise. The low noise does not show that the material is incorrect. The training data of this network contained no contrast agent, so the network assigns the higher attenuation to a material from its training data. This error is not specific to networks. A material list without contrast agent leads to the same error (Section 8.2).
+
+**A check with the photon counts.** The maps can be used in Eq. (3) to predict the photon counts, as in step 2 of Animation 6.1. The plots in step 2 show the mismatch for one angle, with the tube on the right side of the patient. Each point is one detector cell. The left end belongs to the rays through the top of the patient, and the rays in the middle cross both the calcium rod and the iodine rod. The gray band covers two standard deviations of the noise in each direction.
+
+- **Left plot (first network):** the mismatch is small. The narrow peaks come mostly from the partial volume effect at the edges of the rods (Section 6.1), and even the true maps have them.
+- **Right plot (second network):** the mismatch is far larger than the noise in the middle, because the map predicts too many photons behind the iodine rod. The smaller dip to the left lies behind the fatty rod at the top of the patient. This rod contains 4% contrast, which is also missing from the training data, so the lipid fraction decreases to 0.19 (true 0.50).
+
+The check needs no known maps, so it can also be used for a real patient if the raw data and the spectrum are available. It finds only errors that change the counts by more than the errors of the scanner model. Section 8 shows a case in which the change is too small.
+
+**The published studies report similar limits.** Zhang et al. applied their network, trained with heads, to an abdomen. Radiologists gave higher scores for noise suppression to its maps than to those of the other methods, but the borders of air cavities were too bright. Gong et al. noted that concentrations outside the training range can be estimated incorrectly. Zimmerman et al., Zhang et al., and Gong et al. all stated that their networks require new training for different scanner settings. Zimmerman et al. also proposed to study whether one network can be trained for many settings.
+
+## 7.5 One Step With a Learned Prior (Eq. 23)
+
+One-step methods usually need a regularization, because the photon counts alone give noisy maps. The regularization of Eq. (18) expects that neighboring voxels are similar. Such an expectation about the maps is called a **prior**. [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) replace this prior by one that a network learns **from the scan itself**, so no training patients are needed.
+
+**Noise2Noise: learning from two noisy images.** A network can learn to reduce noise without a noise-free image. It needs two images that show the same anatomy but have different random noise. One image is the input. The output is compared with the other image, which takes the place of the known output in Eq. (22). The anatomy is the same in both images, so the network can learn it. The noise of the second image is random and unrelated to the input, so the network cannot learn it. The output is therefore an image with less noise. This principle is called **Noise2Noise**. It is **self-supervised**, because both images come from the scan itself.
+
+**Why is the output not noisy?** The network is compared only with noisy images, but its output has less noise. The reason is averaging. The training contains many patches that look alike but have different noise, so the known value of the central voxel is sometimes too high and sometimes too low. The squared error in Eq. (22) is smallest when the output is the average of these values. Random noise averages to zero, so the average is close to the value without noise.
+
+**What does the trained network do?** It receives one noisy image and calculates the image with less noise directly, in a single step. A diffusion model, which is described at the end of this section, works differently. It starts from random noise and removes the noise in many small steps.
+
+**Where do the two images come from?** There are several ways to obtain them:
+
+- **Neighboring slices.** Two slices that lie close together show nearly the same anatomy, but their noise is different. [Niu et al. (2023)](https://doi.org/10.1109/TMI.2022.3231428) train with such pairs and leave out the regions in which the two slices differ.
+- **One slice, reconstructed twice.** The scanner measures each slice from many angles. Fang et al. reconstruct one image from the odd angles (1st, 3rd, 5th, and so on) and a second image from the even angles (2nd, 4th, 6th, and so on). Both images show the same slice, but they come from different photons, so their noise is different. Each image also contains fine **streaks**, because it is reconstructed from only half of the angles. The streaks of the two images are different as well.
+
+Our example uses the second way, because the simplified patient has only one slice.
+
+### Animation 7.4: Two Images of the Same Slice
+
+**How to read the animation.** The simplified patient is scanned at 80 kVp from 180 angles.
+
+- **Step 1:** the scanner turns around the patient. Each angle adds one column to the measured rays in the middle and one view to the CT image on the right. The odd angles go to the upper row, and the even angles go to the lower row.
+- **Step 2:** the even image is subtracted from the odd image. The rods cancel, because they are the same in both images. The noise and the streaks do not cancel, because they are different.
+- **Step 3:** the odd image is the input of the network, and the output is compared with the even image. The two images are also used in the opposite order.
+- **Step 4:** the average of the two images is compared with the output of the trained network. The standard deviation (SD) is measured in the water below the center and contains both the noise and the streaks.
+
+The fatty rod at the top is hardly visible at 80 kVp, because its lipid decreases the CT number and its contrast agent increases it. In this small example with $(FAN.n_v) angles, the streaks are stronger than the noise. Calculated separately in the image of the odd angles, the SD is $(TWO_IMAGES.streaks) HU from the streaks and $(TWO_IMAGES.photons) HU from the photon noise. The streaks of the two images largely cancel in their average, which contains all angles.
+"""
+
+# ╔═╡ 5a2789e2-8cba-46e4-9664-871bb8dc62c4
+# Two images for Noise2Noise. Step 1: the first `v` angles of the scan, sorted into odd and even angles. Step 2: the difference of
+# the two images. Step 3: the training. Step 4: the result.
+function pair_scene(o, step_no::Int, v::Int, layer::Symbol)
+    H = 880
+    fig, ax = beam_figure(H, layer)
+    layer === :base && return fig
+    ink, soft = FIG_STYLE.text, FIG_STYLE.subtitle
+    window = (-300.0, 700.0)
+    image!(x, y, size, M, name) = begin
+        put_image!(fig, x, y, size, M, GRAY, window)
+        put_text!(ax, x + 0.5 * size, y + size + 24.0, name, ink, 28)
+    end
+    titles = (
+        "1. One Scan Gives Two CT Images",
+        "2. Same Anatomy, Different Noise",
+        "3. Compare the Output With the Even Image",
+        "4. Less Noise and Fewer Streaks",
+    )
+    lines = (
+        "The odd angles go to the upper image, and the even angles go to the lower image.",
+        "The rods cancel in the difference. The noise and the streaks remain.",
+        "The even image takes the place of an image without noise.",
+        "The average of the two images already has a lower SD. The network reduces it further.",
+    )
+    put_headline!(ax, Float64(H), titles[step_no], lines[step_no], step_no, 4)
+    if step_no == 1
+        put_text!(ax, 240.0, 765.0, "Scanner", ink, 29)
+        put_text!(ax, 665.0, 765.0, "Measured Rays", ink, 29)
+        put_text!(ax, 1035.0, 765.0, "CT Image", ink, 29)
+        kind = isodd(v) ? "Odd" : "Even"
+        put_text!(ax, 240.0, 118.0, "Angle $v of $(FAN.n_v): $kind", ink, 32)
+        scanner = stage_axis(fig, 0, 480, 165, 655, (-16.3, 16.6), (-16.79, 16.79))
+        lines!(
+            scanner,
+            circle_pts(0.0, 0.0, FAN.R);
+            color = FIG_STYLE.gray_light,
+            linewidth = 3,
+        )
+        put_scanner!(
+            scanner,
+            2.0 * pi * (v - 1) / FAN.n_v,
+            FAN.R,
+            23.0,
+            FAN.half,
+            FIG_STYLE.ray,
+            true,
+            1;
+            patient = () -> put_patient!(
+                scanner,
+                0.0,
+                0.0,
+                5.075,
+                (2.2, 1.5);
+                rods = (
+                    (RODS[1].x, RODS[1].y, FIG_STYLE.rod),
+                    (RODS[2].x, RODS[2].y, blend(FIG_STYLE.body, FIG_STYLE.iodine, 0.35)),
+                    (RODS[3].x, RODS[3].y, blend(FIG_STYLE.body, FIG_STYLE.fat, 0.5)),
+                ),
+                r_rod = 1.5,
+            ),
+        )
+        for (first, y, name) in (
+                (1, 435, "Odd Angles: 1st, 3rd, 5th, ..."),
+                (2, 105, "Even Angles: 2nd, 4th, 6th, ..."),
+            )
+            now = isodd(first) == isodd(v)
+            put_text!(ax, 850.0, y + 292.0, name, now ? ink : FIG_STYLE.gray_dark, 27)
+            now && put_arrow!(ax, 474.0, y + 135.0, 522.0, y + 135.0, FIG_STYLE.ray)
+            n = length(first:2:FAN.n_v)
+            part = zeros(n, FAN.n_c)
+            used = length(first:2:v)
+            part[1:used, :] .= o.rays[first:2:v, :]
+            rays = stage_axis(
+                fig,
+                530,
+                800,
+                y,
+                y + 270,
+                (0.5, n + 0.5),
+                (0.5, FAN.n_c + 0.5),
+            )
+            heatmap!(
+                rays,
+                Float64.(1:n),
+                Float64.(1:(FAN.n_c)),
+                part;
+                colormap = MAP_COLORS[FIG_STYLE.ray],
+                colorrange = (0.0, 13.0),
+            )
+            if now && v < FAN.n_v - 1
+                x = used + 2.0 # next to the newest column
+                put_mark!(rays, [(x, 1.0), (x, Float64(FAN.n_c))])
+            end
+            put_arrow!(ax, 815.0, y + 135.0, 885.0, y + 135.0, FIG_STYLE.gray_dark)
+            put_image!(fig, 900, y, 270, half_image(o.rays, first, v), GRAY, window)
+        end
+        put_text!(ax, 665.0, 80.0, "Scanner Angle", soft, 22; bold = false)
+        put_text!(
+            ax,
+            600.0,
+            30.0,
+            "80 kVp. The 140 kVp scan is divided in the same way.",
+            soft,
+            23;
+            bold = false,
+        )
+    elseif step_no == 2
+        image!(20, 245, 340, o.odd, "Odd Angles")
+        image!(430, 245, 340, o.even, "Even Angles")
+        image!(840, 245, 340, o.odd .- o.even .+ 200.0, "Difference")
+        put_text!(ax, 395.0, 415.0, "−", ink, 60)
+        put_text!(ax, 805.0, 415.0, "=", ink, 60)
+        put_text!(ax, 395.0, 200.0, "Both images show the same rods.", ink, 26)
+        put_text!(ax, 1010.0, 200.0, "Only noise and streaks", ink, 26)
+    elseif step_no == 3
+        image!(40, 430, 290, o.odd, "Input: Odd Angles")
+        put_arrow!(ax, 345.0, 575.0, 425.0, 575.0, FIG_STYLE.gray_dark)
+        put_network!(ax, 460.0, 710.0, 440.0, 710.0)
+        put_text!(ax, 585.0, 744.0, "Network", ink, 28)
+        put_arrow!(ax, 745.0, 575.0, 825.0, 575.0, FIG_STYLE.gray_dark)
+        image!(850, 430, 290, o.output, "Output")
+        put_image!(fig, 850, 65, 290, o.even, GRAY, window)
+        put_text!(ax, 995.0, 38.0, "Even Angles", ink, 28)
+        put_arrow!(ax, 890.0, 393.0, 890.0, 425.0, FIG_STYLE.gray_dark)
+        put_arrow!(ax, 890.0, 393.0, 890.0, 361.0, FIG_STYLE.gray_dark)
+        put_text!(ax, 995.0, 395.0, "Compare", ink, 28)
+        for (y, a, b) in (
+                (270.0, "Same rods in both images", "The network can learn them."),
+                (
+                    150.0,
+                    "Different random noise",
+                    "The network cannot learn it from the input.",
+                ),
+            )
+            put_text!(ax, 40.0, y, a, ink, 30; left = true)
+            put_text!(ax, 40.0, y - 38.0, b, soft, 27; left = true, bold = false)
+        end
+    else
+        water = [
+            I
+            for I in CartesianIndices((N_G, N_G))
+            if hypot(voxel_cm(I[1]), voxel_cm(I[2]) + 2.8) < 1.1
+        ]
+        for (k, (M, name)) in enumerate((
+                (o.odd, "Odd Angles"),
+                (0.5 .* (o.odd .+ o.even), "Average of Both Images"),
+                (o.learned, "Output of the Network"),
+            ))
+            x = 20 + 395 * (k - 1)
+            image!(x, 235, 370, M, name)
+            noise = round(Int, spread(M, water)[2])
+            put_text!(ax, x + 185.0, 198.0, "SD: $noise HU", ink, 30)
+        end
+    end
+    return fig
+end
+
+# ╔═╡ ce49d46f-37d2-47cf-8ff8-edc8e23aa5fc
+let
+    angles = [1:5; 12:7:180] # one by one, and then every seventh angle
+    frames = [pair_scene(TWO_IMAGES, 1, v, :moving) for v in angles]
+    for k in 2:4
+        push!(frames, pair_scene(TWO_IMAGES, k, 180, :still))
+    end
+    n = length(angles)
+    LoopingFigure(
+        pair_scene(TWO_IMAGES, 1, 1, :base),
+        frames,
+        5.0,
+        [
+            [[i] for i in 1:5 for _ in 1:5]
+            [[i] for i in 6:n]
+            [[n] for _ in 1:12]
+            [[n + k] for k in 1:3 for _ in 1:40]
+        ],
+    )
+end
+
 # ╔═╡ 8b8eca3e-6fe5-4ffa-94db-432706f5e0ff
 # Learning from the scan itself. Step 1: maps from the odd and from the even angles. Step 2: the maps that the network learned.
 # Step 3: one step with the learned maps in the cost (Eq. 23).
@@ -14293,6 +14525,8 @@ end
 # ╟─6430fd29-b430-4948-9db5-6ef82b4c955f
 # ╟─5b5dc7e5-c7ff-4b29-9789-9c8996fb053f
 # ╟─afb01f62-d80c-4fe4-a86d-4111e909d382
+# ╟─ce49d46f-37d2-47cf-8ff8-edc8e23aa5fc
+# ╟─5f355aa3-bc3a-487c-898b-e68b0c48393c
 # ╟─294e0d05-9c75-40bb-8cf7-94d8715e95bd
 # ╟─47d19a14-1d3f-418b-9bbf-d6d0db6c8f62
 # ╟─18c55696-d890-45b2-b40e-c53f52192209
@@ -14498,6 +14732,9 @@ end
 # ╠═368ced95-9513-4db0-a60c-defa9b58204d
 # ╠═3f7c02d4-5e8b-4a16-9c70-b1d9a8e4f260
 # ╠═d3a77699-9a71-4916-a0b1-a9022f88aba9
+# ╠═19f5a055-952e-4e15-a352-61c07d1a8d6b
+# ╠═7c8cb23d-c809-4a77-9b4d-a3373e3202e5
+# ╠═5a2789e2-8cba-46e4-9664-871bb8dc62c4
 # ╠═8b8eca3e-6fe5-4ffa-94db-432706f5e0ff
 # ╠═009b01d3-536b-4473-87d7-4f85cc3bfcb7
 # ╟─0efbcd41-f980-4b13-bb30-1f5ec154019b

@@ -213,7 +213,8 @@ function learn_from_scan()
     end
     a, b = clean(odd), clean(even)
     learned = [reshape((a[k] .+ b[k]) ./ 2.0, N_G, N_G) for k in 1:2]
-    return (; Y, odd, even, learned, numbers = n_numbers(net))
+    from_odd = [reshape(a[k], N_G, N_G) for k in 1:2]
+    return (; Y, odd, even, from_odd, learned, numbers = n_numbers(net))
 end
 
 # --- run everything -----------------------------------------------------------------------------------------------------
