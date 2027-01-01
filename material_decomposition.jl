@@ -1611,16 +1611,19 @@ The check needs no known maps, so it can also be used for a real patient if the 
 
 One-step methods usually need a regularization, because the photon counts alone give noisy maps. The regularization of Eq. (18) expects that neighboring voxels are similar. Such an expectation about the maps is called a **prior**. [Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd) replace this prior by one that a network learns **from the scan itself**, so no training patients are needed.
 
-**Noise2Noise training.** The angles of the scan are divided into two halves, and an image is made from each half. Both images show the same patient, but each has its own random noise.
+**Noise2Noise: learning from two noisy images.** A network can learn to reduce noise without a noise-free image. It needs two images that show the same anatomy but have different random noise. One image is the input. The output is compared with the other image, which takes the place of the known output in Eq. (22). The anatomy is the same in both images, so the network can learn it. The noise of the second image is random and unrelated to the input, so the network cannot learn it. The output is therefore an image with less noise. This principle is called **Noise2Noise**. It is **self-supervised**, because both images come from the scan itself.
 
-The first image is the input of the network. The training compares the output with the second image, which takes the place of the known output in Eq. (22). The noise of the two images is unrelated, so the network cannot learn how to turn the noise of the first image into the noise of the second. It can only learn what the two images have in common, which is the patient. The output is therefore an image of the patient with less noise.
+**Where do the two images come from?** There are several ways to obtain them:
 
-This principle is called **Noise2Noise**. It is **self-supervised**, because both images come from the scan itself and no known maps are needed.
+- **Neighboring slices.** Two slices that lie close together show nearly the same anatomy, but their noise is different. [Niu et al. (2023)](https://doi.org/10.1109/TMI.2022.3231428) train with such pairs and leave out the regions in which the two slices differ.
+- **One slice, reconstructed twice.** The scanner measures each slice from many angles. Fang et al. reconstruct one image from the odd angles (1st, 3rd, 5th, and so on) and a second image from the even angles (2nd, 4th, 6th, and so on). Both images show the same slice, but they come from different photons, so their noise is different.
+
+Our example uses the second way, because the simplified patient has only one slice.
 
 **Our example** uses these steps:
 
-1. Two CT images per tube voltage are reconstructed, one from each half of the angles.
-2. The network is trained with patches from both halves, and it is then applied to both halves. The two results are averaged.
+1. For each tube voltage, two CT images of the slice are reconstructed, one from the odd angles and one from the even angles.
+2. The network is trained with patches. The input is a patch from one image, and the known output is the central voxel of the same patch in the other image. After the training, the network is applied to both images, and the two results are averaged.
 3. The ordered list of Section 5.5 turns the averaged images into material maps. These are the learned maps ``f^{\text{learned}}``.
 4. The one-step method is applied with a new regularization. In Eq. (18), the regularization compares each voxel with its neighbors. In Eq. (23), it compares each voxel with the learned map:
 
@@ -1632,21 +1635,21 @@ The data term is unchanged, so the expected count ``\lambda_{ik}(f)`` still cont
 
 ### Animation 7.4: Self-Supervised Training With One Scan
 
-**How to read the animation.** The rows are the maps of lipid (yellow), contrast (purple), and calcium (brown). Columns 1 and 2 are the maps from the two halves of the scan. Column 3 shows the learned maps, and column 4 is the one-step result with Eq. (23). The true value of each rod is written at the left of its row.
+**How to read the animation.** The rows are the maps of lipid (yellow), contrast (purple), and calcium (brown). Columns 1 and 2 are the maps of the same slice from the odd angles and from the even angles. Column 3 shows the learned maps, and column 4 is the one-step result with Eq. (23). The true value of each rod is written at the left of its row.
 """
 
 # ╔═╡ 47d19a14-1d3f-418b-9bbf-d6d0db6c8f62
 md"""
-**What each term contributes.** The learned maps (column 3) have less noise than the maps from each half. An error that both halves share remains, such as the low contrast from beam hardening (0.25, true 0.30). The data term contains the full spectrum and reduces this error. In the combined result (column 4), the noise is low and the contrast is 0.29.
+**What each term contributes.** The learned maps (column 3) have less noise than the maps in columns 1 and 2. An error that is in both images remains, such as the low contrast from beam hardening (0.25, true 0.30). The data term contains the full spectrum and reduces this error. In the combined result (column 4), the noise is low and the contrast is 0.29.
 
-In this simple patient, the regularization of Section 6 is at least as accurate, because its assumption of uniform regions is correct here. The training also decreased the lipid fraction from 0.49 in each half to 0.44 (true 0.50). The data term hardly corrects this error, because lipid changes the photon counts only a little.
+In this simple patient, the regularization of Section 6 is at least as accurate, because its assumption of uniform regions is correct here. The training also decreased the lipid fraction from 0.49 in columns 1 and 2 to 0.44 (true 0.50). The data term hardly corrects this error, because lipid changes the photon counts only a little.
 
 **How our example differs from Fang et al.**
 
 - **Spectrum:** they use one attenuation value per energy bin, which does not correct beam hardening. We use the full spectrum.
 - **Network:** they apply the network to the material maps and train it further in every iteration, so the counts also change the learned maps. Our network works on the kVp images and is trained once, so its maps stay fixed.
 
-**Their results.** The comparison method was total variation, a regularization that favors uniform regions. In the simulation, the learned prior had a smaller average error. In the measured scans, the true values were unknown, and the learned prior stayed closer to the average of a direct solution. Total variation had lower noise for iodine and, in the photon-counting scan, slightly lower noise for soft tissue. The authors also limited the size of the network, because a large network starts to reproduce the noise of its training data. This is called **overfitting**. Training with two independent halves reduces this problem.
+**Their results.** The comparison method was total variation, a regularization that favors uniform regions. In the simulation, the learned prior had a smaller average error. In the measured scans, the true values were unknown, and the learned prior stayed closer to the average of a direct solution. Total variation had lower noise for iodine and, in the photon-counting scan, slightly lower noise for soft tissue. The authors also limited the size of the network, because a large network starts to reproduce the noise of its training data. This is called **overfitting**. Training with two images that have independent noise reduces this problem.
 
 **Training all iterations together.** The iterations of a one-step method can also be written as the layers of one network and trained as a whole. This is called **unrolling**. [Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700) used supervised training for 8 such iterations, each with a network inside. The calculation begins with a first network that estimates the maps directly from the scan. In simulated breast scans at 50 and 80 kVp, the average error of this first network alone was 0.0216. It decreased to 0.0213 after 100 further iterations with total variation and to 0.0209 with the 8 trained iterations. The accuracy was therefore similar, but the 8 trained iterations took 0.8 seconds per image, and the 100 iterations took 9 seconds.
 
@@ -1694,7 +1697,8 @@ md"""
 | **[Zimmerman et al. (2020)](https://doi.org/10.1002/mp.13946)**, focus paper for rays | Four counts ``Y_{ik}`` to three path lengths ``A_{im}``. Shows how simulated or pooled measurements reduce the number of plates that each detector cell needs |
 | **[Zhang et al. (2019)](https://doi.org/10.1002/mp.13489)**, focus paper for images | Two kVp images to bone and tissue maps, trained with clinical heads. Uses both images and a large region around each voxel for each map |
 | **[Gong et al. (2020)](https://doi.org/10.1002/mp.14523)** | Photon-counting images to several maps, trained with phantoms and random shapes with real noise. Tested in a larger phantom and in one pig |
-| **[Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd)**, focus paper for one step | Self-supervised training of the prior with two halves of one scan (Noise2Noise), inside the iterations of Section 6. Needs no training patients |
+| **[Fang et al. (2021)](https://doi.org/10.1088/1361-6560/ac0afd)**, focus paper for one step | Self-supervised training of the prior with two images of the same slice (Noise2Noise), inside the iterations of Section 6. Needs no training patients |
+| **[Niu et al. (2023)](https://doi.org/10.1109/TMI.2022.3231428)** | Self-supervised noise reduction with neighboring slices (Noise2Sim), tested with low-dose and photon-counting CT images. Works on the CT images and does not estimate materials |
 | **[Su et al. (2022)](https://doi.org/10.1002/mp.15413)** | One network from the raw data to the maps: a part for rays, a fixed reconstruction, and a part for images. Trained with simulated scans of photographs for water and bone, and of rods for water and iodine. In measured solutions, the iodine errors were below 4%, and 8 to 18% with a similar network for images alone. An image-domain method without a network was similarly accurate at higher concentrations, but it had first measured the attenuation of iodine in the same phantom |
 | **[Lantz and Ongie (2023)](https://doi.org/10.1109/ISBI53787.2023.10230700)** | Unrolls 8 one-step iterations with a network inside each one and trains them as a whole with 800 simulated breasts. Tested only in simulations |
 | **[Ge et al. (2023)](https://doi.org/10.1088/1361-6560/ad00fb)** | Four one-step iterations, trained with clinical scans of five patients and one phantom |
@@ -11042,7 +11046,7 @@ function self_scene(s, o, step_no::Int, layer::Symbol)
             (
                 ("Odd Angles", "List, kVp Images"),
                 ("Even Angles", "List, kVp Images"),
-                ("Learned", "From Both Halves"),
+                ("Learned", "From Both Images"),
                 ("One Step", "With the Learned Maps"),
             ),
             rows,
@@ -11072,13 +11076,13 @@ function self_scene(s, o, step_no::Int, layer::Symbol)
         ax,
         Float64(H),
         (
-            "1. Two Halves of One Scan",
+            "1. Two Images of the Same Slice",
             "2. Noise2Noise Training",
             "3. One Step With the Learned Prior",
         )[step_no],
         (
-            "The noise of the halves differs. The low contrast is in both, because it comes from beam hardening.",
-            "The network learns what the kVp images of both halves have in common. The same list makes the maps.",
+            "Their noise is different. The low contrast is in both, because it comes from beam hardening.",
+            "The network learns what the two kVp images have in common. The same list then makes the maps.",
             "The data term compares the maps with the photon counts. The contrast rises, and the noise stays low.",
         )[step_no],
         step_no,
