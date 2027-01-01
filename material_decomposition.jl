@@ -1555,9 +1555,9 @@ This is the same principle as in Section 6.3. There, the unknowns were the maps 
 md"""
 ## 7.3 Image Domain: From CT Images to Material Maps
 
-The same idea can be applied after the reconstruction. The input is now a part of the two CT images, and the output is the volume fractions. Our network receives each voxel together with its **neighbors**, so it can also learn to reduce noise. In Section 5.6, the regularization was chosen by hand (Eq. 16). Here, the relation between neighboring voxels is learned from the training data.
+The same idea can be applied after the reconstruction. The input is now a part of the two CT images, and the output is the volume fractions. Our example network receives each voxel together with its **neighbors**, so it can also learn to reduce noise. In Section 5.6, the regularization was chosen by hand (Eq. 16). Here, the relation between neighboring voxels is learned from the training data.
 
-**Our network.**
+**Our example network.**
 
 - **Input:** a square of 5 by 5 voxels, called a **patch**, from the 80 and 140 kVp images. This gives 50 CT numbers.
 - **Hidden layers:** two layers with 48 ReLU neurons each. The network has 4,996 parameters.
@@ -1577,7 +1577,7 @@ The same idea can be applied after the reconstruction. The input is now a part o
 md"""
 **The focus paper.** [Zhang et al. (2019)](https://doi.org/10.1002/mp.13489) trained a network for the same task as Eq. (12): two CT images are the input, and two material maps are the output. Equation (12) is a fixed formula that solves each voxel alone, so the noise of the images is amplified in the maps. The network replaces this formula by a function that is learned from training data. For each voxel, it also uses the surrounding voxels, so it can reduce the noise.
 
-The network is a **convolutional neural network (CNN)**, a common type of network for images. In each layer, the new value of a voxel is calculated from a small square of voxels around it. After many layers, the result for a voxel depends on a large region of the image. The authors call it the Butterfly network. It has 304,384 parameters, whereas our network has 4,996.
+The network is a **convolutional neural network (CNN)**, a common type of network for images. In each layer, the new value of a voxel is calculated from a small square of voxels around it. After many layers, the result for a voxel depends on a large region of the image. The authors call it the Butterfly network. It has 304,384 parameters, whereas our example network above has 4,996.
 
 The training data were 130 pairs of bone and tissue maps of heads from a clinical program, corrected by radiologists. The CT images for the training were simulated from these maps. In the tissue maps of three pairs of clinical head images, the noise in soft tissue was 91% to 94% lower than after solving each voxel alone (Eq. 12) and 80% to 87% lower than with the iterative method of Niu et al. (Section 5.6).
 
