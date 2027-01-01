@@ -1639,7 +1639,7 @@ Patients with known material maps are rarely available for training. An alternat
 
 [Su et al. (2022)](https://doi.org/10.1002/mp.15413) used a related approach. They turned photographs of animals, fruits, and buildings into maps of water and bone and scanned these maps in a simulation. In their tests, a network trained with photographs could also be applied to rod phantoms, whereas a network trained with rod phantoms was less accurate for anatomy. The authors gave a possible reason: the rod phantoms contain only simple circles, whereas photographs contain complex structures and fine details. They concluded that more general training data are needed.
 
-Shape is only one part of this variety. The results in Section 7.4 show that the **materials**, their **concentrations**, and the **scanner settings** of the training data are also important. Our synthetic images therefore vary the position, size, and orientation of the ellipses, their materials and concentrations, and the strength of the noise. They do not contain the fine structures of real tissue, and they belong to only one scanner.
+Shape is only one part of this variety. The results in Section 7.4 show that the **materials**, their **concentrations**, and the **scanner settings** of the training data are also important. Our synthetic images therefore vary the position, size, and orientation of the ellipses, their materials and concentrations, and the strength of the noise. They do not contain the fine structures of real tissue, and they were simulated for only one simplified scanner.
 
 ### Animation 7.6: Synthetic Training Data, Applied to a Chest
 
