@@ -1905,7 +1905,7 @@ The clinical question comes first. It determines whether a **difference** is eno
 | **Only the reconstructed images are available, or three or more materials without a K-edge** | Image domain (Section 5) | Needs no raw data. The sum-to-one constraint allows three materials per voxel, and a list allows more than three in the whole image. If the readings share rays, keV images reduce the beam hardening | kVp or keV images, materials in the list, beam hardening, scatter, movement, noise |
 | **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses every photon and needs no shared rays | Spectrum, scatter, movement between readings, number of iterations |
 | **Many similar scans on one scanner, little computing time** | Network (Section 7) | Fast once trained, with little noise. Can also learn effects that are difficult to model (Section 7.2) | Every setting and patient group that was not in the training data |
-| **One energy, no contrast agent, one bright material** | Image domain with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present |
+| **One energy, no contrast agent, one bright material** | Image domain with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present, and whether the attenuation of the pure materials suits this scan and patient (Section 8.1) |
 
 **A finished map from the scanner** often does not say which method was used. The last column is then the most useful one, and the material list has to be looked up or requested. If calcium is not in the list, a part of it is assigned to iodine. Lipid has the opposite effect: in a map of only water and iodine, lipid lowers the iodine value. This matters in a fatty liver.
 
@@ -2013,7 +2013,7 @@ The four families differ in the order of the steps and in the constraints that t
 | **One step** (Section 6) | Update the maps until they agree with the measured photons | The model of the scanner is accurate |
 | **Network** (Section 7) | Train a function that calculates maps from readings, or a part of this calculation | The training data represent the patient and the scanner |
 
-Single-energy CT (Section 8) is a type of input and not a fifth family. It provides one reading in place of two, which is less information. Each of the four families can use it with more constraints, and the map is correct only when these constraints are true for the patient, for example when calcium is the only bright material.
+Single-energy CT (Section 8) is a type of input and not a fifth family. It provides one reading in place of two, which is less information. Each of the four families can use it with more constraints, and the map is correct only when these constraints are true for the patient, for example when calcium is the only bright material. An image-domain method also needs the attenuation of the pure materials, which depends on the spectrum and on the patient (Section 8.1).
 
 Energy generally separates two materials, and one more for each contrast agent with a K-edge inside the detected spectrum. Every further basis material needs a constraint, such as sum-to-one, a list, or training examples. Neighbors lower the noise, but they do not add a material. **Seven questions help to judge a material map:**
 
