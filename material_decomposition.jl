@@ -714,7 +714,7 @@ The two lines of Animation 4.1 can be combined directly if both beams crossed **
 
 ### Animation 4.7: Did Both Beams Cross the Same Centimeters?
 
-**How to read the animation.** The three steps are three scanners: two tubes, one tube with fast voltage switching, and one tube with two detector layers. On the left, each beam crosses the patient in the scanner. On the right, everything that the beam crosses is laid flat, in the same order, with the shrinking beam of Animation 3.2. The upper beam on the right is the low-energy reading (orange), and the lower beam is the high-energy reading (teal). The centimeters of water and calcium are written below each beam, so the two readings can be compared.
+**How to read the animation.** The three steps are three scanners: two tubes, one tube with fast voltage switching, and one tube with two detector layers. On the left, each beam crosses the patient in the scanner. The dual-layer scanner has only one beam, which contains photons of low energy (orange dots) and of high energy (teal dots). The front layer counts mostly the low energies, and the remaining photons reach the back layer. A photon-counting scanner also uses one beam, but it separates the energies in one detector layer. On the right, everything that the beam crosses is laid flat, in the same order, with the shrinking beam of Animation 3.2. The upper row on the right is the low-energy reading (orange), and the lower row is the high-energy reading (teal). For the dual-layer scanner, both rows show the same beam. The centimeters of water and calcium are written below each beam, so the two readings can be compared.
 """
 
 # ╔═╡ 55716d23-6bf4-4c04-a812-beee099a40f9
@@ -1746,7 +1746,7 @@ The calcium rod has 360 HU in this image, which is 0.3094 per cm. Water has 0.22
 
 ### Animation 8.1: Two Solutions for One Attenuation Value
 
-**How to read the animation.** The gray picture on the left is the CT image at 80 kVp. The white circle marks the rod in question: the calcium rod on the right side in steps 1 to 3, and the fatty rod at the top in step 4. In steps 2 and 3, each horizontal line on the right goes from pure water to a second pure material, and the orange arrow marks the measured attenuation on it. The numbers below the line are the attenuation of the two pure materials, per cm. The box next to a line shows the content that follows. In step 4, the bars show how much the lipid (yellow) lowers the attenuation and the contrast (purple) raises it, compared with water.
+**How to read the animation.** The gray picture on the left is the CT image at 80 kVp. The white circle marks the rod in question: the calcium rod on the right side in steps 1 to 3, and the fatty rod at the top in step 4. In steps 2 and 3, each horizontal line on the right goes from pure water to a second pure material, and the orange arrow marks the measured attenuation on it. The numbers below the line are the attenuation of the two pure materials, per cm. The box next to a line shows the content that follows. In step 4, the height is the attenuation. It starts at the value of water (dashed blue line). The lipid (yellow) lowers it, and the contrast (purple) raises it by nearly the same amount, so their sum (orange line) is almost the value of water.
 """
 
 # ╔═╡ 96f841ba-53dd-45ad-abb8-051b2fde8a0f
@@ -3767,8 +3767,8 @@ function beam_figure(H::Int, layer::Symbol)
 end
 
 # ╔═╡ 0772ba7d-6729-47a1-a648-bb54230427dd
-# Do both readings cross the same centimeters? kind: 1 dual-source, 2 fast voltage switching, 3 one line that the
-# detector splits. `s` in [0, 1] moves both beams from the tube to the detector, in the scanner and in the slabs.
+# Do both readings cross the same centimeters? kind: 1 dual-source, 2 fast voltage switching, 3 one beam and two
+# detector layers. `s` in [0, 1] moves both beams from the tube to the detector, in the scanner and in the slabs.
 function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
     H = 720
     R, D, half = 12.5, 23.0, 0.3
@@ -3820,12 +3820,12 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             (
                 "Two Tubes: Two Different Lines",
                 "One Tube That Switches: Almost the Same Line",
-                "One Line, Split at the Detector",
+                "One Beam, Two Detector Layers",
             )[kind],
             (
                 "Dual-source CT, as measured: beam A crosses the rod, and beam B misses it.",
                 "Fast voltage switching. The step between the lines is drawn larger than it is.",
-                "Dual-layer CT at 120 kVp: one beam, two readings. Photon-counting CT also uses one beam.",
+                "Dual-layer CT: the front layer counts mostly low energies. The back layer counts the rest.",
             )[kind],
             kind,
             3,
@@ -3840,8 +3840,12 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
             put_text!(ax, 0.0, 13.9, "B", "#ffffff", 32)
             put_text!(ax, 10.3, 11.0, "Detector A", FIG_STYLE.gray_dark, 22)
             put_text!(ax, -11.2, -11.2, "Detector B", FIG_STYLE.gray_dark, 22)
-        else
+        elseif kind == 2
             put_text!(ax, 10.3, 11.0, "Detector", FIG_STYLE.gray_dark, 22)
+        else
+            put_text!(ax, -8.4, 1.4, "One Beam", FIG_STYLE.gray_dark, 22)
+            put_text!(ax, 8.6, -10.4, "Front Layer", c1, 22)
+            put_text!(ax, 10.6, -12.2, "Back Layer", c2, 22)
         end
         for m in 1:2
             y, col = rows[m], m == 1 ? c1 : c2
@@ -3964,24 +3968,47 @@ function scanner_scene(d_scan, kind::Int, s::Float64, layer::Symbol)
         end
         u > 0.0 || continue
         share = left(2.0 * r_p)
-        side = kind == 3 ? (m == 1 ? 0.45 : -0.45) : 0.0
-        if kind != 2 || (m == 1) == (s < 0.5)
+        if kind == 3
+            # One beam with photons of both energies on the same line. The low energies end in the front layer.
+            if m == 2
+                lines!(
+                    ax,
+                    [-R, min(r, D) - R],
+                    [0.0, 0.0];
+                    color = "#b6c0cc",
+                    linewidth = 12,
+                )
+                for k in 0:13
+                    at = r - 0.6 - 1.7 * k
+                    0.5 < at < D - 0.4 || continue
+                    scatter!(
+                        ax,
+                        [at - R],
+                        [0.0];
+                        color = iseven(k) ? c2 : c1,
+                        strokecolor = :white,
+                        strokewidth = 2,
+                        markersize = 17,
+                    )
+                end
+            end
+        elseif kind == 1 || (m == 1) == (s < 0.5)
             lines!(
                 ax,
-                [-R * cos(th) - side * sin(th), (r - R) * cos(th) - side * sin(th)],
-                [-R * sin(th) + side * cos(th), (r - R) * sin(th) + side * cos(th)];
+                [-R * cos(th), (r - R) * cos(th)],
+                [-R * sin(th), (r - R) * sin(th)];
                 color = col,
                 linewidth = 8,
             )
             u < 1.0 &&
                 scatter!(
                     ax,
-                    [(r - R) * cos(th) - side * sin(th)],
-                    [(r - R) * sin(th) + side * cos(th)];
+                    [(r - R) * cos(th)],
+                    [(r - R) * sin(th)];
                     color = col,
                     strokecolor = :white,
                     strokewidth = 3,
-                    markersize = kind == 3 ? 16 : 28,
+                    markersize = 28,
                 )
         end
         if u >= 1.0
@@ -11526,70 +11553,67 @@ function lever_scene(s, o, step_no::Int, u::Float64, layer::Symbol)
             end
         end
     elseif step_no == 4 && layer === :moving
-        parts = ((2, RODS[3].f[2] * o.corners[2]), (4, RODS[3].f[4] * o.corners[4]))
-        zero_, scale = 0.5 * (l + r), 2.4
-        put_voxel!(ax, 424.0, 280.0, 150.0, u .* Tuple(RODS[3].f) .+ (1.0 - u) .* pure(3))
-        lines!(ax, [zero_, zero_], [150.0, 540.0]; color = FIG_STYLE.spine, linewidth = 3)
-        put_text!(ax, zero_, 568.0, "Water: μ = " * mu_text(mu_w), MIX.colors[3], 27)
-        u == 1.0 &&
-            put_text!(
-                ax,
-                499.0,
-                248.0,
-                @sprintf("%.2f Water", RODS[3].f[3]),
-                MIX.colors[3],
-                25,
-            )
-        for (n, (m, v)) in enumerate(parts)
-            y = (470.0, 350.0)[n]
+        # A staircase: the height is the attenuation. Lipid moves it down from the level of water, and contrast moves it up again.
+        lipid, contrast = (RODS[3].f[m] * o.corners[m] * mu_w / 1000.0 for m in (2, 4))
+        level, scale = 440.0, 200.0 / abs(lipid)
+        u1, u2 = min(2.0 * u, 1.0), max(2.0 * u - 1.0, 0.0)
+        low, top = level + scale * lipid, level + scale * (lipid + contrast)
+        put_voxel!(ax, 424.0, 265.0, 130.0, u .* Tuple(RODS[3].f) .+ (1.0 - u) .* pure(3))
+        lines!(
+            ax,
+            [620.0, 1170.0],
+            [level, level];
+            color = MIX.colors[3],
+            linewidth = 3,
+            linestyle = :dash,
+        )
+        put_text!(
+            ax,
+            620.0,
+            level + 64.0,
+            "Water: μ = " * mu_text(mu_w),
+            MIX.colors[3],
+            26;
+            left = true,
+        )
+        for (x, m, a, b, w) in ((640.0, 2, level, low, u1), (820.0, 4, low, top, u2))
+            w > 0.0 || continue
+            tip = a + w * (b - a)
             poly!(
                 ax,
-                box_pts(
-                    min(zero_, zero_ + scale * v * u),
-                    max(zero_, zero_ + scale * v * u),
-                    y - 26.0,
-                    y + 26.0,
-                );
+                box_pts(x, x + 140.0, min(a, tip), max(a, tip));
                 color = MIX.colors[m],
                 strokewidth = 0,
             )
-            if u == 1.0
-                left = m == 2
-                put_text!(
-                    ax,
-                    zero_ + (left ? 20.0 : -190.0),
-                    y + 14.0,
-                    @sprintf("%.2f %s", RODS[3].f[m], MIX.names[m]),
-                    MIX.colors[m],
-                    27;
-                    left = true,
-                )
-                put_text!(
-                    ax,
-                    zero_ + (left ? 20.0 : -190.0),
-                    y - 20.0,
-                    replace(@sprintf("%+.4f", v * mu_w / 1000.0), "-" => "−"),
-                    FIG_STYLE.text,
-                    26;
-                    left = true,
-                )
-            end
-        end
-        if u == 1.0
-            total = sum(last, parts)
-            poly!(
+            w == 1.0 || continue
+            sgn = sign(b - a)
+            put_arrow!(ax, x + 70.0, a + 40.0 * sgn, x + 70.0, b - 30.0 * sgn, "#ffffff")
+            put_text!(
                 ax,
-                box_pts(zero_, zero_ + scale * total, 204.0, 256.0);
-                color = FIG_STYLE.gray_dark,
-                strokewidth = 0,
+                x + 70.0,
+                low - 36.0,
+                @sprintf("%.2f %s", RODS[3].f[m], MIX.names[m]),
+                MIX.colors[m],
+                26,
             )
             put_text!(
                 ax,
-                zero_ + 24.0,
-                230.0,
-                @sprintf("Sum: %+.4f", total * mu_w / 1000.0),
+                x + 70.0,
+                low - 70.0,
+                replace(@sprintf("%+.4f", b > a ? contrast : lipid), "-" => "−"),
                 FIG_STYLE.text,
-                28;
+                26,
+            )
+        end
+        if u == 1.0
+            lines!(ax, [1000.0, 1160.0], [top, top]; color = FIG_STYLE.ray, linewidth = 9)
+            put_text!(
+                ax,
+                1170.0 - 250.0,
+                level + 64.0,
+                "Sum: μ = " * mu_text(mu_w + lipid + contrast),
+                FIG_STYLE.ray,
+                26;
                 left = true,
             )
         end
