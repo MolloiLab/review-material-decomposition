@@ -1759,17 +1759,29 @@ A learning-based method takes its constraint from the training data. If two solu
 
 ### Animation 8.4: Influence of the Training Data
 
-**How to read the animation.** The three pictures appear one after the other and show the same patient, with the iodine rod on the left and the calcium rod on the right. The bar above each picture shows the training patients of that network: brown is the part with calcium rods, and purple is the part with contrast rods.
+**How to read the animation.** Each column is read from top to bottom.
+
+- **First column:** the true content of the patient. The upper map shows the contrast, and the lower map shows the calcium. The iodine rod on the left is bright only in the contrast map, and the calcium rod on the right is bright only in the calcium map. The faint circle at the top is the fatty rod, which contains a little contrast. The gray circle is the outline of the patient.
+- **Other columns:** each step adds one network. The ten small circles at the top are **not** a result. They show what this network was trained with: of ten bright rods in its training patients, the brown ones contained calcium, and the purple ones contained contrast. The arrow leads to the output of this network, again with the contrast map above the calcium map.
+- **Numbers:** the white number below each rod is the average volume fraction in this rod.
 """
 
 # ╔═╡ d9a3ae32-a3e1-4103-b5b5-1f80557e3ebf
 md"""
-The patient and the scan are the same in all three pictures, and the network receives one image at 80 kVp. The bar above each picture shows the bright rods of the training patients. With mostly calcium in the training (left picture), both rods are assigned mainly to calcium. With mostly contrast (right picture), both are assigned mainly to contrast. With equal numbers of both (middle picture), the output is **about half of each solution**, a mixture that is in neither rod. The middle picture shows both rods in brown, because each voxel has the color of the material that is strongest relative to its full color (0.35 for contrast and 0.06 for calcium). This result follows from the loss function of our network (Eq. 22): when the same input has two possible outputs, their average has the smallest squared error.
+The patient and the 80 kVp image are the same for all three networks. Only the training patients differ.
+
+- **Mostly calcium in the training (second column):** both rods are bright in the calcium map and nearly black in the contrast map. The result is close to the true content for the calcium rod, but the iodine rod is assigned to calcium.
+- **Equal numbers of both (third column):** both rods appear in both maps. The network gives each rod **about half of each solution**, a mixture that is in neither rod.
+- **Mostly contrast (last column):** both rods are bright in the contrast map. The result is close to the true content for the iodine rod, but the calcium rod is assigned to contrast.
+
+The fatty rod at the top is not visible in the 80 kVp image (Animation 8.1), and none of the three networks finds it. The lipid map is therefore not shown.
+
+The mixture in the third column follows from the loss function of our network (Eq. 22): when the same input has two possible outputs, their average has the smallest squared error.
 
 !!! info "Math Reminder: Why the Average?"
     Suppose that the input is the same in all training examples, but the known output is 0 in one half of them and 1 in the other half. An output ``a`` then has the loss ``L(a) = a^2 + (1 - a)^2`` for each pair of examples. The derivative ``L'(a) = 2a - 2(1 - a)`` is zero at ``a = 1/2``, which is the average of 0 and 1.
 
-**Anatomy provides further information.** Networks for clinical images use larger regions than our patch of 5 by 5 voxels, so they can also learn from the position and the shape of an organ. For example, a bright, thin arc along the spine is most likely bone, and a round, bright region in the middle of the chest is most likely the aorta. The published methods use different approaches:
+**The surroundings of a voxel provide further information.** Our network receives only a patch of 5 by 5 voxels. Networks for clinical images use larger regions, so they can learn from everything that the training images show repeatedly. This includes the position, size, shape, edges, and texture of organs, vessels, bones, calcifications, and lesions, and also which tissues usually lie next to each other. For example, a bright, thin arc at the edge of the chest is most likely a rib, and a small, very bright spot in the wall of a vessel is most likely a calcification. Such patterns can help to choose between two solutions with the same attenuation. They remain expectations from the training data, so an unusual patient can be assigned incorrectly. The published methods use different approaches:
 
 - [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128) train a network that turns an image at 140 kVp into images at 80 and 110 keV and then solve three materials per voxel with the sum-to-one constraint (Eq. 13). The errors of the keV images were below 2% in the test with one patient. The authors do not expect the network to separate materials with nearly the same attenuation and structure.
 - [Li et al. (2023)](https://doi.org/10.1002/mp.16352) train with dual-energy scans of the chest and also compare the maps with the measured projections. In 13 test patients, the median error of the iodine maps from 140 kVp images was 0.73 mg/mL compared with dual-energy CT. A second network marks possible errors.
@@ -11994,70 +12006,135 @@ let
 end
 
 # ╔═╡ 4de9497c-7a1a-435c-bdef-1130a1ad3dba
-# Three networks for one energy. They differ only in the patients that they were trained with.
+# Three networks for one energy. They differ only in the patients that they were trained with. The first column is the true
+# content, and every step adds the column of one network: ten bright rods of its training patients, and its two maps.
 function population_scene(s, o, step_no::Int, layer::Symbol)
-    H = 800
+    H, tile, bottom = 830, 235, 44
     fig, ax = beam_figure(H, layer)
+    left(c) = 225 + 245 * (c - 1)
+    low(r) = bottom + (2 - r) * (tile + 10)
+    rows = ((4, 0.35, "0.35"), (5, 0.08, "0.08")) # material, highest value, and its text
+    rod_x(c, q) = left(c) +
+        tile *
+            (RODS[q].x - voxel_cm(1) + 0.5 * (voxel_cm(2) - voxel_cm(1))) /
+            (N_G * (voxel_cm(2) - voxel_cm(1)))
+    function put_column!(c, F)
+        for (r, (m, high, _)) in enumerate(rows)
+            put_image!(
+                fig,
+                left(c),
+                low(r),
+                tile,
+                F[:, :, m],
+                MAP_COLORS[MIX.colors[m]],
+                (0.0, high),
+            )
+        end
+        top = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+        px = tile / (N_G * (voxel_cm(2) - voxel_cm(1)))
+        for r in 1:2
+            # the outline of the patient
+            lines!(
+                top,
+                circle_pts(left(c) + 0.5 * tile, low(r) + 0.5 * tile, 5.075 * px);
+                color = "#5b6672",
+                linewidth = 2,
+            )
+        end
+        for (r, (m, _, _)) in enumerate(rows), q in (2, 1)
+            v = spread(F[:, :, m], s.rods[q])[1]
+            words = m == 4 ? @sprintf("%.2f", v) : @sprintf("%.3f", v)
+            put_text!(top, rod_x(c, q), low(r) + 0.27 * tile, words, "#ffffff", 25)
+        end
+        for q in (2, 1)
+            put_text!(
+                top,
+                rod_x(c, q),
+                bottom - 22.0,
+                q == 2 ? "Iodine" : "Calcium",
+                FIG_STYLE.text,
+                22,
+            )
+        end
+        return nothing
+    end
     if layer === :base
-        put_map_key!(ax, 20.0, H - 118.0)
+        put_text!(ax, 15.0, 680.0, "Training:", FIG_STYLE.text, 27; left = true)
+        for (k, words) in enumerate(("10 bright rods", "of the patients"))
+            put_text!(
+                ax,
+                15.0,
+                680.0 - 32.0 * k,
+                words,
+                FIG_STYLE.subtitle,
+                24;
+                left = true,
+                bold = false,
+            )
+        end
+        for (r, (m, _, high)) in enumerate(rows)
+            y = low(r) + 0.5 * tile
+            put_text!(ax, 15.0, y + 32.0, MIX.names[m], MIX.colors[m], 29; left = true)
+            put_text!(
+                ax,
+                15.0,
+                y,
+                "Map of fractions",
+                FIG_STYLE.subtitle,
+                24;
+                left = true,
+                bold = false,
+            )
+            put_scale!(
+                ax,
+                15.0,
+                205.0,
+                y - 34.0,
+                MAP_COLORS[MIX.colors[m]],
+                "0",
+                high;
+                fs = 20,
+            )
+        end
+        put_text!(ax, 15.0, bottom - 22.0, "True rod:", FIG_STYLE.text, 24; left = true)
+        put_text!(ax, left(1) + 0.5 * tile, 575.0, "True Content", FIG_STYLE.text, 27)
+        put_column!(1, true_maps(3))
         return fig
     end
-    for n in (step_no + 1):3
-        x = 30.0 + 400.0 * (n - 1)
-        put_frame!(ax, x, 215.0, 340.0, 340.0)
+    for c in (step_no + 2):4, r in 1:2
+        put_frame!(ax, left(c) + 2, low(r) + 2, tile - 4, tile - 4)
     end
-    order = (2, 1, 3)[1:step_no]
-    titles = ("90% Calcium Rods", "Half and Half", "90% Contrast Rods")
-    put_text!(
-        ax,
-        600.0,
-        32.0,
-        "True: contrast 0.30 (left), calcium 0.050 (right). The fatty rod (top) is missed. Yellow is false lipid.",
-        FIG_STYLE.text,
-        22,
-    )
-    put_disks!(
-        fig,
-        ax,
-        s,
-        [(titles[n], o.one_scan[q]) for (n, q) in enumerate(order)],
-        215,
-        (2, 1),
-    )
-    for (n, share) in enumerate((0.9, 0.5, 0.1)[1:step_no])
-        x = 30.0 + 400.0 * (n - 1)
-        poly!(
-            ax,
-            box_pts(x, x + 340.0 * share, 612.0, 642.0);
-            color = MIX_COLORS[5],
-            strokewidth = 0,
-        )
-        poly!(
-            ax,
-            box_pts(x + 340.0 * share, x + 340.0, 612.0, 642.0);
-            color = MIX_COLORS[4],
-            strokewidth = 0,
-        )
-        lines!(
-            ax,
-            [x, x, x + 340.0, x + 340.0, x],
-            [612.0, 642.0, 642.0, 612.0, 612.0];
-            color = FIG_STYLE.spine,
-            linewidth = 2,
-        )
+    for (n, q) in enumerate((2, 1, 3)[1:step_no])
+        # mostly calcium, equal numbers, mostly contrast
+        c, calcium = n + 1, (9, 5, 1)[n]
+        mid = left(c) + 0.5 * tile
+        for k in 1:10
+            x, y = mid + 42.0 * ((k - 1) % 5 - 2), 690.0 - 42.0 * ((k - 1) ÷ 5)
+            poly!(
+                ax,
+                circle_pts(x, y, 17.0);
+                color = MIX_COLORS[k <= calcium ? 5 : 4],
+                strokecolor = FIG_STYLE.text,
+                strokewidth = 1.5,
+            )
+        end
+        put_text!(ax, mid, 608.0, "$calcium of 10 Calcium", FIG_STYLE.text, 22)
+        put_arrow!(ax, mid, 590.0, mid, bottom + 2.0 * tile + 14.0, FIG_STYLE.gray_dark)
+        put_text!(ax, mid + 62.0, 563.0, "Network", FIG_STYLE.subtitle, 22; bold = false)
+        put_column!(c, o.one_scan[q])
     end
     put_headline!(
         ax,
         Float64(H),
         (
             "1. Trained Mostly With Calcium",
-            "2. Trained With Both",
+            "2. Trained With Both Equally Often",
             "3. Trained Mostly With Contrast",
         )[step_no],
         (
-            "Input: one 80 kVp image. The bar shows how often a bright rod was calcium in the training patients.",
-            "The output is a mixture of both solutions. Relative to its full color, calcium is stronger.",
-            "The same 80 kVp image now gives contrast. The result depends on the training data.",
+            "The input is one 80 kVp image. The network assigns both rods mainly to calcium.",
+            "The input is the same image. Both rods now receive about half of each solution.",
+            "The input is the same image. The network assigns both rods mainly to contrast.",
         )[step_no],
         step_no,
         3,
