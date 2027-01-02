@@ -1795,7 +1795,7 @@ The closest pair of Sections 8.1 and 8.2 is now applied to the 80 kVp image of t
 
 ### Animation 8.5: The Plaque at One Energy
 
-**How to read the animation.** The gray picture on the left is the enlarged aorta at 80 kVp, with lines to the blood and to the plaque. On the right, the first column is the contrast map (purple), and the second column is the calcium map (brown). The first row uses all materials in the list, the second row leaves out contrast, and the third row is the one-step result from two energies.
+**How to read the animation.** The gray picture on the left is the enlarged aorta at 80 kVp, with lines to the blood and to the plaque. On the right, the first column is the contrast map (purple), and the second column is the calcium map (brown). The first row uses all materials in the list. Its calcium map is black, because the method finds no calcium. The second row leaves contrast out of the list, so a contrast map does not exist, and its place is gray. The third row is the one-step result from two energies.
 """
 
 # ╔═╡ ab0bb65e-e644-48a3-97a3-1333d2944df0
@@ -13593,7 +13593,7 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
     put_text!(ax, 20.0, 196.0, "Plaque: Calcium 0.050", MIX.colors[5], 25; left = true)
     rows = (
         ("All Materials", o.chest_any),
-        ("No Contrast", o.chest_plain),
+        ("Without Contrast", o.chest_plain),
         ("Two Energies", one.maps),
     )
     for (n, (name, F)) in enumerate(rows[1:(step_no - 1)])
@@ -13619,6 +13619,7 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
             )
         end
         for (q, (m, top)) in enumerate(((4, 0.35), (5, 0.1)))
+            n == 2 && m == 4 && continue # this list has no contrast, so there is no map
             put_slice!(
                 fig,
                 670 + 270 * (q - 1),
@@ -13631,16 +13632,45 @@ function one_energy_chest_scene(c, o, one, step_no::Int, layer::Symbol)
                 (0.0, top),
             )
         end
-        n == 2 &&
-            put_text!(
-                stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H))),
-                795.0,
-                y + 125.0,
-                "Not in the List",
-                "#c8d0d9",
-                24;
-                bold = false,
+        if n == 1
+            # a map without any calcium is black
+            note = stage_axis(fig, 0, 1200, 0, H, (0.0, 1200.0), (0.0, Float64(H)))
+            for (k, line) in enumerate(("No calcium", "found"))
+                put_text!(
+                    note,
+                    1065.0,
+                    y + 156.0 - 31.0 * k,
+                    line,
+                    "#ffffff",
+                    24;
+                    bold = false,
+                )
+            end
+        elseif n == 2
+            # no map at all, so the place is gray and not black
+            poly!(
+                ax,
+                box_pts(670.0, 920.0, y + 0.0, y + 250.0);
+                color = "#eceff3",
+                strokecolor = FIG_STYLE.gray_light,
+                strokewidth = 2,
             )
+            for (k, line) in enumerate((
+                    "No contrast map,",
+                    "because contrast",
+                    "is not in the list",
+                ))
+                put_text!(
+                    ax,
+                    795.0,
+                    y + 187.0 - 31.0 * k,
+                    line,
+                    FIG_STYLE.text,
+                    24;
+                    bold = false,
+                )
+            end
+        end
     end
     put_headline!(
         ax,
