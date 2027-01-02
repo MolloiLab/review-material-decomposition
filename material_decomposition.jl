@@ -133,7 +133,7 @@ This review uses the same idea in a simple form. The scanner is an ideal one, wi
 | **Section 6** | Joint (One-Step) Material Decomposition | From the photon counts of all rays directly to all maps: estimate, predict, compare, and update, also when no ray is measured twice |
 | **Section 7** | Learning-Based Material Decomposition | What a network is, how it learns to solve rays, images, or a whole scan from examples, and what happens when a material was missing from the examples |
 | **Section 8** | Single-Energy Material Decomposition | One reading in each of the four families, and which constraints make up for the missing second reading |
-| **Section 9** | Comparison, Clinical Use, and Discussion | Five methods in six scans of the simplified patient and in the chest of the XCAT patient, which method fits which question, three more scans with scatter, lost counts, and a slow movement, and what changes in a real clinic |
+| **Section 9** | Comparison, Clinical Use, and Discussion | What happens when an assumption of a method is not met, which method suits which question, and what measurements on real scanners and studies with patients have shown |
 | **Section 10** | Conclusion | The whole path in three equations and one table |
 """
 
@@ -1847,16 +1847,19 @@ This table is our own assessment and not a guideline. It follows from Eq. (24), 
     - **The attenuation of the pure materials is also an input.** In a kVp image, it depends on the spectrum at the voxel and therefore on the unknown content of the patient.
     - **Constraints help to select one solution** in each of the four families: a known thickness, a material list, a known relation to the density, or training data. The CT image alone cannot confirm them.
     - **Without contrast agent, one energy is often sufficient.** With contrast agent next to calcium, two energies provide information that one energy lacks.
-    - **Next:** Section 9 compares the methods and discusses which one suits which clinical question.
+    - **Next:** Section 9 shows how the methods depend on their assumptions and discusses clinical use.
 """
 
 # ╔═╡ 17c20fac-2ce8-4659-b319-05db94a75db1
 md"""
 # 9. Comparison, Clinical Use, and Discussion
 
-Sections 4 to 7 solved the same equations with the four families: projection domain, image domain, one step, and learning-based. Section 8 used one reading in place of two. This section puts five methods side by side, one of each family and one for a single energy, first with the simplified patient and then with the plaque of the XCAT patient. It then discusses clinical use: **which method suits which clinical question, and what should be checked before a map is used?**
+Sections 4 to 7 solved the same equations with the four families: projection domain, image domain, one step, and learning-based. Section 8 used one reading in place of two. Each of these methods depends on assumptions about the scan and the patient. This section first illustrates what happens when an assumption is not met. It then discusses clinical use: **which method suits which question, and what should be checked before a map is used?**
 
-## 9.1 One Patient, Five Methods, Six Scans
+!!! warning "An Illustration, Not a Test of the Methods"
+    The examples of this section use a disk with three rods, one slice of a simulated chest, an ideal scanner, and our own short versions of the methods. They can show **why** an error appears. They cannot show how accurate a method is in practice or which method is better. Statements about accuracy need measurements on real scanners and studies with patients, which are cited in Sections 9.4 and 9.5.
+
+## 9.1 What Happens When an Assumption Is Not Met?
 
 All methods are prepared for the first scan. Then one thing changes at a time:
 
@@ -1869,20 +1872,36 @@ All methods are prepared for the first scan. Then one thing changes at a time:
 | **5. More material** | The rods hold 0.75 contrast and 0.20 calcium, more than in the training patients | No |
 | **6. New setting** | The 140 kVp beam has no tin filter | Yes, but the network is not trained again |
 
-The five methods are "Projection domain" (Section 4), "Image domain" (Section 5), "One step" (Section 6), "Network" (Section 7), and "Single energy" (Section 8). "Projection domain" also uses the list of Section 5.6, applied to its keV images, and "Image domain" uses the same list directly on the kVp images. The results come first, and the details of the comparison follow after them.
+The five examples are "Projection domain" (Section 4), "Image domain" (Section 5), "One step" (Section 6), "Network" (Section 7), and "Single energy" (Section 8).
 
-### Animation 9.1: Six Scans of the Same Patient
+### Animation 9.1: Six Scans, One Change at a Time
 
-**How to read the animation.** Each step is one scan, and the five pictures are the results of the five methods for this scan. In every picture, the iodine rod is on the left (purple), the calcium rod is on the right (brown), and the fatty rod is at the top (yellow). The numbers below a picture are the averages in the rods, and the last line gives the true values.
+**How to read the animation.** Each step is one scan.
+
+- **Upper part:** the two readings of this scan, seen from the side. The photons leave the tube on the left, cross the filter and the patient, and reach the detector on the right. The line below each reading says what is different in this scan, in red. The number of photons is not to scale, but scan 2 shows 20 times fewer photons than the other scans.
+- **Lower part:** the first picture, in the green box, is the **true content** of the patient. The other five pictures are the results of the five methods. In every picture, the iodine rod is on the left (purple), the calcium rod is on the right (brown), and the fatty rod is at the top (yellow).
+- **Numbers:** the averages in the rods, with the true values in the green box. They belong only to this simulated disk. They help to read the pictures and are not a score.
+"""
+
+# ╔═╡ 1714e21a-76ba-4920-83c0-414e588de976
+md"""
+**What each scan illustrates.** The causes below follow from the equations of the earlier sections. The size of each error depends on the patient, the scanner, and the settings of the method, so it would be different in another example.
+
+- **Fewer photons (scan 2).** The readings contain more random noise, and the noise continues into the maps. Here, much of it appears as false lipid, because lipid and water have similar attenuation. More smoothing would lower the noise, but it can also blur small or faint structures (Section 5.6).
+- **Harder beam (scan 3).** The spectrum in the equations is no longer the spectrum of the scan. The methods explain this difference with incorrect amounts of material. The same can happen with any error of the scanner model.
+- **Movement (scan 4).** The two readings show the patient in different positions, so they do not belong together at the edges of the body and the rods. A method with one reading does not have this problem.
+- **More material (scan 5).** More contrast agent and calcium harden the beam more. A method that uses one attenuation value per material does not describe this change unless it is corrected (Section 5.4).
+- **New setting (scan 6).** The equations can receive the new spectrum. The network of this example was trained only with the old one, so its input is unlike its training data, and its map is incorrect although it contains little noise. Training with several settings is one way to reduce this problem.
+- **Single energy (all scans).** With contrast agent and calcium both in the list, one reading cannot separate the two bright rods (Section 8).
+
+**In short:** an error usually appears where an assumption of the method does not describe the scan. The useful question is therefore not "Which method is best?" but "Are the assumptions of this method true for this scan?"
 """
 
 # ╔═╡ b887b798-86a7-4069-bd80-655d331b6eb7
 md"""
-### How the Comparison Was Done
+### How the Example Was Made
 
-Both readings follow the same rays in these scans, so that all five methods can be used. Each method is one simple example of its family, so the results do not describe every method of this family. The network was trained only for the setting of scan 1. Scans 2, 5, and 6 therefore test its generalization, and a network that is trained with several settings could behave differently.
-
-The list of Section 5 used keV images, which start in the projection domain. The method "Image domain" therefore uses the same list directly on the kVp images:
+Both readings follow the same rays in these scans, so that all five examples can be used. Each one is a simple version of one family and does not represent every method of this family. The number of iterations, the strength of the smoothing, the voxel size, and the training were chosen for this example and were not optimized or made equal between the methods.
 
 | Method | Family | Steps |
 | :--- | :--- | :--- |
@@ -1898,25 +1917,32 @@ The list of Section 5 used keV images, which start in the projection domain. The
 
 ## 9.2 The Plaque Again
 
-The simplified patient has no anatomy. The chest of the XCAT patient (Section 6.5) has one small region that matters for disease: the calcified plaque on the wall of the aorta, next to blood with contrast agent. Two scans at 80 and 140 kVp are given to four methods. The projection domain is left out, because no ray is measured twice and the rays would first have to be interpolated (Section 4.6). "Image domain" is the same method as in Section 9.1: the list with neighbors on the kVp images.
+The simplified patient has no anatomy. The chest of the XCAT patient (Section 6.5) contains one small region that is important for disease: a calcified plaque on the wall of the aorta, next to blood with contrast agent. The next animation shows this region in the maps of four examples. The projection domain is left out, because no ray of this scan is measured twice and the rays would first have to be interpolated (Section 4.6). "Image domain" is the same method as in Section 9.1.
 
 ### Animation 9.2: The Same Plaque, Compared With the Truth
 
 **How to read the animation.** Every small picture shows the same enlarged part of the aorta. The upper row is the contrast map (purple), and the lower row is the calcium map (brown). The first column shows the truth, with lines to the blood and to the plaque. Each further column is one method. A correct result has the blood only in the upper row and the plaque only in the lower row.
 """
 
+# ╔═╡ f5ef14f2-5ec7-4766-8b03-f9dfbf983c09
+md"""
+**What this example illustrates.** At one energy, the blood with contrast agent and the plaque are both explained by contrast agent, and the calcium map is empty (Section 8.5). The second reading adds information, because calcium and iodine change differently with energy. In this example, the plaque then appears in the calcium map of all three methods.
+
+**What it does not show.** This is one plaque in one simulated slice, without motion or scatter. Plaques in the coronary arteries are often smaller, and the heart moves. The example therefore does not show how reliably a method finds plaque in patients. Section 9.5 describes studies with patients.
+"""
+
 # ╔═╡ 48a2d101-0f34-48d6-b714-75782c472992
 md"""
 ## 9.3 Which Method for Which Question?
 
-The clinical question comes first. It determines whether a **difference** is enough (is there calcium in this vessel?) or whether an **accurate number** is needed (how much iodine is in this tumor?). The table follows from our examples and from the papers of Sections 4 to 8. It is a starting point, not a guideline.
+The clinical question comes first. It determines whether a **difference** is enough (is there calcium in this vessel?) or whether an **accurate number** is needed (how much iodine is in this tumor?). The table follows from the assumptions of each family and from the papers of Sections 4 to 8, and not from the numbers of our simulation. It is a starting point for a discussion and not a guideline. In practice, the scanner often determines which methods are available, and more than one family can be suitable.
 
-| Situation | Reasonable First Choice | Reason in This Notebook | Check First |
+| Situation | One Option to Consider | Reason | Check First |
 | :--- | :--- | :--- | :--- |
-| **Both readings on the same ray, accurate iodine** | Projection domain (Section 4) | The spectrum is in the equation, so beam hardening is part of the model | Spectrum, scatter, noise at low dose, and any calcium or lipid that is not in the list |
+| **Both readings on the same ray, accurate iodine** | Projection domain (Section 4) | The spectrum is in the equation, so beam hardening is part of the model if the spectrum is known well | Spectrum, scatter, noise at low dose, and any calcium or lipid that is not in the list |
 | **Only the reconstructed images are available, or three or more materials without a K-edge** | Image domain (Section 5) | Needs no raw data. The sum-to-one constraint allows three materials per voxel, and a list allows more than three in the whole image. If the readings share rays, keV images reduce the beam hardening | kVp or keV images, materials in the list, beam hardening, scatter, movement, noise |
-| **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses every photon and needs no shared rays | Spectrum, scatter, movement between readings, number of iterations |
-| **Many similar scans on one scanner, little computing time** | Network (Section 7) | Fast once trained, with little noise. Can also learn effects that are difficult to model (Section 7.2) | Every setting and patient group that was not in the training data |
+| **Raw data, readings on different rays, small differences** | One step (Section 6) | Uses the readings of all rays together and does not need shared rays | Spectrum, scatter, movement between readings, number of iterations |
+| **Many similar scans on one scanner, little computing time** | Network (Section 7) | Usually fast once trained. Can also learn effects that are difficult to model (Section 7.2) | Every setting and patient group that was not in the training data |
 | **One energy, no contrast agent, one bright material** | Image domain with one reading (Section 8) | Only one material is unknown | Whether a second bright material can be present, and whether the attenuation of the pure materials suits this scan and patient (Section 8.1) |
 
 **A finished map from the scanner** often does not say which method was used. The last column is then the most useful one, and the material list has to be looked up or requested. If calcium is not in the list, a part of it is assigned to iodine. Lipid has the opposite effect: in a map of only water and iodine, lipid lowers the iodine value. This matters in a fatty liver.
@@ -1925,61 +1951,70 @@ The families can also be combined. The one-step method of Section 6 started from
 
 ## 9.4 From the Simulation to the Clinic
 
-The scanner of Sections 4 to 8 is ideal. A real scanner adds the following effects, and each one enters a term of Eq. (3) or Eq. (4).
+The scanner of Sections 4 to 8 is ideal. In a real scan, further effects occur, and each one changes a term of Eq. (3) or Eq. (4). The last column lists measurements on real scanners. Each value belongs to the scanners, phantoms, and protocols of its study.
 
 | Effect | What It Changes in Our Equations | What Was Measured |
 | :--- | :--- | :--- |
 | **Patient size** | More centimeters ``A_{im}``, so fewer photons ``Y_{ik}`` and a harder beam | With photon-counting CT, the average iodine error was 0.47 mg/mL in a medium phantom and −2.04 mg/mL in an extra-large one. With dual-source CT, it was 0.50 and 2.63 mg/mL ([Vrbaski et al., 2023](https://doi.org/10.1002/mp.16583)) |
-| **Small vessels** | A voxel holds vessel and surroundings, so ``f_{m,j}`` is a mixture | In vessels of 6 mm and larger, the iodine error stayed below 0.9 mg/mL in the small and medium phantoms. In the large phantom, it reached 2.1 mg/mL in these vessels and 4.0 mg/mL in vessels of 4 mm ([Rybertt et al., 2025](https://doi.org/10.1093/bjr/tqaf181)) |
+| **Small vessels** | A voxel holds vessel and surroundings, so ``f_{m,j}`` is a mixture | In vessels of 6 mm and larger, the largest difference in iodine was 0.9 mg/mL in the small and medium phantoms. In the large phantom, it reached 2.1 mg/mL in these vessels and 4.0 mg/mL in vessels of 4 mm ([Rybertt et al., 2025](https://doi.org/10.1093/bjr/tqaf181)) |
 | **Dose** | Fewer photons sent, ``S_k(E)`` | In both studies, less dose did not significantly change the average iodine error of photon-counting CT. In the dual-source scanner of Vrbaski et al., it did. Photon-counting detectors remove most of the electronic noise, which does not decrease with the number of photons and is most important at low dose |
 | **Spectra** | ``S_1(E)`` and ``S_2(E)`` become more or less different | In one dual-source scanner, the pair with the largest difference had the smallest median iodine error: −0.5% for 70 and 150 kVp with tin. The other pairs had −2.3% to −4.0% ([Pelgrim et al., 2017](https://doi.org/10.1007/s00330-017-4752-9)) |
-| **Detector and scatter** | Photons are counted at a wrong energy or come from another direction | See the test below. With energy bins, one bin can also contain photons of another |
-| **Movement** | The two readings see different ``A_{im}`` | Scan 4 of Animation 9.1, and the test below |
+| **Detector and scatter** | Photons are counted at a wrong energy or come from another direction | Not measured in these studies. The illustration below shows the direction of the error. With energy bins, one bin can also contain photons of another |
+| **Movement** | The two readings see different ``A_{im}`` | Not measured in these studies. Illustrated in scan 4 of Animation 9.1 and below |
 
-We add three of these effects to our own scan, one at a time. No method includes them in its model or in its training data, and no correction is applied. Clinical scanners correct for a part of these effects, so the errors in practice can be smaller:
+**Why do scatter and lost counts change the maps?** The next animation adds three effects to the scan of the simplified patient, one at a time. It shows only the **direction** of the errors. No method in the example knows about these effects, and nothing is corrected. Clinical scanners correct for scatter and for lost counts, so the size of the errors in this example does not apply to them.
 
 - **Scatter.** Every detector cell receives extra photons: 5% of the number behind the middle of the patient.
 - **Lost counts.** The detector misses 5% of the photons where nothing is in the beam, and fewer where few photons arrive. In a real detector, two photons can also be counted as one with a higher energy, which this test leaves out. The scanner multiplies every ray by the factor that is right for the open beam. Behind the patient, this factor is too large, so the rays appear up to 5% brighter than they are.
 - **Movement during the scan.** The patient moves 1 mm while the tube turns once.
 
-### Animation 9.3: Nine Scans, One at a Time
+### Animation 9.3: In Which Direction Do the Errors Go?
 
-**How to read the animation.** Each step is one scan, each row is one method, and each column is one error: contrast in the iodine rod, calcium in the calcium rod, lipid in the fatty rod, and false lipid in the water. The rods and the methods are those of Animation 9.1. The last three scans show the new effects. A bar to the right means that the method finds too much of a material, and a bar to the left means too little. The false lipid in water should be zero and is given in percent of the volume. All numbers are averages of six scans with different noise.
+**How to read the animation.** Step 1 is the usual scan, and steps 2 to 4 each add one effect. Each row is one method, and each column is one material: contrast in the iodine rod, calcium in the calcium rod, lipid in the fatty rod, and false lipid in the water. A bar to the right means too much of a material, and a bar to the left means too little. No bar means no error.
 """
 
-# ╔═╡ 9ec459ef-1db2-4be8-b8ac-4f1fe28cf104
-let
-    t = COMPARISON_REPEATS.table
-    names = ("Projection domain", "Image domain", "One step", "Network", "Single energy")
-    block(title, field, digits, truth) = begin
-        row(k) = join(
-            [
-                digits == 2 ?
-                    @sprintf("%.2f", max(s[k][field][2], 0.0)) :
-                    @sprintf("%.3f", max(s[k][field][2], 0.0))
-                for s in (t.usual, t.scatter, t.count_loss, t.drift)
-            ],
-            " | ",
-        )
-        rows = ["| $(names[k]) | $(row(k)) | $truth |" for k in 1:5]
-        join(["| **$title** | | | | | |"; rows], "\n")
-    end
-    Markdown.parse(
-        """
-    | | Usual Scan | Scatter | Lost Counts | Slow Movement | True |
-    | :--- | :---: | :---: | :---: | :---: | :---: |
-    """ *
-            join(
-                [
-                    block("Contrast in the iodine rod", :contrast, 2, "0.30"),
-                    block("Calcium in the calcium rod", :calcium, 3, "0.050"),
-                    block("Lipid in the fatty rod", :fat, 2, "0.50"),
-                    block("False lipid in water", :false_fat, 2, "0"),
-                ],
-                "\n",
-            ),
-    )
-end
+# ╔═╡ 6f3515aa-9d59-4517-bb2a-b02b3a5e32a4
+md"""
+**Scatter and lost counts make the patient appear to attenuate less than it does.** Scatter adds photons to every ray. Lost counts have a similar effect after the scanner has divided by the open beam. A decomposition must explain the extra photons, and it does so with less of a strongly attenuating material or with more of a weakly attenuating one. In this example, the result is too little calcium and false lipid in the water. All methods receive the same incorrect readings, so a different method does not replace the correction of the raw data.
+
+**A slow movement mainly blurs the edges.** Both readings move together in this example, so the averages in the middle of the rods change little.
+
+**An average and its noise answer different questions.** The average of a large region can be accurate in a scan in which a small lesion is hidden by noise. Both should be reported.
+
+**Quality control.** A phantom with known iodine and calcium inserts, scanned with the clinical protocol, tests the whole chain from the tube to the map. Phantom tests should vary the body size, insert size, concentration, and position, because the studies above found that these conditions change the error. A map should be compared only with maps of the same scanner and protocol unless such a test shows that they agree. For example, the iodine threshold that separated two types of kidney cancer was 0.9 mg/mL in a study with a dual-source scanner and 1.28 mg/mL in a study with fast voltage switching ([McCollough et al., 2020](https://doi.org/10.1002/mp.14157)). Two reports of the American Association of Physicists in Medicine cover this topic: [Task Group 291](https://doi.org/10.1002/mp.14157) on the principles and [Task Group 299](https://doi.org/10.1002/mp.17322) on quality control. Task Group 299 accepts an iodine error of up to 20% or 0.5 mg/mL, whichever is larger, and a calcium error of up to 10%. It also notes that a phantom is a simplified patient, so its accuracy does not always apply to patient images.
+
+## 9.5 What the Maps Mean for Disease
+
+A correct map is not yet a better diagnosis. Three examples show three different outcomes.
+
+**Calcium in the coronary arteries.** The simulated plaque of Section 9.2 stands for this task. If the contrast agent could be replaced in a contrast scan, the separate calcium scan and its dose would not be needed.
+- [Sharma et al. (2024)](https://doi.org/10.1007/s00330-023-10402-y) compared both in 88 patients with photon-counting CT. A virtual non-contrast image, made from a water and iodine decomposition, gave calcium scores that were too low, as expected: calcium is not one of the two materials, so a part of it is assigned to iodine and is removed with it (Sections 4.5 and 5.4). It placed 55% of the patients in a different risk group. A second method, made to keep the calcium ("virtual non-iodine"), gave scores that were too high and placed 32% in a different group.
+- [Engel et al. (2026)](https://doi.org/10.1016/j.ejro.2026.100795) used a newer version in 239 patients. The scores agreed very well (intraclass correlation 0.97, where 1 is perfect agreement), but only 67% of the patients stayed in the same plaque group. **Good average agreement did not mean the same decision for each patient.** Small scores near zero caused most of the changes. After a reading by radiologists, 86% stayed in the same group.
+
+**Fat in the liver.** [Kramer et al. (2017)](https://doi.org/10.2214/AJR.16.16565) measured liver fat without contrast agent in 50 adults, with MR spectroscopy as the reference. The CT number of one energy had a stronger linear relation with the reference (``R^2 = 0.856``) than a water–fat map from two energies (``R^2 = 0.423``). A value of 1 is a perfect straight line. Section 8.6 describes a possible reason: without contrast agent there are mainly two materials, and one number can be enough. Fat and water also change with energy in nearly the same way, so small errors have a large effect on the fat map. This is the result of one study and one type of map, and other spectral maps can perform differently.
+
+**The composition of plaque.** [Ding et al. (2021)](https://doi.org/10.1007/s10554-020-01961-y) simulated plaques of 2 to 5 mm with two energies and separated water, lipid, protein, and calcium. The fourth material needed one more rule, a relation between water and protein. The errors grew as the plaques became smaller. The simulation contained no scatter or beam hardening, so the next step is a measurement.
+
+**Other uses.** The results of a meta-analysis and of single studies show how much the benefit depends on the task:
+
+| Use | Result | Limit |
+| :--- | :--- | :--- |
+| **Gout** | Sensitivity 83% and specificity 88% per joint in a meta-analysis ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)) | Sensitivity 55% in the first six weeks |
+| **Renal masses** | Iodine of 2.1 mg/mL in enhancing masses and 0.06 mg/mL in simple cysts ([Chandarana et al., 2011](https://doi.org/10.2214/AJR.10.5541)) | 15 patients |
+| **Lung perfusion** | Reduced iodine in 60% of COVID-19 and 27% of other pneumonias without visible embolism ([Le Berre et al., 2021](https://doi.org/10.1186/s13244-021-00972-0)) | Does not identify the cause |
+
+Every use needs the same three questions: was the map accurate, did it change the decision, and did the decision help the patient?
+
+## 9.6 How the Examples Were Kept Simple
+
+Three choices keep this review short and every step visible. They also limit what the examples can show.
+
+| Choice | Why | What Was Done | Next Step |
+| :--- | :--- | :--- | :--- |
+| **One example per family** | Each step can be followed by hand | Sections 4 to 8 each describe further papers and how they differ | Compute more methods of each family on the same patients |
+| **Our own small versions** | They are short enough to read, so they show how a method works and do not rank the published ones | Each section cites the results of the published methods | Test the original programs on shared data |
+| **An ideal scanner** | Each effect can be shown alone | Scatter, lost counts, and movement were added (Section 9.4) | Use a detailed scanner model, then phantoms and real patients |
+"""
 
 # ╔═╡ f0254568-62a2-4c66-bd19-5b8ae6649ed7
 md"""
@@ -1988,7 +2023,7 @@ These choices keep every number in this notebook open to inspection. A reader ca
 
 ## 9.7 Open Questions
 
-1. **An estimate of the uncertainty of each map.** In scan 6, the map of our network had an error that its low noise did not show. Predicted photon counts (Eq. 3) can be compared with the measured ones, also after a network. A large difference would show that the map does not agree with the scan.
+1. **An estimate of the uncertainty of each map.** A map with little noise can still be incorrect, as scan 6 of Animation 9.1 illustrated. Predicted photon counts (Eq. 3) can be compared with the measured ones, also after a network. A large difference would show that the map does not agree with the scan.
 2. **Shared test data.** Most papers use their own phantoms and patients. Open raw data with known materials would allow a fair comparison of all methods.
 3. **More than two readings.** Photon-counting scanners offer more energy bins. How well they separate a contrast agent with a K-edge at a clinical dose depends on the noise (Sections 4.4 and 4.5).
 4. **Studies that end with the patient.** Agreement of two scores is a first step. The next steps are decisions and outcomes.
@@ -1996,7 +2031,8 @@ These choices keep every number in this notebook open to inspection. A reader ca
 !!! tip "Section 9 Checkpoint"
     - **Each method depends on its assumptions:** shared rays, one attenuation value per material, an accurate scanner model, representative training data, or known materials.
     - **A method is suitable when its assumptions are fulfilled** for the scan and for the clinical question.
-    - **Our comparison uses small examples and an ideal scanner.** It shows the sources of the errors and does not rank the published methods.
+    - **Our examples are small and simulated.** They illustrate where errors come from. They do not measure the accuracy of any method or rank the methods.
+    - **Accuracy has to be measured** on real scanners, with phantoms and patients, for the task in question.
     - **Next:** Section 10 summarizes the review.
 """
 
@@ -2037,7 +2073,7 @@ Energy generally separates two materials, and one more for each contrast agent w
 6. Does the map explain the measured photons (Section 7.4)? A large difference is a warning, but a small one does not confirm the map. Different maps can give nearly the same counts at one energy (Section 8.3), and at two energies with three or more materials (Sections 4.5 and 6.4). Without the photons, compare the map with the CT images, and check a region with known content inside the field of view of both readings. For example, muscle should contain no calcium, and a simple cyst should contain no iodine.
 7. Was the map tested for its task: the body size, the size of the structure, and the decision (Section 9)? A measured region should lie inside the field of view of both readings and away from edges, metal, and any calcium or lipid that is not in the list. Its standard deviation should be read together with its average. Values from two scans can be compared only if the scanner, the spectra, the method with its materials, the reconstruction, and the contrast injection were similar.
 
-A map becomes useful for a patient when three things are true: it is accurate for this body size and this scanner setting, it separates the disease from its surroundings, and it changes a decision. The first can be tested with a phantom, the second with images like those in this notebook, and the third only in clinical studies.
+A map becomes useful for a patient when three things are true: it is accurate for this body size and this scanner setting, it separates the disease from its surroundings, and it changes a decision. The first can be tested with a phantom, the second with realistic phantoms and with patients who have a reference examination, and the third only in clinical studies.
 """
 
 # ╔═╡ d6983e12-2749-4d4f-ac4b-9c57eae97de0
@@ -6199,87 +6235,15 @@ COMPARE = let
     (; o.table, maps = map(ms -> map(open_pair, ms), o.maps))
 end;
 
-# ╔═╡ 1714e21a-76ba-4920-83c0-414e588de976
-let
-    t = COMPARE.table
-    names = (
-        "Projection domain (4)",
-        "Image domain (5)",
-        "One step (6)",
-        "Network (7)",
-        "Single energy (8)",
-    )
-    scans = (:usual, :few_photons, :harder_beam, :moved, :more_material, :new_setting)
-    head(what) = "| $what | " *
-        join(
-            (
-                "Usual",
-                "Fewer Photons",
-                "Harder Beam",
-                "Moved 1 mm",
-                "More Material",
-                "New Setting",
-            ),
-            " | ",
-        ) *
-        " |\n| :--- | :---: | :---: | :---: | :---: | :---: | :---: |\n"
-    rows(f) = join(
-        [
-            "| **$(names[n])** | " * join([f(t[s][n]) for s in scans], " | ") * " |"
-            for n in 1:5
-        ],
-        "\n",
-    )
-    two(v) = replace(@sprintf("%.2f ± %.2f", v...), "-0.00" => "0.00")
-    three(v) = replace(@sprintf("%.3f ± %.3f", v...), "-0.000" => "0.000")
-    lost = 100 * (1 - t.more_material[2].contrast[1] / 0.75)
-    Markdown.parse(
-        """
-    $(head("Contrast in the iodine rod"))$(rows(r -> three(r.contrast)))
-    | **True** | 0.300 | 0.300 | 0.300 | 0.300 | 0.750 | 0.300 |
-
-    $(head("Calcium in the calcium rod"))$(rows(r -> three(r.calcium)))
-    | **True** | 0.050 | 0.050 | 0.050 | 0.050 | 0.200 | 0.050 |
-
-    $(head("Lipid in the fatty rod"))$(rows(r -> two(r.fat)))
-    | **True** | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 | 0.50 |
-
-    The numbers are the mean and the standard deviation over the voxels of a rod in one scan with one set of noise.
-
-    **No method has the smallest error in every column.** The errors of each method increase when its assumptions are not fulfilled:
-
-    | Method | Smaller Errors | Larger Errors |
-    | :--- | :--- | :--- |
-    | **Projection domain** | Contrast, in all six scans | Calcium, which is too low in every scan |
-    | **Image domain** | Lipid, and the rod averages after a movement | Much material, because beam hardening is not in its model |
-    | **One step** | Calcium, in most scans | An unknown beam or a movement |
-    | **Network** | Contrast, in scans that resemble its training | The new setting, for which it was not trained |
-    | **Single energy** | A movement between the readings | Calcium, when contrast agent is present |
-
-    The reasons, method by method:
-
-    - **Projection domain** keeps the contrast within $(ceil(Int, 100 * maximum(abs(t[s][1].contrast[1] / (s === :more_material ? 0.75 : 0.3) - 1) for s in scans)))% in all six scans, also with much more material, because Eq. (3) contains the whole spectrum. Its calcium is too low in every scan, because the water and iodine maps of the first step cannot describe calcium exactly. The one-step method avoids this error, because it uses the attenuation curve of every material. The error also depends on the spectra. In a calculation without noise, the calcium fraction is 0.040 with the tin filter and 0.031 without it (true 0.050). Most of the difference comes from the few photons below the K-edge of iodine. There, iodine attenuates much less, whereas calcium attenuates more and more (Animation 4.5), so water and iodine describe calcium poorly. Without these photons, the fractions would be 0.044 and 0.041.
-    - **Image domain** keeps nearly the same rod averages when the patient moves, but the edges of the rods and of the body have large errors. It has the largest error with more material ($(@sprintf("%.0f", lost))% of the contrast is missing), because Eq. (11) has one attenuation value per material and no beam hardening. Its lipid is the closest to the true value in five of the six scans. The size of the simplified patient helps this method: its attenuation values are averages behind 10 cm of water, and the patient is about 10 cm wide. In the larger chest of Section 9.2, its contrast error is larger. Its calcium is slightly too low here, although it was slightly too high in Section 6.4. The kVp images give this rod a small negative contrast fraction (-0.02 in Section 5.4). In Section 6.4, this fraction was set to 0 after the voxel was solved, and the calcium stayed too high. Here, the step with neighbors keeps all fractions at 0 or above while it solves, which lowers the calcium.
-    - **One step** is closest to the calcium in most scans. It explains every photon with its model, so an error of the model goes into the maps. With 1 mm of unknown aluminum, or after a movement of 1 mm, it loses contrast and much of the lipid.
-    - **The network** has the most accurate contrast in the scans that resemble its training. With more contrast and calcium than in the training, both fractions stay within 5% of the true values. With the new setting, for which it was not trained, its maps are incorrect. It assigns $(@sprintf("%.3f", t.new_setting[4].false_calcium[1])) calcium to the iodine rod, and its contrast fraction there is slightly negative ($(@sprintf("%.2f", t.new_setting[4].contrast[1]))), because the output of our network is not limited to values between 0 and 1. The low noise of the map does not show the error. Training data with both settings would be a direct way to address it. With fewer photons, its averages in the rods hardly change, but the noise of the lipid in the top rod grows from 0.04 to 0.19.
-    - **Single energy** is not affected by a movement between the readings, because it has only one reading. It assigns the calcium rod to contrast, because contrast agent explains the same CT number. Its contrast in the iodine rod is $(@sprintf("%.2f", t.usual[5].contrast[1])) in the usual scan, closer to 0.30 than the $(@sprintf("%.2f", t.usual[2].contrast[1])) of "Image domain". This does not mean that one energy measures iodine better. Beam hardening lowers the CT number of the rod by a larger fraction at 80 kVp than at 140 kVp. "Image domain" explains this change with a little false calcium, which lowers its contrast further. The single-energy method assigns the whole rod to the contrast.
-
-    **Fewer photons, or more smoothing?** With fewer photons, "Projection domain" and "Image domain" still find about the right lipid on average, but the values of single voxels vary by ± $(@sprintf("%.2f", t.few_photons[2].fat[2])). In a test, ``\\beta`` kept its value from the usual scan. Eq. (16) divides the squared difference from the images by the squared noise, which is 20 times larger, so the neighbors then have 20 times more influence. The variation in "Image domain" falls to ± $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[2])), but the lipid falls to $(@sprintf("%.2f", COMPARISON_REPEATS.stronger[2].fat[1])), because the faint edge of the fatty rod is lost in the noise and the rod is averaged with the water around it. **A smooth map is not always a more accurate map.**
-
-    **What this comparison does not show.** The patient is a disk of known materials, the detector is ideal, and the network was trained with patients of the same shape. Other choices of the number of iterations, the neighbor weight, or the training would change the numbers. The averages of the rods also do not show errors at edges. After a movement of 1 mm, the root-mean-square lipid error over the whole body and its edge grows from $(@sprintf("%.2f", COMPARISON_REPEATS.table.usual[2].body_fat[2])) to $(@sprintf("%.2f", COMPARISON_REPEATS.table.moved[2].body_fat[2])) for "Image domain", and by a similar amount for "Projection domain" and "One step". The spatial resolution of the methods was not made equal, and "One step" used smaller voxels in its calculation. The standard deviations therefore do not rank the methods. The comparison shows where the errors of these examples come from, and not which method is best in clinical use.
-    """,
-    )
-end
-
 # ╔═╡ f2ca97a6-e047-4e83-9a5c-8cc503a82bb7
 # The true volume fractions of the patient with the first `n_rod` rods, for every voxel.
-function true_maps(n_rod::Int)
+function true_maps(n_rod::Int; rods = RODS)
     F = zeros(N_G, N_G, 5)
     for j in 1:N_G, i in 1:N_G, a in -2:2, b in -2:2
         x, y = voxel_cm(i) + a / 30.0, voxel_cm(j) + b / 30.0
         f = hypot(x, y) > 5.075 ? (1.0, 0.0, 0.0, 0.0, 0.0) : (0.0, 0.0, 1.0, 0.0, 0.0)
         for q in 1:n_rod
-            hypot(x - RODS[q].x, y - RODS[q].y) <= 1.5 && (f = RODS[q].f)
+            hypot(x - rods[q].x, y - rods[q].y) <= 1.5 && (f = rods[q].f)
         end
         for m in 1:5
             F[i, j, m] += f[m] / 25.0
@@ -9461,34 +9425,6 @@ let
     )
 end
 
-# ╔═╡ 0af2bc14-ae5b-4f42-846b-ec9ee0a9ac0d
-let
-    truth, s, one = true_maps(3), SEC5, ONE_STEP.list.maps[end]
-    inside = [
-        I
-        for I in CartesianIndices((N_G, N_G))
-        if hypot(voxel_cm(I[1]), voxel_cm(I[2])) < 4.8
-    ]
-    err(F, m) = sqrt(sum(abs2, F[I, m] - truth[I, m] for I in inside) / length(inside))
-    less = [
-        round(Int, 100 * (1 - err(one, m) / err(ONE_STEP.list.maps[1], m)))
-        for m in 2:5
-    ]
-    noise(M) = spread(M[:, :, 1], s.in_water)[2]
-    quiet = round(Int, 100 * (1 - noise(last(s.niu)) / noise(first(s.niu))))
-    change(m) = "$(abs(less[m]))% " * (less[m] > 0 ? "lower" : "higher")
-    Markdown.parse(
-        """
-    | Test | Our Version | Published Result |
-    | :--- | :--- | :--- |
-    | **Neighbors, noise of the water map (Section 5.6)** | $quiet% lower than with the direct solution | 93% and 98% lower for the two maps of a physical phantom ([Niu et al., 2014](https://doi.org/10.1118/1.4866386)) |
-    | **One step, errors of the maps** | Contrast $(change(3)) and calcium $(change(4)) than with the filtered ordered list, but lipid $(change(1)) and water $(change(2)), because of errors at the edges of the rods (without the outer 3 mm of the disk) | About 60% lower than with a filtered ordered list, for four of five materials ([Long and Fessler, 2014](https://doi.org/10.1109/TMI.2014.2320284)) |
-
-    The objects, the materials, and the noise differ, so the numbers do not have to agree. For the noise with neighbors and for the contrast and calcium with one step, our small versions change the estimates in the same direction as the published methods.
-    """,
-    )
-end
-
 # ╔═╡ d4e170de-ac3e-4321-ae0b-dccbe0fd0f5c
 # The chest in one step (scripts/generate_one_step_chest.jl): the start and the last round.
 ONE_STEP_CHEST = let
@@ -11436,39 +11372,6 @@ ONE_ENERGY = let
     )
 end;
 
-# ╔═╡ f5ef14f2-5ec7-4766-8b03-f9dfbf983c09
-let
-    c = CHEST
-    runs = (
-        ("Single energy (8)", ONE_ENERGY.chest_any),
-        ("Image domain, with neighbors (5)", CHEST_NEIGHBORS),
-        ("One step (6)", ONE_STEP_CHEST.maps),
-        ("Network (7)", LEARNING_CHEST.maps),
-    )
-    row(name, F) = begin
-        p, q = spread(F[:, :, 5], c.plaque), spread(F[:, :, 5], c.aorta)
-        b = spread(F[:, :, 4], c.aorta)
-        "| **$name** | " *
-            @sprintf(
-                "%.2f ± %.2f | %.3f ± %.3f | %.3f ± %.3f | %.3f |",
-                b...,
-                p...,
-                q...,
-                p[1] - q[1],
-            )
-    end
-    Markdown.parse(
-        """
-    | | Contrast in the Blood | Calcium in the Plaque | False Calcium in the Blood | Plaque Minus Blood |
-    | :--- | :---: | :---: | :---: | :---: |
-    $(join([row(r...) for r in runs], "\n"))
-    | **True** | 0.30 | 0.050 | 0 | 0.050 |
-
-    The last column is the difference before rounding. It determines whether the calcium map separates the plaque from the blood. With one energy the difference is zero. With two energies, all three methods separate the plaque from the blood, and the remaining differences between them are smaller than the difference between one and two energies. **In this example, the second energy is more important than the method for the detection of the plaque. For the measurement of its calcium, the method is also important.**
-    """,
-    )
-end
-
 # ╔═╡ 8e80bb12-81de-48c6-9cb2-0265a52dff98
 # The pictures of Animation 1.2 for the chest: the photon counts and the solved path lengths of every ray (scripts/generate_routes.jl),
 # the CT images, and the maps that each family of this review computed. In the pictures of the rays, each column is a scanner
@@ -12153,123 +12056,179 @@ let
     )
 end
 
-# ╔═╡ bd5ceb78-ae39-42a3-a748-8602f2633ddd
-# The largest difference between two repetitions, over the five methods and the averages of the three rods and the water.
-REPEAT_SPREAD = let
-    spread(rows) = maximum(
-        r[x][3] - r[x][1]
-        for r in rows
-        for x in (:contrast, :calcium, :fat, :false_fat)
+# ╔═╡ de15c8aa-7651-4acd-9044-e9b73293cf68
+# The height of Animation 9.1 and the height of its beams.
+const READING_H, READING_Y = 920, 668.0
+
+# ╔═╡ 3a20cc6c-9bb2-4f54-86fd-a071d15f2eea
+# One reading of Animation 9.1, seen from the side: the tube, the filters, the patient, and the detector. `l` is the left edge, and
+# `step_no` is the number of the scan. Only the part that changes differs from scan 1.
+function put_reading!(ax::Axis, l::Float64, y::Float64, step_no::Int, second::Bool)
+    col = second ? FIG_STYLE.high : FIG_STYLE.ray
+    poly!(
+        ax,
+        [(l + 66.0, y), (l + 520.0, y - 118.0), (l + 520.0, y + 118.0)];
+        color = (col, 0.16),
+        strokewidth = 0,
     )
-    t = COMPARISON_REPEATS.table
-    (;
-        usual = round(spread(t.usual); digits = 3),
-                few = round(spread(t.few_photons); digits = 3),
-        contrast = round(
-            maximum(r.contrast[3] - r.contrast[1] for r in t.few_photons);
-            digits = 3,
-        ),
-        calcium = round(
-            maximum(r.calcium[3] - r.calcium[1] for r in t.few_photons);
-            digits = 3,
-        ),
+    put_detector!(ax, l + 520.0, l + 542.0, y - 120.0, y + 120.0)
+    plate(x, w, color) = put_solid!(
+        ax,
+        box_pts(l + x, l + x + w, y - 46.0, y + 46.0),
+        (12.0, 8.0),
+        color,
     )
-end;
+    dashes(pts) = for k in 1:2:(length(pts) - 1)
+        lines!(
+            ax,
+            [pts[k][1], pts[k + 1][1]],
+            [pts[k][2], pts[k + 1][2]];
+            color = FIG_STYLE.gray_dark,
+            linewidth = 3,
+        )
+    end
+    if second && step_no == 6
+        # the place of the tin filter is empty
+        dashes([(l + 108.0, y - 46.0 + 8.4 * k) for k in 0:11])
+        dashes([(l + 120.0, y - 46.0 + 8.4 * k) for k in 0:11])
+    elseif second
+        plate(108.0, 12.0, "#9aa5b1")
+        put_text!(ax, l + 114.0, y - 68.0, "Tin", FIG_STYLE.subtitle, 22)
+    end
+    if step_no == 3
+        plate(158.0, 12.0, FIG_STYLE.danger)
+        put_text!(ax, l + 166.0, y + 76.0, "Aluminum", FIG_STYLE.danger, 22)
+    end
+    put_tube!(ax, l, l + 62.0, y - 34.0, y + 34.0, "")
+    moved = second && step_no == 4 ? 20.0 : 0.0
+    x, r = l + 335.0, 66.0
+    spot(q) = (x + moved + r * RODS[q].x / 5.075, y + r * RODS[q].y / 5.075)
+    more = step_no == 5
+    put_patient!(
+        ax,
+        x + moved,
+        y,
+        r,
+        (22.0, 14.0);
+        rods = (
+            (
+                spot(1)...,
+                more ? blend(FIG_STYLE.rod, FIG_STYLE.calcium, 0.75) : FIG_STYLE.rod,
+            ),
+            (spot(2)..., blend(FIG_STYLE.body, FIG_STYLE.iodine, more ? 0.9 : 0.35)),
+            (spot(3)..., blend(FIG_STYLE.body, FIG_STYLE.fat, 0.5)),
+        ),
+        r_rod = 1.5 * r / 5.075,
+    )
+    if moved > 0.0
+        dashes(circle_pts(x, y, r; n = 49))
+        put_arrow!(ax, x - 30.0, y - 92.0, x + 50.0, y - 92.0, FIG_STYLE.danger)
+    end
+    return nothing
+end
 
-# ╔═╡ 6f3515aa-9d59-4517-bb2a-b02b3a5e32a4
-md"""
-**Scatter and lost counts act in the same direction.** With both, more photons seem to come through the patient than expected. The methods with two energies explain these photons with less calcium and with lipid that is not there. A few percent of extra photons lower the CT number of water by only 20 to 27 HU, but the triangle of lipid, water, and contrast is narrow, so this small shift becomes about 40% false lipid in the water. The lipid in the fatty rod is also more than half too high. This happens to all four of them, so a better algorithm does not replace the correction of the raw data. The contrast in the iodine rod changes by less than 15%. The three methods with the sum-to-one constraint find more contrast, and the network finds slightly less. For "Image domain", the contrast even comes closer to the true value, but only because two errors cancel: beam hardening lowers it, and scatter raises it. The slow movement hardly changes the averages, because both readings move together, but it blurs the edges.
-
-**Is this only one lucky scan?** All nine scans were repeated with $(COMPARISON_REPEATS.repeats) sets of random noise. In the usual scan, the averages of one method differ by at most $(REPEAT_SPREAD.usual). With 20 times fewer photons, single repetitions differ by up to $(REPEAT_SPREAD.few) in the lipid, by up to $(REPEAT_SPREAD.contrast) in the contrast, and by up to $(REPEAT_SPREAD.calcium) in the calcium. The animation shows averages over all repetitions, which are more certain than one scan.
-
-**Two numbers should not be confused.** The *average* error can be small while the *noise* in a voxel is large. A region of many voxels can then give a good iodine value in a scan in which a small lesion cannot be seen.
-
-**Quality control.** A phantom with known iodine and calcium inserts, scanned with the clinical protocol, tests the whole chain from the tube to the map. Phantom tests should vary the body size, insert size, concentration, and position, because the studies above found that these conditions change the error. A map should be compared only with maps of the same scanner and protocol unless such a test shows that they agree. For example, the iodine threshold that separated two types of kidney cancer was 0.9 mg/mL in a study with a dual-source scanner and 1.28 mg/mL in a study with fast voltage switching ([McCollough et al., 2020](https://doi.org/10.1002/mp.14157)). Two reports of the American Association of Physicists in Medicine cover this topic: [Task Group 291](https://doi.org/10.1002/mp.14157) on the principles and [Task Group 299](https://doi.org/10.1002/mp.17322) on quality control. Task Group 299 accepts an iodine error of up to 20% or 0.5 mg/mL, whichever is larger, and a calcium error of up to 10%. It also notes that a phantom is a simplified patient, so its accuracy does not always apply to patient images.
-
-## 9.5 What the Maps Mean for Disease
-
-A correct map is not yet a better diagnosis. Three examples show three different outcomes.
-
-**Calcium in the coronary arteries.** This is our plaque in a real patient. If the contrast agent could be replaced in a contrast scan, the separate calcium scan and its dose would not be needed.
-- [Sharma et al. (2024)](https://doi.org/10.1007/s00330-023-10402-y) compared both in 88 patients with photon-counting CT. A virtual non-contrast image, made from a water and iodine decomposition, gave calcium scores that were too low, as expected: calcium is not one of the two materials, so a part of it is assigned to iodine and is removed with it (Sections 4.5 and 5.4). It placed 55% of the patients in a different risk group. A second method, made to keep the calcium ("virtual non-iodine"), gave scores that were too high and placed 32% in a different group.
-- [Engel et al. (2026)](https://doi.org/10.1016/j.ejro.2026.100795) used a newer version in 239 patients. The scores agreed very well (intraclass correlation 0.97, where 1 is perfect agreement), but only 67% of the patients stayed in the same plaque group. **Good average agreement did not mean the same decision for each patient.** Small scores near zero caused most of the changes. After a reading by radiologists, 86% stayed in the same group.
-
-**Fat in the liver.** [Kramer et al. (2017)](https://doi.org/10.2214/AJR.16.16565) measured liver fat without contrast agent in 50 adults, with MR spectroscopy as the reference. The CT number of one energy had a stronger linear relation with the reference (``R^2 = 0.856``) than a water–fat map from two energies (``R^2 = 0.423``). A value of 1 is a perfect straight line. Section 8.6 gives the reason: without contrast agent there are mainly two materials, and one number can be enough. Fat and water also change with energy in nearly the same way, so small errors have a large effect on the fat map. This is the result of one study and one type of map, and other spectral maps can perform differently.
-
-**The composition of plaque.** [Ding et al. (2021)](https://doi.org/10.1007/s10554-020-01961-y) simulated plaques of 2 to 5 mm with two energies and separated water, lipid, protein, and calcium. The fourth material needed one more rule, a relation between water and protein. The errors grew as the plaques became smaller. The simulation contained no scatter or beam hardening, so the next step is a measurement.
-
-**Other uses.** The results of a meta-analysis and of single studies show how much the benefit depends on the task:
-
-| Use | Result | Limit |
-| :--- | :--- | :--- |
-| **Gout** | Sensitivity 83% and specificity 88% per joint in a meta-analysis ([Gamala et al., 2019](https://doi.org/10.1093/rheumatology/kez180)) | Sensitivity 55% in the first six weeks |
-| **Renal masses** | Iodine of 2.1 mg/mL in enhancing masses and 0.06 mg/mL in simple cysts ([Chandarana et al., 2011](https://doi.org/10.2214/AJR.10.5541)) | 15 patients |
-| **Lung perfusion** | Reduced iodine in 60% of COVID-19 and 27% of other pneumonias without visible embolism ([Le Berre et al., 2021](https://doi.org/10.1186/s13244-021-00972-0)) | Does not identify the cause |
-
-Every use needs the same three questions: was the map accurate, did it change the decision, and did the decision help the patient?
-
-## 9.6 How the Examples Were Kept Simple
-
-Three choices keep this review short and every step visible.
-
-| Choice | Why | What Was Done | Next Step |
-| :--- | :--- | :--- | :--- |
-| **One example per family** | Each step can be followed by hand | Sections 4 to 8 each describe further papers and how they differ | Compute more methods of each family on the same patients |
-| **Our own small versions** | They are short enough to read, so they show how a method works and do not rank the published ones | Two results are compared with published ones (next table) | Test the original programs on shared data |
-| **An ideal scanner** | Each effect can be shown alone | Scatter, lost counts, and movement were added (Section 9.4) | Use a detailed scanner model, then phantoms and real patients |
-"""
+# ╔═╡ a3b4ae4e-b1c2-4887-8df2-abbb769ff233
+# The photons of both readings in Animation 9.1 at the time `t` from 0 to 1. Each photon starts again at the tube after one round. A
+# part of the photons ends in the patient, and fewer at 80 kVp than at 140 kVp reach the detector.
+function reading_photons(few::Bool, t::Float64)
+    fig, ax = beam_figure(READING_H, :moving)
+    for (l, col, pass) in ((20.0, FIG_STYLE.ray, 0.2), (620.0, FIG_STYLE.high, 0.4))
+        xs, ys = Float64[], Float64[]
+        random(k, q) = mod(43758.5453 * sin(12.9898 * k + 78.233 * q), 1.0)
+        for k in 1:(few ? 3 : 60)
+            up = (few ? (-0.5, 0.1, 0.75)[k] : 2.0 * random(k, 1) - 1.0) * 112.0
+            x = 66.0 + 454.0 * mod(random(k, 2) + t, 1.0)
+            y = up * (x - 66.0) / 454.0
+            # where this photon would enter the patient (center 335, radius 66)
+            inside = abs(up) * 269.0 / 454.0 < 60.0
+            stop = 285.0 + 100.0 * random(k, 3)
+            inside && random(k, 4) > pass && x > stop && continue
+            x < 92.0 && continue # still inside the tube
+            push!(xs, l + x)
+            push!(ys, READING_Y + y)
+        end
+        isempty(xs) || scatter!(ax, xs, ys; color = col, markersize = few ? 13 : 9)
+    end
+    return fig
+end
 
 # ╔═╡ a01c3b0e-628a-4a42-bb3f-d6c8243d6e83
-# Animation 9.1. One step per scan, one picture per method: contrast and calcium, with the numbers of the two bright rods.
+# Animation 9.1. One step per scan. At the top, both readings of this scan. Below, the true content and the maps of the five methods.
 function six_scans_scene(o, step_no::Int, layer::Symbol)
-    H = 635
+    H, tile, low = READING_H, 186, 200
     fig, ax = beam_figure(H, layer)
-    names = ("Projection Domain", "Image Domain", "One Step", "Network", "Single Energy")
+    left(n) = 14 + 197 * (n - 1)
+    names = (
+        ("True", "Content", "This Patient"),
+        ("Projection", "Domain", "Section 4"),
+        ("Image", "Domain", "Section 5"),
+        ("One", "Step", "Section 6"),
+        ("Neural", "Network", "Section 7"),
+        ("Single", "Energy", "Section 8"),
+    )
     if layer === :base
-        put_map_key!(ax, 20.0, H - 118.0)
-        for (n, name) in enumerate(names)
-            x = 130.0 + 235.0 * (n - 1)
-            put_text!(ax, x, 460.0, name, FIG_STYLE.text, 25)
-            put_text!(
-                ax,
-                x,
-                428.0,
-                "Section $(n + 3)",
-                FIG_STYLE.subtitle,
-                22;
-                bold = false,
-            )
+        poly!(
+            ax,
+            box_pts(5.0, 205.0, 88.0, 490.0);
+            color = "#e3f3e9",
+            strokecolor = FIG_STYLE.answer,
+            strokewidth = 2,
+        )
+        for (n, (a, b, c)) in enumerate(names)
+            x = left(n) + 0.5 * tile
+            put_text!(ax, x, 468.0, a, FIG_STYLE.text, 25)
+            put_text!(ax, x, 440.0, b, FIG_STYLE.text, 25)
+            put_text!(ax, x, 410.0, c, FIG_STYLE.subtitle, 21; bold = false)
         end
+        put_map_key!(ax, 20.0, 42.0)
+        put_text!(ax, 300.0, 806.0, "First Reading: 80 kVp", FIG_STYLE.ray, 27)
+        put_text!(ax, 900.0, 806.0, "Second Reading: 140 kVp", FIG_STYLE.high, 27)
         return fig
     end
-    scan = keys(o.maps)[step_no]
-    true_values = step_no == 5 ? (0.75, 0.2) : (0.3, 0.05)
-    for (n, (F, r)) in enumerate(zip(o.maps[scan], o.table[scan]))
-        l = 20 + 235 * (n - 1)
-        put_image!(fig, l, 183, 220, mix_picture(F), MIX_SHADES, (1.0, 32.0))
-        x = l + 110.0
+    notes = (
+        ("As expected by all methods", "As expected by all methods"),
+        ("1 photon in place of 20", "1 photon in place of 20"),
+        ("1 mm of aluminum, not in the models", "1 mm of aluminum, not in the models"),
+        ("As usual", "Patient moved by 1 mm (drawn larger)"),
+        (
+            "Contrast in the left rod: 0.75, not 0.30",
+            "Calcium in the right rod: 0.20, not 0.05",
+        ),
+        ("As usual", "No tin filter, known to the equations"),
+    )[step_no]
+    for (l, second) in ((20.0, false), (620.0, true))
+        put_reading!(ax, l, READING_Y, step_no, second)
+        words = notes[second ? 2 : 1]
+        plain = startswith(words, "As ")
         put_text!(
             ax,
-            x,
-            143.0,
-            replace(@sprintf("Contrast %.2f", r.contrast[1]), "-" => "−"),
-            MIX.colors[4],
-            25,
+            l + 280.0,
+            520.0,
+            words,
+            plain ? FIG_STYLE.subtitle : FIG_STYLE.danger,
+            25;
+            bold = !plain,
         )
-        put_text!(ax, x, 110.0, @sprintf("Calcium %.3f", r.calcium[1]), MIX.colors[5], 25)
-        put_text!(ax, x, 77.0, @sprintf("Lipid %.2f", r.fat[1]), MIX.colors[2], 25)
     end
-    put_text!(
-        ax,
-        600.0,
-        32.0,
-        @sprintf(
-            "True: Contrast %.2f in the Left Rod, Calcium %.3f in the Right Rod, Lipid 0.50 in the Top Rod",
-            true_values...,
-        ),
-        FIG_STYLE.text,
-        24,
-    )
+    scan = keys(o.maps)[step_no]
+    more = step_no == 5
+    rods = more ?
+        (
+            merge(RODS[1], (f = (0.0, 0.0, 0.8, 0.0, 0.2),)),
+            merge(RODS[2], (f = (0.0, 0.0, 0.25, 0.75, 0.0),)),
+            RODS[3],
+        ) :
+        RODS
+    truth = (contrast = (rods[2].f[4],), calcium = (rods[1].f[5],), fat = (rods[3].f[2],))
+    columns = ((true_maps(3; rods), truth), zip(o.maps[scan], o.table[scan])...)
+    for (n, (F, r)) in enumerate(columns)
+        put_image!(fig, left(n), low, tile, mix_picture(F), MIX_SHADES, (1.0, 32.0))
+        x = left(n) + 0.5 * tile
+        contrast = replace(@sprintf("Contrast %.2f", r.contrast[1]), "-" => "−")
+        put_text!(ax, x, 172.0, contrast, MIX.colors[4], 23)
+        put_text!(ax, x, 141.0, @sprintf("Calcium %.3f", r.calcium[1]), MIX.colors[5], 23)
+        put_text!(ax, x, 110.0, @sprintf("Lipid %.2f", r.fat[1]), MIX.colors[2], 23)
+    end
     put_headline!(
         ax,
         Float64(H),
@@ -12282,19 +12241,12 @@ function six_scans_scene(o, step_no::Int, layer::Symbol)
             "6. A Different Scanner Setting",
         )[step_no],
         (
-            "80 kVp and 140 kVp with a tin filter. Single energy assigns calcium to contrast and misses the lipid.",
-            @sprintf(
-                "Noise makes false lipid, most of all in the first two methods. One step finds %.2f lipid, not 0.50.",
-                o.table.few_photons[3].fat[1],
-            ),
-            @sprintf(
-                "1 mm of aluminum that is in no model. The contrast of one step falls from %.2f to %.2f.",
-                o.table.usual[3].contrast[1],
-                o.table.harder_beam[3].contrast[1],
-            ),
-            "The patient moved between the readings. Rod edges are incorrect, and one step loses most of the lipid.",
-            "Beam hardening grows. The image domain finds 0.50, not 0.75. Both rods are above full color.",
-            "140 kVp without tin. The equations use the new spectrum. The network was not trained for it.",
+            "The scan is as the methods expect. One reading cannot separate the two bright rods.",
+            "Noise in the readings becomes noise in the maps. Here, much of it appears as false lipid.",
+            "1 mm of aluminum is missing in the models, so they use an incorrect spectrum.",
+            "The two readings show different positions. Errors appear at the edges.",
+            "Beam hardening is stronger. Both rods are above the full color of the key.",
+            "140 kVp without tin. The equations use the new spectrum. This network knows only the old one.",
         )[step_no],
         step_no,
         6,
@@ -12304,12 +12256,13 @@ end
 
 # ╔═╡ f3ceebd1-3408-4bc5-8f43-81b58b6a26d0
 let
-    frames = [six_scans_scene(COMPARE, k, :still) for k in 1:6]
+    scans = [six_scans_scene(COMPARE, k, :still) for k in 1:6]
+    photons = [reading_photons(few, t / 24.0) for few in (false, true) for t in 0:23]
     LoopingFigure(
         six_scans_scene(COMPARE, 1, :base),
-        frames,
-        1.0,
-        [[k] for k in 1:6 for _ in 1:6],
+        [scans; photons],
+        8.0,
+        [[k, 6 + (k == 2 ? 24 : 0) + 1 + mod(t, 24)] for k in 1:6 for t in 0:47],
     )
 end
 
@@ -12783,47 +12736,22 @@ function errors_scene(t, step_no::Int, layer::Symbol)
         (
             :usual,
             "The Usual Scan",
-            "With two energies, most errors are small. Single energy assigns the calcium to contrast.",
-        ),
-        (
-            :few_photons,
-            "Twenty Times Fewer Photons",
-            "The noise becomes false lipid, most of all in the first two rows.",
-        ),
-        (
-            :harder_beam,
-            "A Harder Beam",
-            "1 mm of aluminum that is not in the models. The lipid of one step is then too low.",
-        ),
-        (
-            :moved,
-            "The Patient Moved 1 mm",
-            "Between the two readings. One step explains every photon, so the movement appears as a lipid error.",
-        ),
-        (
-            :more_material,
-            "More Contrast and Calcium",
-            "Without the full spectrum, a third of the contrast is missing.",
-        ),
-        (
-            :new_setting,
-            "A New Scanner Setting",
-            "140 kVp without tin. The equations use the new spectrum. The network was not trained for it.",
+            "The scan is as the methods expect. Single energy assigns the calcium to contrast.",
         ),
         (
             :scatter,
             "Scattered Photons",
-            "5% extra photons. The patient seems to attenuate less, so calcium falls and false lipid rises.",
+            "Extra photons arrive. The patient appears to attenuate less than it does.",
         ),
         (
             :count_loss,
             "Lost Counts",
-            "The open beam loses 5% of its photons. Dividing by it makes rays behind the patient too bright.",
+            "The open beam loses the most photons. The rays behind the patient then appear too bright.",
         ),
         (
             :drift,
             "A Slow Movement",
-            "The patient moves 1 mm during one rotation. Both readings move together, so the averages stay.",
+            "The patient moves during the rotation. The averages change little, but the edges are blurred.",
         ),
     )
     groups = (
@@ -12879,7 +12807,7 @@ function errors_scene(t, step_no::Int, layer::Symbol)
             ax,
             600.0,
             40.0,
-            "Average of six scans with different noise. No bar means no error.",
+            "Only the direction matters here. The size belongs to this simulated disk.",
             FIG_STYLE.text,
             24;
             bold = false,
@@ -12889,11 +12817,8 @@ function errors_scene(t, step_no::Int, layer::Symbol)
     (scan, title, line) = scans[step_no]
     for (g, (_, what, truth, m)) in enumerate(groups), n in 1:5
         v = getfield(getfield(t, scan)[n], what)[2]
-        true_ = what === :false_fat ?
-            0.0 :
-            step_no == 5 && m == 4 ? 0.75 : step_no == 5 && m == 5 ? 0.2 : truth
+        true_ = what === :false_fat ? 0.0 : truth
         error_ = 100.0 * (v - true_) / (what === :false_fat ? 1.0 : true_)
-        whole = round(Int, error_)
         x = mid(g) + half * clamp(error_, -100.0, 100.0) / 100.0
         poly!(
             ax,
@@ -12909,29 +12834,19 @@ function errors_scene(t, step_no::Int, layer::Symbol)
                 color = MIX.colors[m],
                 strokewidth = 0,
             )
-        # the number stands at the end of a short bar and inside a long one
-        inside = abs(error_) > 45.0
-        put_text!(
-            ax,
-            inside ? 0.5 * (x + mid(g)) : x + (whole < 0 ? -25.0 : 25.0),
-            row(n),
-            whole == 0 ? "0" : (whole > 0 ? "+" : "−") * string(abs(whole)),
-            inside && m != 2 ? "#ffffff" : FIG_STYLE.text,
-            21,
-        )
     end
-    put_headline!(ax, Float64(H), string(step_no) * ". " * title, line, step_no, 9)
+    put_headline!(ax, Float64(H), string(step_no) * ". " * title, line, step_no, 4)
     return fig
 end
 
 # ╔═╡ 70f7f3ec-35e4-44dc-9e87-876fa2a82ca6
 let
-    frames = [errors_scene(COMPARISON_REPEATS.table, k, :still) for k in 1:9]
+    frames = [errors_scene(COMPARISON_REPEATS.table, k, :still) for k in 1:4]
     LoopingFigure(
         errors_scene(COMPARISON_REPEATS.table, 1, :base),
         frames,
         1.0,
-        [[k] for k in 1:9 for _ in 1:5],
+        [[k] for k in 1:4 for _ in 1:6],
     )
 end
 
@@ -13782,10 +13697,10 @@ function five_plaques_scene(c, runs, step_no::Int, layer::Symbol)
             "4. Two Energies, Network",
         )[step_no],
         (
-            "The blood is nearly correct, but plaque and bone are assigned to contrast. The calcium map is empty.",
-            "The plaque appears. Beam hardening makes the contrast too low and adds false calcium.",
-            "Contrast and calcium are both close to the true values, after many iterations of computing.",
-            "The plaque is correct. The contrast is too low, because the training had no beam hardening.",
+            "The plaque and the bone are assigned to contrast, as the blood is. The calcium map is empty.",
+            "The plaque appears. Beam hardening is not in this model and changes both maps.",
+            "The plaque appears. The spectrum is part of the model and is known exactly in this simulation.",
+            "The plaque appears. The training had no beam hardening, so the contrast is too low here.",
         )[step_no],
         step_no,
         4,
@@ -14699,9 +14614,7 @@ end
 # ╟─f5ef14f2-5ec7-4766-8b03-f9dfbf983c09
 # ╟─48a2d101-0f34-48d6-b714-75782c472992
 # ╟─70f7f3ec-35e4-44dc-9e87-876fa2a82ca6
-# ╟─9ec459ef-1db2-4be8-b8ac-4f1fe28cf104
 # ╟─6f3515aa-9d59-4517-bb2a-b02b3a5e32a4
-# ╟─0af2bc14-ae5b-4f42-846b-ec9ee0a9ac0d
 # ╟─f0254568-62a2-4c66-bd19-5b8ae6649ed7
 # ╟─f04fbced-a57b-4637-a2e7-84a993d0efb9
 # ╟─d6983e12-2749-4d4f-ac4b-9c57eae97de0
@@ -14901,7 +14814,9 @@ end
 # ╠═9107d774-87b1-4a50-a43c-484b2981a06e
 # ╠═6d42dd8f-5635-47b7-92a3-32e981b3a2d9
 # ╠═2b108ce7-a43c-4778-9dc6-c4cc4baf6762
-# ╠═bd5ceb78-ae39-42a3-a748-8602f2633ddd
+# ╠═de15c8aa-7651-4acd-9044-e9b73293cf68
+# ╠═3a20cc6c-9bb2-4f54-86fd-a071d15f2eea
+# ╠═a3b4ae4e-b1c2-4887-8df2-abbb769ff233
 # ╠═a01c3b0e-628a-4a42-bb3f-d6c8243d6e83
 # ╠═7eb0c336-73f8-4f78-a767-7b1075d531fc
 # ╠═b28421a9-74b9-4285-94ae-c1b3369ef524
