@@ -1700,7 +1700,7 @@ md"""
 
 Many CT scans are still made with one tube voltage, also on scanners that can measure two energies. In a survey with 83 responses, 64% of the spectral scanners used spectral imaging in fewer than 10% of the weekly examinations ([Tsapaki et al., 2025](https://doi.org/10.1186/s13244-025-02109-z)). Material maps from one reading would therefore be useful. **Single energy is an input, not a fifth family.** Methods of all four families (projection domain, image domain, one step, and learning-based) have been adapted to one reading.
 
-**Why are more constraints needed?** One reading gives one equation, but a voxel or a ray contains at least two unknown amounts. The problem is therefore **underdetermined**: many combinations of materials agree with the same reading. For one ray, these combinations form the line in step 3 of Animation 4.1. A second reading would add a second equation. Without it, each method adds constraints until the solution is unique. The constraints are assumptions about the patient, and the CT image alone cannot confirm them:
+**Why are more constraints needed?** One reading gives one equation, but a voxel or a ray can contain two or more materials, each with an unknown amount. The problem is then **underdetermined**: many combinations of materials agree with the same reading. A voxel can also contain only one material, such as pure water, but the reading alone does not show this. For one ray, these combinations form the line in step 3 of Animation 4.1. A second reading would add a second equation. Without it, the methods add constraints to select one of the possible solutions. The constraints are assumptions about the patient, and the CT image alone cannot confirm them:
 
 | Family | Constraint | Published Example | Here |
 | :--- | :--- | :--- | :--- |
@@ -1833,7 +1833,7 @@ This table is our own assessment and not a guideline. It follows from Eq. (24), 
     - **One reading gives one equation.** The amounts of two or more materials are then underdetermined.
     - **Equation (24) gives the fraction if the two materials are known.** The measured attenuation does not identify them.
     - **The attenuation of the pure materials is also an input.** In a kVp image, it depends on the spectrum at the voxel and therefore on the unknown content of the patient.
-    - **Constraints make the solution unique** in each of the four families: a known thickness, a material list, a known relation to the density, or training data. The CT image alone cannot confirm them.
+    - **Constraints help to select one solution** in each of the four families: a known thickness, a material list, a known relation to the density, or training data. The CT image alone cannot confirm them.
     - **Without contrast agent, one energy is often sufficient.** With contrast agent next to calcium, two energies provide information that one energy lacks.
     - **Next:** Section 9 compares the methods and discusses which one suits which clinical question.
 """
