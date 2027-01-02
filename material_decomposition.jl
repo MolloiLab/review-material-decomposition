@@ -1092,7 +1092,7 @@ The averages are close to the true values, but a single voxel can be far off. Th
 
 ## 5.6 Neighbors Help: Niu's Iterative Decomposition (Eqs. 16 and 17)
 
-All methods so far solved each voxel alone. [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) solve all voxels together. They use two facts: we know how noisy each CT image is, and neighboring voxels usually hold the same tissue. Their method is for two materials and works directly on two kVp images (75 and 125 kVp in the paper), without the keV step. We therefore return to the first patient, with water and calcium in the 80 and 140 kVp images.
+All methods so far solved each voxel alone. [Niu et al. (2014)](https://doi.org/10.1118/1.4866386) solve all voxels together. They use two facts: we know how noisy each CT image is, and neighboring voxels usually hold the same tissue. Their method is for two materials and works directly on two kVp images (75 and 125 kVp in the paper), without the keV step. The attenuation of the two pure materials is measured in regions of the CT images that are marked by hand. The authors mention calibration scans of the pure materials as an alternative. We therefore return to the first patient, with water and calcium in the 80 and 140 kVp images.
 
 ### Animation 5.7: Each Voxel Uses Its Neighbors
 
@@ -1696,7 +1696,7 @@ md"""
 md"""
 # 8. Single-Energy Material Decomposition
 
-**Focus paper.** [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) find the fractions ``f_m`` of several materials from **one** kVp image.
+**Focus paper.** [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) estimate the fractions ``f_m`` of several materials from **one** CT image. The image comes from a scan with one tube voltage (kVp), but their equations are written for one photon energy. The method also needs the attenuation of every pure material as an input. The authors measured these values in regions of the same image that were marked by hand. Section 8.1 explains why this step is partly circular.
 
 Many CT scans are still made with one tube voltage, also on scanners that can measure two energies. In a survey with 83 responses, 64% of the spectral scanners used spectral imaging in fewer than 10% of the weekly examinations ([Tsapaki et al., 2025](https://doi.org/10.1186/s13244-025-02109-z)). Material maps from one reading would therefore be useful. **Single energy is an input, not a fifth family.** Methods of all four families (projection domain, image domain, one step, and learning-based) have been adapted to one reading.
 
@@ -1732,46 +1732,13 @@ The calcium rod has 360 HU in this image, which is 0.3094 per cm. Water has 0.22
 **How to read the animation.** The gray picture on the left is the CT image at 80 kVp. The white circle marks the rod in question: the calcium rod on the right side in steps 1 to 3, and the fatty rod at the top in step 4. In steps 2 and 3, each horizontal line on the right goes from pure water to a second pure material, and the orange arrow marks the measured attenuation on it. The numbers below the line are the attenuation of the two pure materials, per cm. The box next to a line shows the content that follows. In step 4, the bars show how much the lipid (yellow) lowers the attenuation and the contrast (purple) raises it, compared with water.
 """
 
-# ╔═╡ 58800192-0403-48c0-a600-70050f5d4edb
-md"""
-Equation (24) requires that the **two materials are known**. The measured attenuation does not identify them. The two boxes of step 3 have different contents and the same attenuation: water and contrast in the upper box, water and calcium in the lower box. The value of 0.3094 per cm is slightly lower than the 0.3104 per cm of Section 5.2, because the iodine rod hardens the beam. It corresponds to 4.8% calcium or to 17% contrast, which is about 7 mg/mL of iodine. The fatty rod in step 4 shows a second limit. Its lipid lowers the attenuation and its contrast agent raises it by nearly the same amount, so the rod cannot be distinguished from water.
-
-## 8.2 Selection of the Two Materials (Eq. 25)
-
-Methods for one energy select the two materials with constraints. [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) combine three of them:
-
-1. **Few materials per voxel.** Mendonça's list allowed three (Section 5.5), but one attenuation value is enough for only two. The initial estimate therefore uses two.
-2. **The closest pair.** The initial estimate uses the two materials whose attenuation lies directly below and above that of the voxel.
-3. **Uniform regions.** Neighboring voxels usually contain the same materials.
-
-```math
-\min_{f}\; \underbrace{\frac{1}{2} \sum_j \Big(\sum_m \mu_m f_{m,j} - \mu_j\Big)^2\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{agree with the image (Eq. 11)}} \; + \; \delta\, \underbrace{\sum_m \text{TV}(f_m)\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{uniform regions}} \; + \; \gamma\, \underbrace{\sum_j \#\{m : f_{m,j} \neq 0\}\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{few materials per voxel}} \qquad \text{(Eq. 25)}
-```
-
-Here, ``\mu_j`` is the measured attenuation of voxel ``j``, ``\mu_m`` is the attenuation of pure material ``m`` in the same image, again an average over its spectrum, and ``f_{m,j}`` is the volume fraction of this material in the voxel. The fractions are at least 0 and add up to 1. **TV** is the **total variation**, the sum of the absolute differences between neighboring voxels. It is small for a map with uniform regions. The last sum counts the materials in each voxel. The constants ``\delta`` and ``\gamma`` set the strength of the two terms.
-
-Our example uses the initial estimate of this method, the lever rule with the closest pair. We leave out the total variation. It would reduce the noise, but it does not identify the correct pair. The three terms of Eq. (25) for the calcium rod show why:
-
-| Term of Eq. (25) | Water and Calcium | Water and Contrast |
-| :--- | :---: | :---: |
-| **Error of the image** | 0 | 0 |
-| **Change of each fraction at the edge of the rod** (in TV) | 0.048 | 0.17 |
-| **Materials in a voxel** | 2 | 2 |
-
-The first and the last term are the same for both solutions. The change at the edge is smaller for calcium, because less calcium gives the same attenuation. The total variation therefore favors calcium, also in the iodine rod, where calcium is incorrect.
-
-### Animation 8.2: Influence of the Material List
-
-**How to read the animation.** Step 1 is a scan without contrast agent, with the true materials on the left and the result on the right. Step 2 is a scan with contrast agent. Its left picture shows the true materials, the middle picture is the result when all materials are in the list, and the right picture is the result when contrast is not in the list. The iodine rod is on the left of each patient, and the calcium rod is on the right.
-"""
-
 # ╔═╡ 96f841ba-53dd-45ad-abb8-051b2fde8a0f
 md"""
 **Without contrast agent, one energy is sufficient in this patient (step 1).** Calcium is the only material that raises the attenuation above that of water, so the pair is known. The result is 0.048, compared with a true value of 0.050.
 
 **With contrast agent, each list suits one of the two rods (step 2).** If contrast is allowed (middle picture), the calcium rod is assigned to contrast (purple). If it is not allowed (right picture), the iodine rod is assigned to calcium (brown). The reason is the order of the attenuation at 80 kVp: water has 0.2276 per cm, pure contrast 0.7038 per cm, and pure calcium 1.939 per cm. Both rods lie between water and contrast, so contrast is the closest material above them. This order depends on how concentrated the listed contrast is. With more than about 145 mg/mL of iodine, pure contrast would lie above calcium, and both rods would be assigned to calcium. The yellow dots, the yellow ring, and the yellow band between the rods are false lipid from noise, from voxels that contain air, and from beam hardening. A shorter list helps only when it is correct for the patient.
 
-Xue et al. measured this limit. In seven phantoms simulated with one photon energy of 110 keV, two solutions became more and more similar. The volume fractions, averaged over all materials, were 95% correct when the attenuations of the two solutions differed by 7.1%, and less correct below. In their simulated tests with four and five materials at 75 kVp behind 12 mm of aluminum, the fractions were 98.8% and 97.1% correct, but the attenuation of every pure material had been measured in the same image. The authors state that one energy cannot replace two, and that two materials with the same attenuation cannot be separated.
+Xue et al. (2021) measured how different two materials must be. In seven simulated phantoms, two solutions became more and more similar. These simulations used one photon energy of 110 keV, so they contained no beam hardening, and the result does not include the circular problem of Section 8.1. The volume fractions, averaged over all materials, were 95% correct when the attenuations of the two solutions differed by 7.1%, and less correct below. In their simulated tests with four and five materials at 75 kVp, the fractions were 98.8% and 97.1% correct. The beam was hardened with 12 mm of aluminum before it reached the phantom, which reduces further changes of the spectrum. In a measured phantom at 125 kVp, the fractions were 97.7% correct, but the projections had first been corrected with an estimated spectrum, so that they were close to those of a single photon energy. In the patient, the true fractions were unknown, and the result was compared by eye with a scan without contrast agent. The accuracy for kVp images of patients therefore remains uncertain. The authors state that one energy cannot replace two, and that two materials with the same attenuation cannot be separated.
 
 ## 8.3 Information in the Photon Counts
 
@@ -1806,7 +1773,7 @@ The patient and the scan are the same in all three pictures, and the network rec
 
 - [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128) train a network that turns an image at 140 kVp into images at 80 and 110 keV and then solve three materials per voxel with the sum-to-one constraint (Eq. 13). The errors of the keV images were below 2% in the test with one patient. The authors do not expect the network to separate materials with nearly the same attenuation and structure.
 - [Li et al. (2023)](https://doi.org/10.1002/mp.16352) train with dual-energy scans of the chest and also compare the maps with the measured projections. In 13 test patients, the median error of the iodine maps from 140 kVp images was 0.73 mg/mL compared with dual-energy CT. A second network marks possible errors.
-- [Liu et al. (2025)](https://doi.org/10.3390/s25195960) replace the second reading of each ray. A network learned to turn single-energy projections of mice into iodine and bone projections. The training data came from a photon-counting detector.
+- [Liu et al. (2025)](https://doi.org/10.3390/s25195960) replace the second reading of each ray. A network learned to turn single-energy projections of mice into iodine and bone projections. For the training, all photons above 10 keV in a photon-counting detector were used as the single-energy input, and two energy thresholds gave the known output. The network was also applied to projections from a conventional detector, for which no known output was available.
 
 The output of these networks depends on the training data, and it is less certain for a patient who differs from them. A comparison with the measured projections can reduce this risk.
 
@@ -1850,8 +1817,8 @@ This table is our own assessment and not a guideline. It follows from Eq. (24), 
 
 | Paper | What It Adds, in Our Symbols |
 | :--- | :--- |
-| **[Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416)**, focus paper | Finds ``f_m`` from one kVp image with Eq. (25). Measures how different two materials must be |
-| **[Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503)** | The earlier version, with at most two materials in every voxel, the same initial estimate, and a neighbor term in place of the last two terms of Eq. (25). Removes contrast agent from the scans of one patient at 120 kVp |
+| **[Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416)**, focus paper | Estimates ``f_m`` from one image with Eq. (25). The equations assume one photon energy, and the attenuation of the pure materials is measured in marked regions of the image. Measures how different two materials must be |
+| **[Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503)** | The earlier version, with at most two materials in every voxel, the same initial estimate, and a neighbor term in place of the last two terms of Eq. (25). The attenuation of the pure materials is measured in the same way, and the simulations use single photon energies from 51 to 85 keV. Removes contrast agent from the scans of one patient at 120 kVp |
 | **[Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96)** | Solves each ray for two materials from one reading and the length of the ray in the patient. In simulated phantoms, the maps had less noise than with two readings, except when the noise of the images was very low |
 | **[Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128)** | Learns keV images from one kVp image, then solves three materials per voxel |
 | **[Li et al. (2023)](https://doi.org/10.1002/mp.16352)** | Learns water and iodine maps of the chest from one kVp scan, with a second network that marks possible errors |
@@ -1865,6 +1832,7 @@ This table is our own assessment and not a guideline. It follows from Eq. (24), 
 !!! tip "Section 8 Checkpoint"
     - **One reading gives one equation.** The amounts of two or more materials are then underdetermined.
     - **Equation (24) gives the fraction if the two materials are known.** The measured attenuation does not identify them.
+    - **The attenuation of the pure materials is also an input.** In a kVp image, it depends on the spectrum at the voxel and therefore on the unknown content of the patient.
     - **Constraints make the solution unique** in each of the four families: a known thickness, a material list, a known relation to the density, or training data. The CT image alone cannot confirm them.
     - **Without contrast agent, one energy is often sufficient.** With contrast agent next to calcium, two energies provide information that one energy lacks.
     - **Next:** Section 9 compares the methods and discusses which one suits which clinical question.
@@ -11263,6 +11231,76 @@ let
     )
 end
 
+# ╔═╡ f187449e-569a-4899-b73f-f5cd8e22809e
+# Section 8.1: the calcium fraction of the calcium rod (Eq. 24) for the same measured attenuation but other values of the pure
+# materials. `at_` is the depth of water (cm) that the beam is assumed to have crossed, and `keV_` is an effective energy.
+ONE_VALUE = let
+    mu, S = mix_tables(SEC3B_DATA), decode_mat18(SEC3B_DATA.dect_S)[1, :]
+    E = decode_vec(SEC3B_DATA.E)
+    # The measured attenuation of the rod, relative to water. Water is corrected, so this ratio does not depend on the depth.
+    rod = 1.0 + SEC5.dot(3, 1)[1] / 1000.0
+    fraction(water, calcium) = round((rod - 1.0) / (calcium / water - 1.0); digits = 3)
+    behind(cm) = begin
+        s = S .* exp.(-cm .* mu[3])
+        fraction(sum(s .* mu[3]), sum(s .* mu[5]))
+    end
+    single(keV) = (k = argmin(abs.(E .- keV)); fraction(mu[3][k], mu[5][k]))
+    (;
+        at_0 = behind(0.0),
+        at_10 = behind(10.0),
+        at_30 = behind(30.0),
+        keV_45 = single(45.0),
+        keV_60 = single(60.0),
+    )
+end;
+
+# ╔═╡ 58800192-0403-48c0-a600-70050f5d4edb
+md"""
+Equation (24) requires that the **two materials are known**. The measured attenuation does not identify them. The two boxes of step 3 have different contents and the same attenuation: water and contrast in the upper box, water and calcium in the lower box. The value of 0.3094 per cm is slightly lower than the 0.3104 per cm of Section 5.2, because the iodine rod hardens the beam. It corresponds to 4.8% calcium or to 17% contrast, which is about 7 mg/mL of iodine. The fatty rod in step 4 shows a second limit. Its lipid lowers the attenuation and its contrast agent raises it by nearly the same amount, so the rod cannot be distinguished from water.
+
+**Equation (24) also requires the attenuation of the two pure materials, and this leads to a circular problem.** A kVp image contains many photon energies, so a pure material has no fixed value in it (Section 5.4). Its value depends on the energies of the photons that reach the voxel. These energies depend on everything that the beam has crossed, which is the unknown content of the patient. The method therefore needs information about the content to calculate the content.
+
+Our example shows the size of this effect. The value of 1.939 per cm for pure calcium assumes that the beam has crossed 10 cm of water. This suits the simplified patient, which is 10.15 cm wide, and the calcium fraction is 0.048 (true 0.050). With the same measured attenuation, an assumed depth of 0 cm gives $(ONE_VALUE.at_0), and a depth of 30 cm gives $(ONE_VALUE.at_30).
+
+A common simplification is the **effective energy**, one photon energy that represents the whole spectrum. It has the same problem. With the attenuation values at 45 keV, the calcium fraction is $(ONE_VALUE.keV_45), and with those at 60 keV, it is $(ONE_VALUE.keV_60). In a phantom, the energy can be chosen so that a known rod has the correct fraction. In a patient, no fraction is known.
+
+**How do the published methods obtain these values?**
+
+- **Measured in the same image.** [Xue et al. (2020)](https://doi.org/10.1088/1361-6560/ab7503) and [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) mark a uniform region of each pure material and use its average. The value then belongs to the real spectrum. However, the user must already know where each material is pure, and the value is less suitable for voxels in which the beam is harder or softer than in this region.
+- **Known spectrum in the model.** [Kis et al. (2012)](https://doi.org/10.1097/RCT.0b013e318267ab96), [Elbakri and Fessler (2003)](https://doi.org/10.1088/0031-9155/48/15/314), and [Chen et al. (2025)](https://doi.org/10.1088/1361-6560/add789) calculate with all photon energies, as in Eq. (3). They need no average value per material, but the spectrum of the scanner, or calibration measurements in its place, must be known. Elbakri and Fessler also tested a wrong spectrum: when the model assumed a lower tube voltage than the scan, the densities were too low, and with a higher one, they were too high. [Wu et al. (2026)](https://doi.org/10.48550/arXiv.2505.08123) estimate the spectrum together with the maps.
+- **Learned from two energies.** [Cong et al. (2020)](https://doi.org/10.1016/j.patter.2020.100128) first turn the kVp image into keV images with a network, because a pure material has a fixed value at one photon energy. [Li et al. (2023)](https://doi.org/10.1002/mp.16352) calculate an effective energy for every ray of the training scans from the known amounts of water and iodine. In both cases, the training data come from dual-energy scans.
+
+Section 5.4 solved this problem with keV images, but they were made from two readings. With one reading, this way is not available without training data or further assumptions.
+
+## 8.2 Selection of the Two Materials (Eq. 25)
+
+Methods for one energy select the two materials with constraints. [Xue et al. (2021)](https://doi.org/10.1109/tmi.2021.3051416) combine three of them:
+
+1. **Few materials per voxel.** Mendonça's list allowed three (Section 5.5), but one attenuation value is enough for only two. The initial estimate therefore uses two.
+2. **The closest pair.** The initial estimate uses the two materials whose attenuation lies directly below and above that of the voxel.
+3. **Uniform regions.** Neighboring voxels usually contain the same materials.
+
+```math
+\min_{f}\; \underbrace{\frac{1}{2} \sum_j \Big(\sum_m \mu_m f_{m,j} - \mu_j\Big)^2\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{agree with the image (Eq. 11)}} \; + \; \delta\, \underbrace{\sum_m \text{TV}(f_m)\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{uniform regions}} \; + \; \gamma\, \underbrace{\sum_j \#\{m : f_{m,j} \neq 0\}\rule[-1.7em]{0pt}{1.7em}}_{\rule{0pt}{1.2em}\text{few materials per voxel}} \qquad \text{(Eq. 25)}
+```
+
+Here, ``\mu_j`` is the measured attenuation of voxel ``j``, ``\mu_m`` is the attenuation of pure material ``m`` in the same image, again an average over its spectrum, and ``f_{m,j}`` is the volume fraction of this material in the voxel. The fractions are at least 0 and add up to 1. **TV** is the **total variation**, the sum of the absolute differences between neighboring voxels. It is small for a map with uniform regions. The last sum counts the materials in each voxel. The constants ``\delta`` and ``\gamma`` set the strength of the two terms.
+
+Our example uses the initial estimate of this method, the lever rule with the closest pair. We leave out the total variation. It would reduce the noise, but it does not identify the correct pair. The three terms of Eq. (25) for the calcium rod show why:
+
+| Term of Eq. (25) | Water and Calcium | Water and Contrast |
+| :--- | :---: | :---: |
+| **Error of the image** | 0 | 0 |
+| **Change of each fraction at the edge of the rod** (in TV) | 0.048 | 0.17 |
+| **Materials in a voxel** | 2 | 2 |
+
+The first and the last term are the same for both solutions. The change at the edge is smaller for calcium, because less calcium gives the same attenuation. The total variation therefore favors calcium, also in the iodine rod, where calcium is incorrect.
+
+### Animation 8.2: Influence of the Material List
+
+**How to read the animation.** Step 1 is a scan without contrast agent, with the true materials on the left and the result on the right. Step 2 is a scan with contrast agent. Its left picture shows the true materials, the middle picture is the result when all materials are in the list, and the right picture is the result when contrast is not in the list. The iodine rod is on the left of each patient, and the calcium rod is on the right.
+"""
+
 # ╔═╡ 8b8eca3e-6fe5-4ffa-94db-432706f5e0ff
 # Learning from the scan itself. Step 1: maps from the odd and from the even angles. Step 2: the maps that the network learned.
 # Step 3: one step with the learned maps in the cost (Eq. 23).
@@ -14737,6 +14775,7 @@ end
 # ╠═19f5a055-952e-4e15-a352-61c07d1a8d6b
 # ╠═7c8cb23d-c809-4a77-9b4d-a3373e3202e5
 # ╠═5a2789e2-8cba-46e4-9664-871bb8dc62c4
+# ╠═f187449e-569a-4899-b73f-f5cd8e22809e
 # ╠═8b8eca3e-6fe5-4ffa-94db-432706f5e0ff
 # ╠═009b01d3-536b-4473-87d7-4f85cc3bfcb7
 # ╟─0efbcd41-f980-4b13-bb30-1f5ec154019b
